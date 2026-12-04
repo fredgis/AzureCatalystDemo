@@ -1,10 +1,13 @@
 #Requires -Version 7.2
-# Phase Restore: restores the final backups on SQL Managed Instance with the Log Replay Service (LRS),
-# the restore engine that DMS also uses for SQL MI. The instance reads the private storage through its
-# private endpoint, with its own managed identity (no SAS, no key). Autocomplete mode: each database
-# comes online once its last backup is restored.
+# Phase Restore, for rehearsals only: restores the final backups on SQL Managed Instance with the Log Replay
+# Service (LRS), which shares its technology with DMS. The instance reads the private storage through its
+# private endpoint, with its own managed identity (no SAS, no key). Autocomplete mode: each database comes
+# online once its last backup is restored.
+# It is not the method of the demo: recommend-migration-path selects Azure DMS offline, run by the Catalyst
+# wave, and rules LRS out, since its documentation requires the FULL recovery model and both databases run in
+# SIMPLE. So it runs only with DEMO_REHEARSAL_GO=1, and its evidence says it was LRS.
 # Idempotent: a database already online is left as it is, a restore in progress is only followed.
-# Fallback for the Catalyst wave migration step. Evidence: artifacts/05-restore.json.
+# Evidence: artifacts/05-restore.json.
 param([Parameter(Mandatory)]$Config)
 
 . (Join-Path $PSScriptRoot '..\lib\common.ps1')
@@ -18,7 +21,15 @@ $sub = $Config.SubscriptionId; $rg = $Config.ResourceGroup; $mi = $infra.sqlMiNa
 $instance = Invoke-Az @('sql', 'mi', 'show', '-g', $rg, '-n', $mi, '--subscription', $sub)
 if ($instance.state -ne 'Ready') { throw "SQL MI $mi is $($instance.state). Wait for it, or run the Start phase." }
 $go = Get-GoDecision
-Write-Ok "Go from step 3: $($go.method); the Log Replay Service is the restore engine of DMS for SQL Managed Instance"
+# The method of the skill, not ours: LRS runs only when the skill allows it, or for a rehearsal that says so.
+$lrs = @(Get-Val (Read-Artifact '03-recommendation.json') 'methodCandidates' | Where-Object { $_ -and $_.method -eq 'Log Replay Service' }) | Select-Object -First 1
+if ($lrs -and $lrs.status -eq 'unavailable') {
+    if ($env:DEMO_REHEARSAL_GO -ne '1') {
+        throw "Step 3 rules the Log Replay Service out: $($lrs.reason) The demo migrates with $($go.method), run by the Catalyst wave. For a rehearsal only: DEMO_REHEARSAL_GO=1."
+    }
+    Write-Attention "Rehearsal: Log Replay Service, which step 3 rules out ($($go.method) is the method of the demo)"
+}
+else { Write-Ok "Go from step 3: $($go.method)" }
 $backup = Read-Artifact '05-backup.json'
 if (-not $backup) { throw 'No backup evidence (artifacts/05-backup.json): run the Backup phase first.' }
 
@@ -81,4 +92,4 @@ foreach ($db in $backup.databases) {
     Write-Ok "$($db.name) online on $mi"
 }
 
-Save-Artifact '05-restore.json' ([ordered]@{ instance = $mi; restoredAt = (Get-Date).ToUniversalTime().ToString('s') + 'Z'; databases = $results })
+Save-Artifact '05-restore.json' ([ordered]@{ instance = $mi; restoredAt = (Get-Date).ToUniversalTime().ToString('s') + 'Z'; method = 'Log Replay Service (rehearsal; the method of step 3 is the one of the Catalyst wave)'; recommendedMethod = $go.method; databases = $results })

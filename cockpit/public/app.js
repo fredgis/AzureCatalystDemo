@@ -56,13 +56,13 @@ const STEPS = {
     what: 'The Modernize CLI analyses the website code and sends the result to Catalyst: what must change to run on Azure.',
     look: 'Catalyst, code insights' },
   3: { icon: 'sparkle', tool: 't-skills', toolName: 'SQL skills', open: ['open-cli', 'open-skills'],
-    what: 'The skills recommend SQL Managed Instance with an offline migration, then list every prerequisite, its owner and the evidence it needs.',
+    what: 'recommend-migration-path picks the target and the method, from what Catalyst measured, the code analysis and the customer\'s answers; generate-migration-prerequisite-plan then lists every prerequisite, its owner and the evidence it needs.',
     look: 'the skill results, and the "Ready to migrate?" panel' },
   4: { icon: 'code', tool: 't-modernize', toolName: 'Modernize CLI', open: ['open-cli', 'open-pr', 'open-site'],
     what: 'The Modernize CLI changes the website to sign in with its own Azure identity, with no password, opens a pull request, and deploys it to App Service.',
     look: 'the pull request, then the new website' },
-  5: { icon: 'catalyst', tool: 't-catalyst', toolName: 'Azure Catalyst', open: ['open-catalyst', 'open-site'],
-    what: 'The Catalyst wave runs: approval, freeze, final backup, migration of the databases to SQL Managed Instance, then the website switches over.',
+  5: { icon: 'catalyst', tool: 't-catalyst', toolName: 'Azure Catalyst', open: ['open-cli', 'open-catalyst', 'open-site'],
+    what: 'First the go: the prerequisite plan again, with the evidence of the scripts, of Catalyst and of the code adapted in step 4. Then the Catalyst wave runs: approval, freeze, final backup, migration of the databases to SQL Managed Instance with Azure DMS offline, then the website switches over.',
     look: 'the wave in Catalyst, and the "Migration run" panel' },
   6: { icon: 'sparkle', tool: 't-skills', toolName: 'SQL skills', open: ['open-skills'],
     what: 'The validation skill compares the tables and the row counts of both sides. The wave then gets its last approval.',
@@ -196,6 +196,44 @@ function renderNow(step) {
   }
   now.append(badge, el('p', 'now-title', `${prefix}: step ${step.id}, ${step.title}`), actions,
     el('p', 'now-text', `${info.what || step.summary} Where to look: ${info.look || 'the cockpit'}.`));
+  if (step.id === 3 && lastStatus && lastStatus.decision) now.append(renderDecision(lastStatus.decision));
+}
+
+// The decision of recommend-migration-path with every option it weighed, as it wrote them
+// (artifacts/03-recommendation.json): the demo says no more, and no less, than the skill.
+const TARGET_NAMES = {
+  sql_mi: 'SQL Managed Instance', sql_db: 'Azure SQL Database', sql_vm: 'SQL Server on Azure VM', fabric_sql_db: 'SQL database in Fabric',
+  avs: 'Azure VMware Solution', arc_sql_mi: 'SQL Managed Instance enabled by Azure Arc', container: 'SQL Server in a container', arc_in_place: 'Stay on site with Azure Arc',
+};
+const TARGET_STATUS = { eligible: 'possible', eligible_with_remediation: 'possible after changes', unsupported: 'not supported', excluded_by_preference: 'set aside by the customer\'s preferences' };
+const METHOD_STATUS = { unknown_requires_assessment: 'to confirm', available: 'possible', unavailable: 'ruled out' };
+
+function renderDecision(d) {
+  const box = el('div', 'now-decision');
+  const head = el('p', 'nd-head', 'What the skill decided, with every option it weighed');
+  if (!d.fromChain) head.append(el('span', 'nd-tag', 'From the rehearsal'));
+  box.append(head);
+  const line = (label, text, title) => {
+    const p = el('p', 'nd-line');
+    p.append(el('strong', '', `${label}: `), document.createTextNode(text));
+    if (title) p.title = title;
+    box.append(p);
+  };
+  line('Recommended', `${d.target}${d.tier && !/unknown/.test(d.tier) ? `, ${d.tier}` : ''}, ${d.method}. Status ${d.status}, confidence ${d.confidence}.`);
+  if (d.alternative) line('Alternative', `${d.alternative.target}, ${d.alternative.method}. ${d.alternative.condition}`);
+  const methods = (d.methods || []).filter((m) => !m.selected);
+  const open = methods.filter((m) => m.status !== 'unavailable');
+  const out = methods.filter((m) => m.status === 'unavailable');
+  if (open.length) line('Other methods it allows', open.map((m) => `${m.method} (${METHOD_STATUS[m.status] || m.status})`).join(', '), open.map((m) => `${m.method}: ${m.reason}`).join('\n'));
+  if (out.length) line('Methods it rules out', out.map((m) => m.method).join(', '), out.map((m) => `${m.method}: ${m.reason}`).join('\n'));
+  const chosen = Object.keys(TARGET_NAMES).find((k) => (d.target || '').endsWith(TARGET_NAMES[k]));
+  const others = (d.targets || []).filter((t) => t.target !== chosen);
+  const byStatus = {};
+  for (const t of others) (byStatus[t.status] = byStatus[t.status] || []).push(TARGET_NAMES[t.target] || t.target);
+  const parts = Object.entries(byStatus).map(([s, names]) => `${TARGET_STATUS[s] || s}: ${names.join(', ')}`);
+  if (parts.length) line('Other targets', parts.join('; '), others.map((t) => `${TARGET_NAMES[t.target] || t.target}: ${t.reason}`).join('\n'));
+  if (d.largestRisk) line('Largest risk', d.largestRisk);
+  return box;
 }
 
 /* Architecture: before, during (live), after */
@@ -276,10 +314,8 @@ function verdictPill(value) {
   return pill;
 }
 
-const planFromRehearsal = (st) => {
-  const step = (st.steps || []).find((s) => s.id === 3);
-  return Boolean((st.prerequisites || {}).verdict) && !(step && step.state === 'done');
-};
+// The plan shown is a rehearsal's unless the register of the chain says it is the current output of step 3.
+const planFromRehearsal = (st) => Boolean((st.prerequisites || {}).verdict) && !((st.chain || {}).prerequisites);
 
 function renderReadiness(st) {
   const p = st.prerequisites || {};

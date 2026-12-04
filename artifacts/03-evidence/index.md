@@ -1,6 +1,6 @@
 # Evidence register
 
-In short: 15 of 16 evidence records verified, built by `demo.ps1 -Phase Evidence` on 2026-12-04 15:08 UTC. [evidence.json](evidence.json) holds the same records in the format of the generate-migration-prerequisite-plan skill, and [prerequisite-request.json](prerequisite-request.json) the complete request for it.
+In short: 15 of 16 evidence records verified, built by `demo.ps1 -Phase Evidence` on 2026-12-04 16:01 UTC. [evidence.json](evidence.json) holds the same records in the format of the generate-migration-prerequisite-plan skill, and [prerequisite-request.json](prerequisite-request.json) the complete request for it.
 
 ## By prerequisite
 

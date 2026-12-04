@@ -2,8 +2,8 @@
   "version": "1.0.0",
   "producer": ".NET AppCAT CLI",
   "metadata": {
-    "analysisStartTime": "2026-12-04T14:37:22.6994832Z",
-    "analysisEndTime": "2026-12-04T14:37:25.3667231Z",
+    "analysisStartTime": "2026-12-04T15:49:14.6129019Z",
+    "analysisEndTime": "2026-12-04T15:49:17.5678522Z",
     "privacyMode": "Restricted",
     "privacyModeHelpUrl": "https://go.microsoft.com/fwlink/?linkid=2271074",
     "targetIds": [
@@ -73,7 +73,7 @@
       "incidents": [
         {
           "ruleId": "Scale.0001",
-          "incidentId": "e20f5c20-574f-4faa-82bc-03b1add3f64d",
+          "incidentId": "282a27dc-0edb-472f-9729-122849db6c48",
           "location": "ContosoOrders\\ContosoOrders.csproj",
           "locationKind": "File",
           "targets": {
@@ -114,7 +114,7 @@
         },
         {
           "ruleId": "Database.0002",
-          "incidentId": "7e8146e3-9fd4-4122-bfba-bdda8d28894d",
+          "incidentId": "e9f5954e-21f9-45f3-9d48-6e3de86a748d",
           "location": "ContosoOrders\\Web.config",
           "locationKind": "File",
           "targets": {
@@ -155,7 +155,7 @@
         },
         {
           "ruleId": "Security.0002",
-          "incidentId": "4fb4e29b-9e72-4c85-b421-a8339025eeff",
+          "incidentId": "2de92e36-47a5-4461-9442-df693c51c742",
           "location": "ContosoOrders\\Web.config",
           "locationKind": "File",
           "targets": {
@@ -196,7 +196,7 @@
         },
         {
           "ruleId": "Local.0007",
-          "incidentId": "7ef533bc-5cf7-4350-a259-f8c8d65f3591",
+          "incidentId": "59394b23-f5ae-4f2b-9cb8-92c9741bcf01",
           "location": "ContosoOrders\\App_Code\\OrdersRepository.cs",
           "locationKind": "File",
           "line": 144,
@@ -239,7 +239,7 @@
         },
         {
           "ruleId": "Perf.0001",
-          "incidentId": "471d45d7-38a2-43e0-b369-66412d26a799",
+          "incidentId": "b2761334-8619-4caf-aebc-bd011fc53a0e",
           "location": "ContosoOrders\\App_Code\\OrdersRepository.cs",
           "locationKind": "File",
           "line": 91,
@@ -282,7 +282,7 @@
         },
         {
           "ruleId": "Perf.0001",
-          "incidentId": "8645cd77-1587-4755-a644-ded1ffba3f33",
+          "incidentId": "b105430e-f74e-4a58-b8a7-452b8b35494d",
           "location": "ContosoOrders\\App_Code\\OrdersRepository.cs",
           "locationKind": "File",
           "line": 128,
@@ -325,7 +325,7 @@
         },
         {
           "ruleId": "Perf.0001",
-          "incidentId": "0f3e057d-ec57-43ba-a4a1-1205c7200cf8",
+          "incidentId": "d91b8758-7018-4d74-8d58-1315d6dc5a46",
           "location": "ContosoOrders\\App_Code\\OrdersRepository.cs",
           "locationKind": "File",
           "line": 100,
@@ -368,7 +368,7 @@
         },
         {
           "ruleId": "Perf.0001",
-          "incidentId": "2c436cc9-164f-4902-8eed-95fe828cc84a",
+          "incidentId": "6d1d116f-23c6-4668-92cc-b913e100fe6d",
           "location": "ContosoOrders\\App_Code\\OrdersRepository.cs",
           "locationKind": "File",
           "line": 35,
@@ -411,7 +411,7 @@
         },
         {
           "ruleId": "Perf.0001",
-          "incidentId": "305600db-cae7-44da-8074-f13d1a22a22a",
+          "incidentId": "939a9591-e6a4-4904-a8ac-e325e6783c84",
           "location": "ContosoOrders\\App_Code\\OrdersRepository.cs",
           "locationKind": "File",
           "line": 48,
@@ -454,7 +454,7 @@
         },
         {
           "ruleId": "Perf.0001",
-          "incidentId": "fbd4cd80-7680-46ef-8205-1a23520bfa05",
+          "incidentId": "7795485a-4179-4e32-858f-73b6b01bfa25",
           "location": "ContosoOrders\\App_Code\\OrdersRepository.cs",
           "locationKind": "File",
           "line": 65,
@@ -497,7 +497,7 @@
         },
         {
           "ruleId": "Perf.0001",
-          "incidentId": "7ac6fee6-6c87-443f-8ede-4749d1d46521",
+          "incidentId": "9290c1d5-9e34-4c71-ad72-e393d123f848",
           "location": "ContosoOrders\\App_Code\\OrdersRepository.cs",
           "locationKind": "File",
           "line": 71,
@@ -540,7 +540,7 @@
         },
         {
           "ruleId": "Perf.0001",
-          "incidentId": "3aa5c8e6-3015-4610-b686-2805143938bc",
+          "incidentId": "116fba8a-c8c0-477c-ac2c-83ead674b5fb",
           "location": "ContosoOrders\\App_Code\\OrdersRepository.cs",
           "locationKind": "File",
           "line": 149,

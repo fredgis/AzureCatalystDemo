@@ -166,6 +166,8 @@ function startCli(preset, text, followUp) {
   cli = run;
   const args = ['-NoProfile', '-File', path.join(ROOT, 'scripts', 'cli-run.ps1')];
   if (before) args.push('-Before', before);
+  // The step id: a successful run goes to the register of the chain (artifacts/chain.json).
+  if (!followUp) args.push('-Preset', preset.id);
   if (preset.tool === 'copilot') {
     const promptFile = path.join(ROOT, '.state', 'cli-prompt.txt');
     fs.mkdirSync(path.dirname(promptFile), { recursive: true });

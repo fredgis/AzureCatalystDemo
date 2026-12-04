@@ -14,13 +14,18 @@
                       Writes artifacts/04-input/plan-prompt.txt.
       -For execute    Prompt of "modernize plan execute" (step 4): the tasks of the modernization plan.
                       Writes artifacts/04-input/execute-prompt.txt.
+      -For prerequisites, -For prerequisites-evidence
+                      Only check that the recommendation (and the first plan) in place are the current outputs
+                      of the chain: the skill reads them as they are.
+    Each run of the live CLI panel is recorded in artifacts/chain.json (sha256 of what it read and wrote): a step
+    reads an output only while it is the current one of the chain (Assert-ChainStep, scripts/lib/common.ps1).
     The customer's answers (config/customer-answers.json) are the only hand-written input of the chain: business
     answers, never a technical fact. Read-only on Azure.
 
 .EXAMPLE
     ./scripts/build-input.ps1 -For recommend
 #>
-param([Parameter(Mandatory)][ValidateSet('recommend', 'plan', 'execute')][string]$For)
+param([Parameter(Mandatory)][ValidateSet('recommend', 'prerequisites', 'prerequisites-evidence', 'plan', 'execute')][string]$For)
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib\common.ps1')
@@ -116,6 +121,7 @@ function Format-Size($Mb) { if ($null -eq $Mb -or "$Mb" -eq '') { 'size not repo
 try {
 switch ($For) {
     'recommend' {
+        Assert-ChainStep 'assess' 'Analyse the website code'
         $catalyst = Get-CatalystDiscovery
         $code = Get-CodeAnalysis
         $customer = Get-CustomerAnswers
@@ -163,7 +169,21 @@ switch ($For) {
         Write-Done "Input of step 3 built from Catalyst ($($catalyst.sqlServers.Count) SQL instance, $($catalyst.databases.Count) databases, $($catalyst.websites.Count) websites), the code analysis ($($code.issues.Count) issues) and $($customer.answers.Count) customer answers: artifacts/03-input/recommend-profile.md"
     }
 
+    'prerequisites' {
+        Assert-ChainStep 'recommend' '1. Recommend the migration path'
+        Write-Done 'The recommendation in place is the current output of the chain: artifacts/03-recommendation.json'
+    }
+
+    'prerequisites-evidence' {
+        Assert-ChainStep 'recommend' '1. Recommend the migration path'
+        Assert-ChainStep 'prerequisites' '2. Prerequisite plan, from the recommendation'
+        Assert-ChainStep 'execute' 'Execute the plan'
+        Write-Done 'The recommendation, the first plan (step 3) and the adapted code (step 4) in place are the current outputs of the chain'
+    }
+
     'plan' {
+        Assert-ChainStep 'recommend' '1. Recommend the migration path'
+        Assert-ChainStep 'assess' 'Analyse the website code'
         $rec = Read-Artifact '03-recommendation.json'
         if (-not $rec) { throw 'Step 3 is not done: no recommendation (artifacts/03-recommendation.json). Run "1. Recommend the migration path".' }
         $target = "$(Get-Val $rec 'recommendation.target')"
@@ -200,6 +220,7 @@ switch ($For) {
     }
 
     'execute' {
+        Assert-ChainStep 'plan' 'Modernization plan'
         $plan = Read-Artifact '04-modernization-plan\tasks.json'
         if (-not $plan) { throw 'No modernization plan yet (artifacts/04-modernization-plan/tasks.json): run "Modernization plan" first.' }
         $code = Get-CodeAnalysis

@@ -192,9 +192,34 @@ $status.prerequisites.register = @(Get-Val $skillPlan 'prerequisites' | Where-Ob
             expected = $(if ($settled) { $null } else { $expected })
         }
     })
-$latestVerdict = $(if ($status.prerequisites.verdictWithEvidence) { $status.prerequisites.verdictWithEvidence } else { $verdict })
-$verdictText = @{ blocked = 'checklist blocked'; unknown_requires_assessment = 'checklist waits for Catalyst'; ready_with_conditions = 'checklist ready with conditions'; ready = 'checklist ready' }[$latestVerdict]
-if (-not $verdictText) { $verdictText = "checklist $latestVerdict" }
+# The register of the chain (artifacts/chain.json): which outputs of the live CLI panel are the current ones,
+# written by the chain from inputs that have not changed since. The others come from a rehearsal.
+$chain = [ordered]@{}
+foreach ($id in 'assess', 'recommend', 'prerequisites', 'prerequisites-evidence', 'plan', 'execute') { $chain[$id] = (Test-ChainStep $id).ok }
+$status.chain = $chain
+# The decision of recommend-migration-path as it wrote it, with every option it weighed: the cockpit shows
+# them all, so nothing in the demo says more, or less, than the skill.
+$recommendation = Read-Artifact '03-recommendation.json'
+$status.decision = $(if ($recommendation) {
+        [ordered]@{
+            fromChain   = [bool]$chain['recommend']
+            target      = "$(Get-Val $recommendation 'recommendation.target')"
+            tier        = "$(Get-Val $recommendation 'recommendation.tier')"
+            method      = "$(Get-Val $recommendation 'recommendation.method')"
+            status      = "$(Get-Val $recommendation 'metadata.recommendationStatus')"
+            confidence  = "$(Get-Val $recommendation 'metadata.confidence')"
+            evaluatedAt = "$(Get-Val $recommendation 'metadata.evaluatedAt')"
+            alternative = $(if (Get-Val $recommendation 'alternative.target') { [ordered]@{ target = "$($recommendation.alternative.target)"; method = "$(Get-Val $recommendation 'alternative.method')"; condition = "$(Get-Val $recommendation 'alternative.condition')" } })
+            methods     = @(Get-Val $recommendation 'methodCandidates' | Where-Object { $_ } | ForEach-Object { [ordered]@{ method = "$($_.method)"; status = "$($_.status)"; selected = [bool]$_.selected; reason = "$($_.reason)" } })
+            targets     = @(Get-Val $recommendation 'eligibilityTrace' | Where-Object { $_ } | ForEach-Object { [ordered]@{ target = "$($_.target)"; status = "$($_.status)"; reason = "$($_.reason)" } })
+            largestRisk = "$(Get-Val $recommendation 'largestRisk')"
+        }
+    })
+# Step 3 ends with the first plan; the plan with the evidence is the go decision of step 5.
+$verdictWords = @{ blocked = 'blocked'; unknown_requires_assessment = 'waits for the assessment'; ready_with_conditions = 'ready with conditions'; ready = 'ready' }
+$verdictText = "checklist $(if ($verdictWords[$verdict]) { $verdictWords[$verdict] } else { $verdict })"
+$goVerdict = "$($status.prerequisites.verdictWithEvidence)"
+$goText = $(if ($chain['prerequisites-evidence'] -and $goVerdict) { "Go decision: $(if ($verdictWords[$goVerdict]) { $verdictWords[$goVerdict] } else { $goVerdict })" })
 
 # Migration run, for the cockpit timeline: the run in progress (artifacts/05-*), otherwise the last rehearsal.
 function ConvertTo-UtcText($Value) { if ($Value) { ([datetime]$Value).ToUniversalTime().ToString('s') + 'Z' } }
@@ -233,6 +258,8 @@ else {
 # Demo steps, as shown in the cockpit.
 $miDbs = @(Get-Val $status 'sqlmi.databases' | Where-Object { $_ } | ForEach-Object { $_.name })
 $migrated = ($miDbs -contains 'ContosoOrders') -and ($miDbs -contains 'ContosoArchive')
+$rec = Read-Artifact '03-recommendation.json'
+$decision = "$(Get-Val $rec 'recommendation.target'), $(Get-Val $rec 'recommendation.method')" -replace 'Azure SQL Managed Instance', 'SQL MI' -replace 'Azure DMS \((\w+)\)', 'DMS $1' -replace 'Azure SQL Database', 'SQL Database'
 $onAppService = "$(Get-Val $status 'appService.health.webHost')" -eq 'Azure App Service'
 $onMi = [bool](Get-Val $status 'appService.health.isAzure')
 $discovered = [int](Get-Val $status 'catalyst.discovered') -gt 0
@@ -242,24 +269,23 @@ $sqlSeen = ($catalystDbs -contains 'ContosoOrders') -and ($catalystDbs -contains
 $steps = @(
     [ordered]@{ id = 1; title = 'Discover'; tool = 'Catalyst'; done = ($discovered -and $sqlSeen)
         summary = $(if ($discovered -and $sqlSeen) { "Server, SQL Server and its 2 databases$(if ([int](Get-Val $status 'catalyst.webApps') -gt 0) { ', website' })" } elseif ($discovered) { 'Server found; SQL inventory in progress' } elseif ($status.catalyst) { 'Discovery in progress' } else { 'Catalyst project to create' }) },
-    [ordered]@{ id = 2; title = 'Read the code'; tool = 'Catalyst + Modernize CLI'; done = $status.artifacts.Contains('codeInsights')
-        summary = $(if ($status.artifacts.Contains('codeInsights')) { 'Code analysed by the Modernize CLI' } else { 'Code analysis to run' }) },
-    [ordered]@{ id = 3; title = 'Decide'; tool = 'SQL skills'; done = ($status.artifacts.Contains('recommendation') -and $status.artifacts.Contains('prerequisites'))
-        summary = $(if ($status.artifacts.Contains('prerequisites')) { "SQL MI, offline; $verdictText" } elseif ($status.artifacts.Contains('recommendation')) { 'Checklist to build' } else { 'Recommendation to ask for' }) },
-    [ordered]@{ id = 4; title = 'Adapt the code'; tool = 'Modernize CLI'; done = ($onAppService -or $status.artifacts.Contains('deploy'))
-        summary = $(if ($onAppService) { 'Live on App Service' } elseif ($status.artifacts.Contains('deploy')) { 'Deployed, waiting for the switch' } else { 'Code still unchanged' }) },
+    [ordered]@{ id = 2; title = 'Read the code'; tool = 'Catalyst + Modernize CLI'; done = $chain['assess']
+        summary = $(if ($chain['assess']) { 'Code analysed by the Modernize CLI' } elseif ($status.artifacts.Contains('codeInsights')) { 'Rehearsed; run it in the Live CLI' } else { 'Code analysis to run' }) },
+    [ordered]@{ id = 3; title = 'Decide'; tool = 'SQL skills'; done = ($chain['recommend'] -and $chain['prerequisites'])
+        summary = $(if ($chain['recommend'] -and $chain['prerequisites']) { "$decision; $verdictText" } elseif ($chain['recommend']) { "$decision; checklist to build" } elseif ($status.artifacts.Contains('recommendation')) { 'Rehearsed; run it in the Live CLI' } else { 'Recommendation to ask for' }) },
+    [ordered]@{ id = 4; title = 'Adapt the code'; tool = 'Modernize CLI'; done = $chain['execute']
+        summary = $(if ($chain['execute'] -and $onAppService) { 'Live on App Service' } elseif ($chain['execute']) { 'Code adapted, pull request opened' } elseif ($chain['plan']) { 'Plan ready, execution to run' } elseif ($status.artifacts.Contains('deploy')) { 'Rehearsed; run it in the Live CLI' } else { 'Code still unchanged' }) },
     [ordered]@{ id = 5; title = 'Migrate'; tool = 'Catalyst'; done = ($migrated -and $onMi)
-        summary = $(if ($migrated -and $onMi) { 'On SQL MI, website switched' } elseif ($migrated) { 'On SQL MI, switch to do' } else { 'Still on SQL Server 2014' }) },
+        summary = $(if ($migrated -and $onMi) { 'On SQL MI, website switched' } elseif ($migrated) { 'On SQL MI, switch to do' } elseif ($goText) { "$goText; still on SQL Server 2014" } else { 'Still on SQL Server 2014' }) },
     [ordered]@{ id = 6; title = 'Check'; tool = 'validate-post-migration-data skill'; done = $status.artifacts.Contains('validation')
         summary = $(if ($status.artifacts.Contains('validation')) { 'Same tables, same rows' } else { 'After the migration' }) }
 )
-# The steps follow each other: one counts as done only once all the previous ones are. Results kept from a
-# rehearsal for a later step stay in its summary ("Rehearsed"), but the step waits for its turn.
-$rehearsed = @{ 2 = 'Rehearsed; to send to Catalyst'; 3 = 'Rehearsed; SQL MI, offline'; 4 = 'Rehearsed; pull request merged'; 5 = 'Rehearsed'; 6 = 'Rehearsed' }
-$reached = $true
+# The steps follow each other: one counts as done only once all the previous ones are. A step done ahead of
+# the journey says so, and waits for its turn.
+$waitingFor = $null
 foreach ($st in $steps) {
-    if (-not $reached -and $st.done) { $st.done = $false; $st.rehearsed = $true; $st.summary = $rehearsed[[int]$st.id] }
-    if (-not $st.done) { $reached = $false }
+    if ($waitingFor -and $st.done) { $st.done = $false; $st.ahead = $true; $st.summary = "Done; waits for step $waitingFor" }
+    if (-not $st.done -and -not $waitingFor) { $waitingFor = $st.id }
 }
 $current = $steps | Where-Object { -not $_.done } | Select-Object -First 1
 foreach ($st in $steps) { $st.state = $(if ($st.done) { 'done' } elseif ($current -and $st.id -eq $current.id) { 'current' } else { 'next' }) }

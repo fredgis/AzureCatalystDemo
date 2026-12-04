@@ -40,6 +40,6 @@ Last update: December 4, 2026.
 | Risk | Impact | Fallback |
 |---|---|---|
 | The Key Vault created by Catalyst becomes private (tenant policy) during key generation | Key generation or appliance registration could fail | Private endpoint added by the `Appliance` phase; if the portal itself needs the vault, see with the tenant admins |
-| Catalyst wave and DMS with a private, keyless storage account | The wave migration step could fail | Same engine as DMS: the Log Replay Service with the instance managed identity (`Restore` phase), with the wave keeping the approvals |
+| Catalyst wave and DMS with a private, keyless storage account | The wave migration step could fail | No fallback within the options of step 3: the Log Replay Service (`Restore` phase) restores the backups, but the skill rules it out (FULL recovery model required). Rehearse the wave early; if DMS cannot read the storage, change the storage access, or say on stage that the method changes |
 | Appliance below the recommended size (4 vCPU, 16 GB instead of 8 and 32) | Slow or failing discovery | Recreate the VM with 8 vCPU and 32 GB |
 | SQL MI free offer not available | The instance becomes paid | Keep it stopped outside the demo |

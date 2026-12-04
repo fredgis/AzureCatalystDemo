@@ -169,6 +169,49 @@ function Read-State([string]$Name) {
     return $null
 }
 
+# The register of the chain, artifacts/chain.json: for each run of a step of the live CLI panel, the sha256 of
+# the files it read and of the files it wrote. A step's output counts only while it is the file the chain wrote,
+# from inputs that have not changed since; a step reads only such outputs.
+function Get-ChainFileHash([string]$Path) {
+    $full = Join-Path $script:RepoRoot $Path
+    if (Test-Path -LiteralPath $full -PathType Leaf) { (Get-FileHash -LiteralPath $full -Algorithm SHA256).Hash.ToLowerInvariant() }
+}
+
+function Get-ChainLedger {
+    $path = Join-Path (Get-ArtifactsDir) 'chain.json'
+    if (Test-Path -LiteralPath $path) { return (Get-Content -Raw -LiteralPath $path | ConvertFrom-Json -AsHashtable -Depth 10) }
+    @{ steps = @{} }
+}
+
+function Save-ChainStep([string]$Step, [hashtable]$Inputs, [string[]]$Outputs, [string]$At) {
+    $ledger = Get-ChainLedger
+    if (-not $ledger.steps) { $ledger.steps = @{} }
+    $written = [ordered]@{}
+    foreach ($o in $Outputs) { $written[$o] = Get-ChainFileHash $o }
+    $ledger.steps[$Step] = [ordered]@{ at = $(if ($At) { $At } else { (Get-Date).ToUniversalTime().ToString('s') + 'Z' }); inputs = $Inputs; outputs = $written }
+    $sorted = [ordered]@{}
+    foreach ($k in ($ledger.steps.Keys | Sort-Object)) { $sorted[$k] = $ledger.steps[$k] }
+    [ordered]@{ description = 'Register of the chain: what each step of the live CLI panel read and wrote, by sha256 (scripts/lib/common.ps1, Save-ChainStep).'; steps = $sorted } |
+        ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path (Get-ArtifactsDir) 'chain.json') -Encoding utf8
+}
+
+function Test-ChainStep([string]$Step) {
+    $entry = (Get-ChainLedger).steps[$Step]
+    if (-not $entry) { return @{ ok = $false; reason = 'it has not run in the chain yet'; at = $null } }
+    foreach ($o in $entry.outputs.Keys) {
+        if ((Get-ChainFileHash $o) -ne $entry.outputs[$o]) { return @{ ok = $false; reason = "$o is no longer the file it wrote"; at = $entry.at } }
+    }
+    foreach ($i in $entry.inputs.Keys) {
+        if ((Get-ChainFileHash $i) -ne $entry.inputs[$i]) { return @{ ok = $false; reason = "its input $i has changed since: run it again"; at = $entry.at } }
+    }
+    @{ ok = $true; reason = $null; at = $entry.at }
+}
+
+function Assert-ChainStep([string]$Step, [string]$Title) {
+    $test = Test-ChainStep $Step
+    if (-not $test.ok) { throw "Run ""$Title"" first: $($test.reason)." }
+}
+
 # The databases the migration moves, as the steps before measured them: what Azure Catalyst discovered for
 # step 3 (artifacts/03-input), otherwise the user databases the Prepare phase counted on the source.
 function Get-MigrationScope {
@@ -186,7 +229,11 @@ function Get-GoDecision {
     if (-not $recommendation) { throw 'No go: step 3 has not run (no artifacts/03-recommendation.json).' }
     $method = "$(Get-Val $recommendation 'recommendation.method')"
     if ($method -notmatch 'DMS') {
-        throw "No go: step 3 recommends ""$method"". This demo migrates with the Catalyst wave, which runs Azure DMS, or with the restore engine of DMS (Log Replay Service) as a fallback. Run step 3 again from the outputs of steps 1 and 2."
+        throw "No go: step 3 recommends ""$method"". This demo migrates with the Catalyst wave, which runs Azure DMS. Run step 3 again from the outputs of steps 1 and 2."
+    }
+    $chained = Test-ChainStep 'prerequisites-evidence'
+    if (-not $chained.ok -and $env:DEMO_REHEARSAL_GO -ne '1') {
+        throw "No go: the verdict in place is not the current output of the chain (""3. Prerequisite plan, with the evidence"": $($chained.reason)). For a rehearsal only: DEMO_REHEARSAL_GO=1."
     }
     $plan = Read-Artifact '03-prerequisite-plan-with-evidence.json'
     $source = 'artifacts/03-prerequisite-plan-with-evidence.json'
@@ -373,11 +420,20 @@ function Invoke-VmScript {
     if ($Parameters.Count -gt 0) { $azArgs += '--parameters'; $azArgs += @($Parameters.GetEnumerator() | ForEach-Object { "$($_.Key)=$($_.Value)" }) }
     if ($ProtectedParameters.Count -gt 0) { $azArgs += '--protected-parameters'; $azArgs += @($ProtectedParameters.GetEnumerator() | ForEach-Object { "$($_.Key)=$($_.Value)" }) }
     if ($NoWait) { $azArgs += '--no-wait' }
-    try { Invoke-Az $azArgs -AllowFailure -NoJson:$NoWait | Out-Null }
+    # A script that fails also makes the create call fail: its result is read below. But a create that never ran
+    # (for instance, the VM already holds the maximum of 25 managed Run Commands) must not return the result of
+    # an earlier run under the same name.
+    $calledAt = (Get-Date).ToUniversalTime().AddMinutes(-2)
+    $createError = $null
+    try { Invoke-Az $azArgs -NoJson:$NoWait | Out-Null }
+    catch { $createError = $_.Exception.Message }
     finally { Remove-Item -LiteralPath $asciiScript -ErrorAction SilentlyContinue }
-    if ($NoWait) { return }
-    $view = Invoke-Az @('vm', 'run-command', 'show', '-g', $rg, '--vm-name', $VmName, '--subscription', $sub, '--name', $Name, '--instance-view')
-    $iv = $view.instanceView
+    if ($NoWait) { if ($createError) { throw $createError }; return }
+    $view = $(if ($createError) { Invoke-Az @('vm', 'run-command', 'show', '-g', $rg, '--vm-name', $VmName, '--subscription', $sub, '--name', $Name, '--instance-view') -AllowFailure }
+        else { Invoke-Az @('vm', 'run-command', 'show', '-g', $rg, '--vm-name', $VmName, '--subscription', $sub, '--name', $Name, '--instance-view') })
+    $iv = $(if ($view) { $view.instanceView })
+    $ranNow = $iv -and $iv.PSObject.Properties['startTime'] -and $iv.startTime -and ([datetime]$iv.startTime).ToUniversalTime() -ge $calledAt
+    if ($createError -and -not $ranNow) { throw "Script $Name on ${VmName} did not run: $createError" }
     if (-not $iv -or -not $iv.PSObject.Properties['executionState']) { throw "Script $Name on ${VmName}: no result (is the VM agent running?)" }
     $output = $(if ($iv.PSObject.Properties['output']) { "$($iv.output)".Trim() } else { '' })
     if ($output -and -not $PassThru) { $output -split "`n" | ForEach-Object { Write-Host "        $($_.TrimEnd())" } }

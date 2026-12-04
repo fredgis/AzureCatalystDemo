@@ -19,11 +19,11 @@
     "id": "COM-003",
     "title": "Confirm target subscription/workspace, region, service tier, compute, storage, database-count limits, HA design and capacity headroom.",
     "blocking": true,
-    "state": "proven",
+    "state": "signoff",
     "evidence": [
       "EV-001"
     ],
-    "expected": null
+    "expected": "Presenter sign-off in the approval step of the wave"
   },
   {
     "id": "COM-004",
@@ -75,23 +75,23 @@
     "id": "COM-008",
     "title": "Agree measurable downtime, RPO, RTO, freeze window, final synchronization threshold and go/no-go authority.",
     "blocking": true,
-    "state": "proven",
+    "state": "signoff",
     "evidence": [
       "EV-010",
       "EV-016"
     ],
-    "expected": null
+    "expected": "Presenter sign-off in the approval step of the wave"
   },
   {
     "id": "COM-009",
     "title": "Inventory connection strings, drivers, certificates, DNS aliases, jobs, integration endpoints and application owners; define the traffic-switch sequence.",
     "blocking": true,
-    "state": "proven",
+    "state": "signoff",
     "evidence": [
       "EV-003",
       "EV-013"
     ],
-    "expected": null
+    "expected": "Presenter sign-off in the approval step of the wave"
   },
   {
     "id": "COM-010",
@@ -157,13 +157,13 @@
     "id": "P23-004",
     "title": "Place each backup in its own file in an SMB network share or Azure Blob Storage container, never appending full and log backups into a single media set, and grant the SQL Server service account read and write on any SMB share used.",
     "blocking": true,
-    "state": "proven",
+    "state": "signoff",
     "evidence": [
       "EV-002",
       "EV-007",
       "EV-011"
     ],
-    "expected": null
+    "expected": "Presenter sign-off in the approval step of the wave"
   },
   {
     "id": "P23-005",

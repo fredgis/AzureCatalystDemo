@@ -101,6 +101,13 @@ $state = Get-Discovery
 if ($state.Heartbeat -and $state.Machines.Count -gt 0) {
     Write-Ok "Appliance registered (last signal $($state.Heartbeat) UTC)"
     Write-Ok "Discovered: $(@($state.Machines | ForEach-Object { $_.properties.displayName }) -join ', ')"
+    # The guest discovery has its own Windows credential: without it the appliance discovers the server but never
+    # looks inside it (no software inventory, so no SQL Server and no website). Added or updated, every time.
+    Invoke-VmScript -Config $Config -VmName $s.vm.sourceName -Name 'appliance-register' -TimeoutSeconds 600 -PassThru `
+        -ScriptPath (Join-Path $Config.Root 'scripts\vm\source\81-appliance-register.ps1') `
+        -Parameters @{ Step = 'inventory'; ApplianceIp = $s.vm.appliancePrivateIp; AdminUser = "$vmName\$($s.vm.adminUser)"; WindowsUser = "$($s.vm.sourceName)\catalystscan" } `
+        -ProtectedParameters @{ AdminPassword = (Get-DemoSecret 'vm-admin-password'); WindowsPassword = (Get-DemoSecret 'catalystscan-password') } | Out-Null
+    Write-Ok 'Guest discovery credential in place: software inventory, then SQL Server and web apps'
 }
 else {
     $script = Join-Path $Config.Root 'scripts\vm\source\81-appliance-register.ps1'

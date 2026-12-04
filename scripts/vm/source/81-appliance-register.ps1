@@ -7,10 +7,13 @@
 # Step 'start'   : saves the project key and starts the device-code sign-in; prints the code to enter.
 # Step 'finish'  : waits for the sign-in, registers the appliance, adds the Windows and SQL credentials and
 #                  the customer server, validates it and starts discovery. Progress goes to a log file.
-# Step 'status'  : prints the log and the targets.
+# Step 'inventory': adds (or updates) the Windows credential of the guest discovery: software inventory first,
+#                  then SQL Server, web apps and dependencies. The discovery credential alone discovers the
+#                  server; without this one the appliance never looks inside it. No Azure sign-in needed.
+# Step 'status'  : prints the log, the targets and the credentials (passwords masked).
 # Idempotent: a registered appliance skips registration; existing credentials and targets are updated.
 param(
-    [Parameter(Mandatory)][ValidateSet('start', 'finish', 'status')][string]$Step,
+    [Parameter(Mandatory)][ValidateSet('start', 'finish', 'inventory', 'status')][string]$Step,
     [string]$ApplianceIp,
     [string]$AdminUser,
     [string]$AdminPassword,
@@ -74,7 +77,17 @@ function Invoke-Step([string]$Method, [string]$Path, $Body, [int]$TimeoutSeconds
     throw "$Path stays locked by another operation"
 }
 
-function Get-Short($r) { if ($r.Text.Length -gt 400) { $r.Text.Substring(0, 400) + '...' } else { $r.Text } }
+function Get-Short($r) {
+    $text = $r.Text -replace '(?i)("password"\s*:\s*)"[^"]*"', '$1"***"'
+    if ($text.Length -gt 400) { $text.Substring(0, 400) + '...' } else { $text }
+}
+
+# The credential of the guest discovery (software inventory, then SQL Server, web apps, dependencies).
+function Add-InventoryCredential {
+    $r = Invoke-Step 'POST' '/Home/AddOrUpdateSmartCredential' @{ credentials = @{ friendlyName = 'contosoinventory'; username = $WindowsUser; password = $WindowsPassword; targetType = 'Windows (Non-domain)'; domain = ''; status = 0 } }
+    Write-Log "Software inventory credential: HTTP $($r.Code) $(Get-Short $r)"
+    if (-not ($r.Json -and $r.Json.success)) { throw "The software inventory credential was not saved: $(Get-Short $r)" }
+}
 
 switch ($Step) {
     'start' {
@@ -114,6 +127,7 @@ switch ($Step) {
         Write-Log "Windows credential: $(Get-Short $win)"
         $sql = Invoke-Step 'POST' '/Home/AddOrUpdateSmartCredential' @{ credentials = @{ friendlyName = 'contososql'; username = $SqlUser; password = $SqlPassword; targetType = 'SQL Server Authentication'; domain = ''; status = 0 } }
         Write-Log "SQL credential: $(Get-Short $sql)"
+        Add-InventoryCredential
         $conn = Invoke-Step 'POST' '/Home/SaveSQLConnectionSettings' @{ EncryptConnection = $false; TrustServerCertificate = $true }
         Write-Log "SQL connection settings: $(Get-Short $conn)"
 
@@ -127,9 +141,16 @@ switch ($Step) {
         $disc = Invoke-Step 'POST' '/Home/StartDiscovery' @{ ids = @($ids) } 900
         Write-Log "Discovery: $(Get-Short $disc)"
     }
+    'inventory' {
+        Open-Session
+        Add-InventoryCredential
+        Write-Output "Guest discovery credentials: $(Get-Short (Invoke-Step 'GET' '/Home/GetAllSmartCredentials' $null))"
+    }
     'status' {
         if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log -Tail 40 }
         Open-Session
         Write-Output "Targets: $(Get-Short (Invoke-Step 'GET' '/Home/GetAllTargets' $null))"
+        Write-Output "Discovery credentials: $(Get-Short (Invoke-Step 'GET' '/Home/GetAllCredentials' $null))"
+        Write-Output "Guest discovery credentials: $(Get-Short (Invoke-Step 'GET' '/Home/GetAllSmartCredentials' $null))"
     }
 }

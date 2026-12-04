@@ -7,7 +7,7 @@ Plugin: <https://github.com/microsoft/microsoft-sql/tree/main/plugins/microsoft-
 | Skill | Step | Input | Output | What it is used for next |
 |---|---|---|---|---|
 | `recommend-migration-path` | 3 | `artifacts/03-input/recommend-profile.md`, built by `scripts/build-input.ps1` from what Catalyst discovered (step 1), what the Modernize CLI found in the code (step 2) and the customer's answers (`config/customer-answers.json`) | "SQL Managed Instance, offline migration with DMS", and why not the other options | The Catalyst wave is set with this target and method; the prompt of the Modernize CLI plan is built from it (otherwise the CLI targets SQL Database by default) |
-| `generate-migration-prerequisite-plan` | 3 | The recommendation, then the evidence request of the Evidence phase | The list of what must be prepared, each item with the expected evidence. Then a verdict: "blocked", or "ready" once the evidence is provided | The "ready" verdict is the go decision: the Freeze phase starts only with it |
+| `generate-migration-prerequisite-plan` | 3, then 5 | Step 3: the recommendation. Step 5: the evidence request of the Evidence phase, which adds the evidence of the scripts, of the last rehearsal and of step 4 | The list of what must be prepared, each item with the expected evidence. Then a verdict: "blocked", or "ready" once the evidence is provided | The verdict of step 5 is the go decision: the Freeze phase starts only with it |
 | `validate-post-migration-data` | 6 | The old database and the new one | Same tables and same row counts: OK or not OK | It is the last approval of the wave |
 
 ## Seen in rehearsal
@@ -35,11 +35,20 @@ These results come from the rehearsal of 4 December, whose skill input was still
 
 To generate the plan again from the same evidence, run `demo.ps1 -Phase Evidence`, then give `artifacts/03-evidence/prerequisite-request.json` to the skill in Copilot CLI and save its output as `artifacts/03-prerequisite-plan-with-evidence.md` and `.json`. The cockpit then shows the new verdict and colours the tiles from it.
 
-## Why not the other options
+## Every option the skill weighed
 
-- **SQL Database is ruled out**: a view in `ContosoOrders` reads `ContosoArchive`, and these cross-database queries do not work on SQL Database.
-- **MI Link is not possible**: it needs SQL Server 2016 or later, and the source is 2014.
-- **An offline migration is enough**: the customer accepts a planned downtime. It is also the method that Catalyst waves run.
+The demo says what `recommend-migration-path` says, no less: the cockpit shows the decision of step 3 with all its options, read from its JSON. In the rehearsal recommendation ([JSON](../artifacts/03-recommendation.json)):
+
+| | What the skill says | Why |
+|---|---|---|
+| **Selected** | SQL Managed Instance, General Purpose, Azure DMS offline, run by the Catalyst wave. Status provisional, confidence low | The only managed target that keeps the cross-database view; the customer accepts an offline window and migrates with Catalyst waves |
+| **Alternative target** | SQL Server on Azure VM, same method | Wins if the website cannot leave its SQL login before the window (SQL MI is Entra-only here), or if fully managed PaaS is no longer required |
+| **Also possible, to confirm** | Native backup and restore; BACPAC (secondary) | Native restore is the simplest route and the strongest fallback on the same target; it would win without the Catalyst wave as orchestrator |
+| **Methods ruled out** | DMS online, Log Replay Service, MI Link, transactional replication | DMS online and LRS need the FULL recovery model, and both databases run in SIMPLE; MI Link needs SQL Server 2016 and not Express; replication needs a 2016 publisher |
+| **Targets ruled out** | Azure SQL Database, SQL database in Fabric | The cross-database view is not supported there |
+| **Set aside by preference** | Azure VMware Solution, SQL MI enabled by Azure Arc, containers, staying on site with Arc | The customer wants managed PaaS and states no VMware, Kubernetes or edge need |
+
+The demo follows the selected option: the wave runs Azure DMS offline. The `Restore` phase, which uses the Log Replay Service, is a rehearsal tool only, since the skill rules LRS out ([step 5](02-demo-flow.md#step-5-in-detail)).
 
 ## Where they run
 
