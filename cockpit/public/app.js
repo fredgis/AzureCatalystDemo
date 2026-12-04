@@ -71,6 +71,10 @@ function renderInfra(status) {
     const site = status.legacy.site;
     add('Old website', site.status === 'ok' ? `${site.webHost} → ${site.dbEngine}` : `in error: ${site.error || ''}`);
   }
+  if (status.prerequisites && status.prerequisites.verdict) {
+    const p = status.prerequisites;
+    add('Prerequisite plan', `${p.verdict} · ${p.blockingMissing} missing, ${p.blockingUnknown} without evidence${p.evidence ? ' · evidence register ready' : ''}`);
+  }
   if (status.catalyst) {
     const waves = (status.catalyst.waves || []).map((w) => `${w.name} (${w.state})`).join(', ');
     add('Azure Catalyst', `${status.catalyst.project} · ${status.catalyst.discovered} server(s) discovered${waves ? ' · waves: ' + waves : ''}`);

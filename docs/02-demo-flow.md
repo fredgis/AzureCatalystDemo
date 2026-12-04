@@ -43,6 +43,8 @@ The Catalyst wave drives the cutover. Each wave step has its script, so a step c
 | Validate | Manual | `validate-post-migration-data` skill, on the customer server | `06-validation.md` |
 | Close | Approval | The validation is OK | — |
 
+**Replaying the wave**: a wave whose run completes is locked for good, with no new run and no change. In a rehearsal, stop before the final sign-off: cancel the run in Catalyst (wave, Execution runs, Cancel), then run `demo.ps1 -Phase Reset`. The next run starts from the first step. Sign off the wave only in the real demo.
+
 ## Step 6 in detail
 
 On `CONTOSO-SQL14`, through Bastion, start `copilot` in PowerShell and ask:

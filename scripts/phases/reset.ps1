@@ -62,4 +62,4 @@ if ($runFiles.Count -gt 0) {
 }
 else { Write-Ok 'No run evidence to archive' }
 
-Write-Attention 'Catalyst: a completed wave stays completed. For a new run, start a new runbook execution (see docs/02-demo-flow.md).'
+Write-Attention 'Catalyst: cancel the current wave run, then start a new one. Never sign off the wave in a rehearsal: a completed wave is locked for good (docs/02-demo-flow.md).'

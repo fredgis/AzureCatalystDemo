@@ -145,6 +145,16 @@ foreach ($a in @(
     }
 }
 
+# Verdict of the prerequisite plan (generate-migration-prerequisite-plan), the go decision of the wave.
+$planJson = Read-Artifact '03-prerequisite-plan.json'
+$verdict = "$(Get-Val $planJson 'overallStatus')"
+$status.prerequisites = [ordered]@{
+    verdict         = $(if ($verdict) { $verdict } else { $null })
+    blockingMissing = Get-Val $planJson 'summary.blockingMissing'
+    blockingUnknown = Get-Val $planJson 'summary.blockingUnknown'
+    evidence        = $(if (Test-Path -LiteralPath (Join-Path (Get-ArtifactsDir) '03-evidence\index.md')) { 'artifacts/03-evidence/index.md' } else { $null })
+}
+
 # Demo steps, as shown in the cockpit.
 $miDbs = @(Get-Val $status 'sqlmi.databases' | Where-Object { $_ } | ForEach-Object { $_.name })
 $migrated = ($miDbs -contains 'ContosoOrders') -and ($miDbs -contains 'ContosoArchive')
@@ -157,7 +167,7 @@ $steps = @(
     [ordered]@{ id = 2; title = 'Read the code'; tool = 'Catalyst + Modernize CLI'; done = $status.artifacts.Contains('codeInsights')
         summary = $(if ($status.artifacts.Contains('codeInsights')) { 'Code analysis available in Catalyst' } else { 'Code analysis to run' }) },
     [ordered]@{ id = 3; title = 'Decide'; tool = 'SQL skills'; done = ($status.artifacts.Contains('recommendation') -and $status.artifacts.Contains('prerequisites'))
-        summary = $(if ($status.artifacts.Contains('prerequisites')) { 'Target, method and prerequisite plan ready' } elseif ($status.artifacts.Contains('recommendation')) { 'Recommendation ready, prerequisite plan to do' } else { 'Recommendation to ask for' }) },
+        summary = $(if ($status.artifacts.Contains('prerequisites')) { "SQL MI via DMS offline; prerequisites: $verdict" } elseif ($status.artifacts.Contains('recommendation')) { 'Recommendation ready, prerequisite plan to do' } else { 'Recommendation to ask for' }) },
     [ordered]@{ id = 4; title = 'Adapt the code'; tool = 'Modernize CLI'; done = ($onAppService -or $status.artifacts.Contains('deploy'))
         summary = $(if ($onAppService) { 'Modernized website online on App Service' } elseif ($status.artifacts.Contains('deploy')) { 'Modernized website deployed, waiting for the cutover' } else { 'Website still only on the old server' }) },
     [ordered]@{ id = 5; title = 'Migrate and switch over'; tool = 'Catalyst'; done = ($migrated -and $onMi)
