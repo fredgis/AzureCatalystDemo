@@ -15,7 +15,8 @@ In short: everything you need to understand, prepare and run the "Contoso SQL 20
 | [06-preparation.md](06-preparation.md) | The preparation steps, two days before: all scripted, one sign-in |
 | [07-progress.md](07-progress.md) | What is built and tested, what is left, the open risks |
 | [08-cutover-runbook.md](08-cutover-runbook.md) | Acceptance criteria, validation plan, rollback, evidence register |
-| [adr/](adr/) | Architecture decisions, one per file (0001 region, 0002 VM sizes, 0003 private network, 0004 free SQL MI, 0005 Modernize on the PC, 0006 tenant governance, 0007 appliance without the Azure agent, 0008 website code repositories) |
+| [report/migration-report.md](report/migration-report.md) · [PDF](report/migration-report.pdf) | Complete executive sample project report from the 4 December 2026 live run (all 6 steps, architecture diagrams, evidence and validation) |
+| [adr/](adr/) | Architecture decisions, one per file (0001 region, 0002 VM sizes, 0003 private network, 0004 free SQL MI, 0005 Modernize on the PC, 0006 tenant governance, 0007 appliance without the Azure agent, 0008 website code repositories, 0009 Catalyst by script) |
 
 ## Conventions
 

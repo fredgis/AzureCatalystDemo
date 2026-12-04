@@ -2,158 +2,237 @@
   <img src="docs/media/banner.jpg" alt="Contoso SQL 2014 to Azure: an old server and its website move to Azure, live, in 35 minutes" width="100%">
 </p>
 
+<h1 align="center">Contoso SQL 2014 to Azure: End-to-End Migration Demo</h1>
+
 <p align="center">
-  <a href="#the-demo-in-6-steps"><b>The 6 steps</b></a> &nbsp;·&nbsp;
-  <a href="#before-and-after"><b>Before and after</b></a> &nbsp;·&nbsp;
-  <a href="#how-the-session-runs"><b>How the session runs</b></a> &nbsp;·&nbsp;
-  <a href="#run-it"><b>Run it</b></a> &nbsp;·&nbsp;
-  <a href="#play-it-again"><b>Play it again</b></a> &nbsp;·&nbsp;
-  <a href="docs/README.md"><b>All the docs</b></a>
+  <img src="https://img.shields.io/badge/Azure-Catalyst%20(Azure%20Migrate)-0f6cbd?style=flat-square&logo=microsoftazure&logoColor=white" alt="Azure Catalyst">
+  <img src="https://img.shields.io/badge/GitHub%20Copilot-Modernize%20CLI-24292f?style=flat-square&logo=githubcopilot&logoColor=white" alt="Modernize CLI">
+  <img src="https://img.shields.io/badge/Copilot%20CLI-SQL%20Migration%20Skills-037579?style=flat-square" alt="SQL Migration Skills">
+  <img src="https://img.shields.io/badge/Target-SQL%20MI%20%2B%20App%20Service-107c10?style=flat-square" alt="SQL MI and App Service">
+  <img src="https://img.shields.io/badge/Network-Private%20Endpoints%20%26%20Entra%20Only-5c2d91?style=flat-square" alt="Private Endpoints and Entra Only">
 </p>
 
-An old SQL Server 2014 server and its website move to Azure, live, in front of an audience. Three Microsoft tools share the work, and each one does a part the others do not:
+<p align="center">
+  <a href="#the-demo-in-6-steps"><b>6 Steps</b></a> &nbsp;·&nbsp;
+  <a href="#architecture"><b>Architecture</b></a> &nbsp;·&nbsp;
+  <a href="#live-cockpit--sample-report"><b>Cockpit &amp; Report</b></a> &nbsp;·&nbsp;
+  <a href="#deploy-in-your-own-azure-environment"><b>Deploy From Scratch</b></a> &nbsp;·&nbsp;
+  <a href="#launch-the-local-cockpit"><b>Local Cockpit</b></a> &nbsp;·&nbsp;
+  <a href="#play-it-again-reset--teardown"><b>Reset</b></a> &nbsp;·&nbsp;
+  <a href="docs/README.md"><b>Docs</b></a>
+</p>
 
-- **Azure Catalyst** (the new Azure Migrate) finds the server, measures it, and moves the databases.
-- **The Modernize CLI** (GitHub Copilot modernization) updates the website code and deploys it.
-- **The SQL skills** (Microsoft SQL plugin for Copilot CLI) decide what to do, list what must be ready, and check the result.
+---
 
-## The demo in 6 steps
+Move an end-of-support **SQL Server 2014 Express** server and its **ASP.NET MVC 5** website (**Contoso Orders**) to passwordless **Azure SQL Managed Instance** and **Azure App Service**, live in 35 minutes, completely private and idempotent.
+
+Three Microsoft tools share the work across three complementary layers, with zero overlap and zero hand-written glue between steps:
+
+| Layer | Tool | What it does | What it does not do |
+|---|---|---|---|
+| **Portfolio & Production** | **Azure Catalyst** *(Azure Migrate)* | Discovers servers, SQL Server, databases and IIS without source code; assesses Azure SQL readiness; orchestrates migration waves and runs **Azure DMS offline** | Does not pick the migration method, build prerequisite evidence registers, or edit application code |
+| **Application Code** | **Modernize CLI** *(GitHub Copilot modernization)* | Scans `.NET Framework 4.7.2` source (`legacy-2014`), replaces `System.Data.SqlClient` and plaintext SQL logins with **Entra Managed Identity**, patches CVEs, and opens a pull request | Does not see infrastructure or SQL Server internals (defaults to Azure SQL Database when run alone) |
+| **Decision & Governance** | **SQL Migration Skills** *([`microsoft-sql-migration`](https://github.com/microsoft/microsoft-sql/tree/main/plugins/microsoft-sql-migration))* | Reconciles Catalyst findings, code analysis and business constraints to select target and method, checks sha256 prerequisite evidence before Go, and validates tables and row counts after cutover | Does not scan servers or execute cloud changes |
+
+> **For web applications specifically:** without source code, **Catalyst alone** inspects runtime IIS/Tomcat telemetry and sizes App Service. With source code (Git or local folder), **Modernize CLI** inspects and rewrites the code. Used together (*Add code insights*), Catalyst combines both views.
+
+---
+
+## The Demo in 6 Steps
 
 ![The demo in 6 steps: discover, read the code, decide, adapt the code, migrate, check](docs/media/architecture-flow.svg)
 
-| Step | What happens | What the audience sees |
-|---|---|---|
-| **1. Discover**<br>Azure Catalyst | The Catalyst appliance looks at the customer's server and sends its inventory and performance to Azure; Catalyst then assesses SQL Server for Azure SQL. | The server, SQL Server 2014, its 2 databases and the website in the Catalyst portal, then what each Azure SQL target would need. |
-| **2. Read the code**<br>Modernize CLI | The Modernize CLI reads the website code, as it runs on the old server (tag `legacy-2014`). Its report feeds steps 3 and 4; it is not sent to Catalyst yet. | What must change in the code to run on Azure. |
-| **3. Decide**<br>SQL skills | `recommend-migration-path` picks the target and the method from what Catalyst measured, the code analysis and the customer's answers. `generate-migration-prerequisite-plan` lists what must be ready, with the evidence for each item. | The decision with every option the skill weighed: the target and method it selects, its alternative, the methods and targets it rules out and why. The first checklist and its verdict. |
-| **4. Adapt the code**<br>Modernize CLI | The Modernize CLI changes the website to sign in with its own Azure identity, opens a pull request, and deploys it to App Service. | A pull request with no password left in the code. The new website waits behind a "coming soon" page. |
-| **5. Migrate**<br>Azure Catalyst | The go first: `generate-migration-prerequisite-plan` again, with the evidence, including the code adapted in step 4. Then the Catalyst wave runs the method the skill selected: approval, the old website pauses, final backups, the databases move to the target of step 3 (the demo has SQL Managed Instance in place), switch-over. | The verdict turns into the go. The old website shows "maintenance", then the new one opens and shows the engine it reads. |
-| **6. Check**<br>SQL skills | `validate-post-migration-data` compares the two sides. | Same tables, same row counts. |
+| Step | Tool | What happens | What the audience sees |
+|---|---|---|---|
+| **1. Discover** | Azure Catalyst | The appliance inventories `CONTOSO-SQL14` (OS, SQL Server 2014, 2 databases, IIS, software) and Catalyst runs the Azure SQL assessment (`contoso-orders-sql-sql`) and wave plan. | `ContosoOrders` and `ContosoArchive` rated **Suitable** for SQL MI; SQL Database flagged **ConditionallySuitable** (`CrossDatabaseReferences`, `ServiceBroker`). |
+| **2. Read the code** | Modernize CLI | Scans `contoso-orders` at tag `legacy-2014` in an isolated git worktree (`modernize assess`). | `System.Data.SqlClient` (31 occurrences) and plaintext SQL credentials in `Web.config`, plus why code analysis alone misses the cross-database view. |
+| **3. Decide** | SQL skills | `recommend-migration-path` combines Steps 1 and 2 with customer answers (`config/customer-answers.json`); `generate-migration-prerequisite-plan` outputs the initial checklist. | **Azure SQL Managed Instance** via **Azure DMS (offline)** (`controlPlane: azure-migrate`), full Phase A trace, and baseline `blocked` checklist. |
+| **4. Adapt the code** | Modernize CLI | Plans and executes the code migration toward SQL MI Managed Identity, patches CVEs (`System.Security.Cryptography.Pkcs`), opens **PR #3** (kept open; `main` stays on `legacy-2014`), and deploys to App Service behind a "coming soon" page. | Reviewable pull request with zero passwords left in code and zero CVEs. |
+| **5. Migrate** | SQL skills + Azure Catalyst / DMS | Re-runs `generate-migration-prerequisite-plan` with sha256 evidence (Go decision); freezes IIS (RPO 0), takes checksummed backups to private keyless Blob storage, restores both databases via **Azure DMS offline** (`ManagedIdentity`, ~2 min), and switches the website live. | Live cutover timeline; the new App Service site opens passwordlessly and displays **Azure SQL Managed Instance**. |
+| **6. Check** | SQL skills | Runs `validate-post-migration-data` (`RowCount`, quiesced) from the private network via Live CLI. | Exact table inventory and source-vs-target row counts with cutoff LSN proof. |
 
-Each step reads only what the steps before it produced, and nothing is typed in between: the only hand-written input is what the customer answered ([the chain](docs/02-demo-flow.md#the-chain-each-step-reads-what-the-steps-before-produced)).
+Every step reads only what previous steps produced (`scripts/build-input.ps1`, verified by sha256 in `artifacts/chain.json`). The only hand-written input is `config/customer-answers.json`.
 
-## Before and after
+---
 
-### Before: one server at Contoso
+## Architecture
+
+### Before: One Private Server at Contoso
 
 ![Before: one server with IIS and SQL Server 2014](docs/media/architecture-before.svg)
 
-1. SQL Server 2014 is out of support since July 2024: no more security updates.
-2. The website password sits in a file on the server.
-3. One server does everything: no high availability, backups by hand.
+1. **SQL Server 2014 Express** has been out of extended support since July 2024 (no security patches).
+2. The website password sits in plaintext inside `Web.config`.
+3. Single server hosting both IIS and SQL Server, with a cross-database view (`dbo.vCustomerHistory`) joining `ContosoOrders` and `ContosoArchive` via a three-part name.
 
-### After: Contoso on Azure
+### During the Migration: Private Peered Network
 
-![After: App Service and SQL Managed Instance on a private network](docs/media/architecture-after.svg)
-
-1. SQL Managed Instance: a supported engine, patched and backed up by Azure.
-2. No password anywhere: the website signs in with its managed identity.
-3. Private network: the database has no public endpoint.
-4. Every user signs in with Microsoft Entra ID.
-
-## How the session runs
-
-| When | What | Time |
-|---|---|---|
-| **Two days before** | Build everything with `demo.ps1`, register the Catalyst appliance, start the discovery. Catalyst needs time to collect the performance history. | 1 hour, mostly waiting |
-| **The day before** | Run the Catalyst assessment, rehearse the whole demo once, then `Reset`. | 30 minutes |
-| **On stage** | Open the cockpit, then play the 6 steps. | 35 minutes |
-| **After** | `Reset` to play it again, or `Teardown` to delete everything. | 2 minutes |
-
-On stage, a local page, the cockpit, shows where you are, what to open next, and the architecture live:
-
-```powershell
-node cockpit/server.js        # then open http://localhost:8080
-```
-
-### The cockpit
-
-![The cockpit: the 6 steps and the architecture live](docs/media/cockpit.png)
-
-From top to bottom: how fresh the state is (it updates by itself), the 6 steps with their result, the architecture with the live state of every part, the links to open, the prerequisites and the migration run, then the rehearsal tools, which also say whether the demo is ready. Details in [04-cockpit.md](docs/04-cockpit.md), buttons [at the end](#cockpit-buttons).
-
-### How it moves
-
-The numbers are the 6 steps. Both sides are private, like at a real customer: the customer's datacenter is a private network in Azure, linked to the target by a network peering, its VPN.
+Both networks are completely private (no public SQL endpoints, keyless storage `allowSharedKeyAccess: false`, `publicNetworkAccess: Disabled`), connected by VNet peering simulating an enterprise VPN / ExpressRoute.
 
 ![During the migration: the appliance, Catalyst, the backups and the code, step by step](docs/media/architecture-during.svg)
 
-## What gets built
+### After: Passwordless Managed PaaS on Azure
 
-| Where | What |
+![After: App Service and SQL Managed Instance on a private network](docs/media/architecture-after.svg)
+
+1. **Azure SQL Managed Instance** (General Purpose, Sweden Central): fully patched, backed up, private endpoint only, Microsoft Entra authentication only.
+2. **Azure App Service** with **Microsoft Entra Easy Auth** and **System-Assigned Managed Identity**: zero passwords, zero SAS tokens, zero storage keys anywhere.
+3. The cross-database view `dbo.vCustomerHistory` continues to work unchanged across both databases.
+
+---
+
+## Live Cockpit & Sample Report
+
+The local Fluent 2 cockpit tracks every step, live Azure state, architecture diagrams, prerequisite tiles, migration run timeline, an interactive **Live CLI** drawer (Copilot CLI SQL skills + Modernize CLI), a 6-step **Results** viewer, **Tools & roles**, **Buttons & actions**, and an inline **Migration report** tab.
+
+![The cockpit: all 6 steps green with live architecture and Live CLI](docs/media/cockpit.png)
+
+### Executive Sample Project Report
+
+A complete project report generated from the 4 December 2026 live execution (all 6 phases, embedded vector architecture diagrams, prerequisite matrix, DMS offline restore, and validation results) is included in the repository and readable directly in the cockpit's **Migration report** tab:
+
+- **Read online (Markdown):** [docs/report/migration-report.md](docs/report/migration-report.md)
+- **Download executive PDF (7 pages, A4):** [docs/report/migration-report.pdf](docs/report/migration-report.pdf)
+
+---
+
+## Deploy in Your Own Azure Environment
+
+Everything in this repository is idempotent and scripted so you can recreate the entire environment in your own Azure subscription.
+
+### Prerequisites on Your PC
+
+| Tool | Purpose |
 |---|---|
-| **The customer's datacenter**, a private network in Azure | One small server with SQL Server 2014 and the website, and the Catalyst appliance. No public address: reached through Azure Bastion. |
-| **The target in Azure** | SQL Managed Instance (free offer), App Service with Microsoft Entra sign-in, private storage for the backups, the Catalyst project. |
-| **GitHub** | `contoso-orders`, the website code, like a customer's repository. The Modernize CLI opens its pull request there. |
-| **The presenter's PC** | Copilot CLI with the SQL skills, the Modernize CLI, and the cockpit. |
+| **PowerShell 7.2+** (`pwsh`) | Runs `scripts/demo.ps1` and helper scripts |
+| **Azure CLI** (`az`) | Deploys Bicep templates, drives Run Commands, queries Catalyst and DMS |
+| **Node.js 22+** (`node`) | Runs the local cockpit server (`cockpit/server.js`) |
+| **Git & GitHub CLI** (`gh`, signed in) | Hosts the sample customer repo (`contoso-orders`) and pull requests |
+| **GitHub Copilot CLI** (`copilot`) + [`microsoft-sql-migration`](https://github.com/microsoft/microsoft-sql/tree/main/plugins/microsoft-sql-migration) plugin | Runs the 3 SQL migration skills in Steps 3, 5, and 6 |
+| **Modernize CLI** (`winget install GitHub.Copilot.modernization.agent`) + **Visual Studio Build Tools** (.NET Framework 4.7.2 + MSBuild) | Scans, modernizes, and compiles `contoso-orders` in Steps 2 and 4 |
 
-Everything is automatic except two gestures: one device-code sign-in when the appliance registers with Catalyst (Microsoft requires a user for that), and the approval of the wave steps on stage.
+### Step-by-Step Deployment
 
-## Run it
+**1. Clone the repository and configure your target subscription and GitHub owner:**
 
 ```powershell
-Copy-Item .env.example .env          # then fill in the subscription and the tenant
-./scripts/demo.ps1 -Phase Bootstrap   # resource group and providers
-./scripts/demo.ps1 -Phase Infra       # network, VMs, SQL Managed Instance, App Service
-./scripts/demo.ps1 -Phase Source      # SQL Server 2014 and its databases
-./scripts/demo.ps1 -Phase App         # the old website, and its code on GitHub
-./scripts/demo.ps1 -Phase Catalyst    # the Catalyst project, its sites and the appliance key
-./scripts/demo.ps1 -Phase Appliance   # the appliance: installed, registered (one sign-in), discovering
+git clone https://github.com/fredgis/AzureCatalystDemo.git
+cd AzureCatalystDemo
+
+# 1. Create your local .env (never committed) with your subscription ID and Entra tenant ID
+Copy-Item .env.example .env
+notepad .env
+
+# 2. Edit config/settings.json to match your own resourceGroup, namePrefix, region, and appRepo.owner
+notepad config/settings.json
+```
+
+**2. Sign in to your target Azure tenant using an isolated profile (device code, keeps your default Azure CLI profile untouched):**
+
+```powershell
+$env:AZURE_CONFIG_DIR = "$env:USERPROFILE\.azure-contoso"
+az login --use-device-code --tenant "<YOUR_TENANT_ID>"
+az account set --subscription "<YOUR_SUBSCRIPTION_ID>"
+```
+
+**3. Provision the full environment (each phase is idempotent and safe to re-run):**
+
+```powershell
+# All infrastructure, source server, legacy app, Catalyst project, appliance and prerequisites
+./scripts/demo.ps1 -Phase Bootstrap   # Resource group and Azure resource providers
+./scripts/demo.ps1 -Phase Infra       # Private VNets, peering, VMs, Bastion, SQL MI (free offer, ~2 h first time), App Service, private keyless storage
+./scripts/demo.ps1 -Phase Source      # Installs SQL Server 2014 SP3 Express, IIS, ContosoOrders + ContosoArchive DBs, discovery accounts
+./scripts/demo.ps1 -Phase App         # Deploys the 2014 site to IIS and creates your private contoso-orders repo tagged legacy-2014
+./scripts/demo.ps1 -Phase Catalyst    # Creates Azure Catalyst project, server/master sites, assessment project and appliance key
+./scripts/demo.ps1 -Phase Appliance   # Installs and registers the Catalyst appliance (one device-code sign-in) and starts discovery
+./scripts/demo.ps1 -Phase Prepare     # Configures Entra roles, website MI login, private connectivity & backup-read evidence
 ./scripts/demo.ps1 -Phase Status -Deep
 ```
 
-Every phase can run again safely: it checks first, and only acts when something is missing. The full list, with the migration phases and what to do when something fails, is in [05-operations.md](docs/05-operations.md).
+**4. Complete the one portal step (after Catalyst finishes guest discovery, ~30 min):**
+- In Azure Portal -> `contoso-catalyst` -> **Assess** -> **Create assessment** (`contoso-orders-sql`, Sweden Central, `As on-premises`, include `CONTOSO-SQL14` / `MSSQLSERVER` / IIS apps).
+- Wait for `Completed`, then start the local cockpit below and play Steps 2 through 6 live.
 
-## Play it again
+*(Tip: regenerate the PDF report anytime after a run with `python cockpit/tools/build-report-pdf.py`.)*
 
-After a rehearsal or a session, one command puts the demo back at its starting point, in about 2 minutes, without redeploying anything:
+---
+
+## Launch the Local Cockpit
+
+Run the cockpit locally on `127.0.0.1` (zero external exposure, zero npm dependencies):
 
 ```powershell
-./scripts/demo.ps1 -Phase Reset       # or the Reset button in the cockpit, "Rehearsal tools"
+$env:AZURE_CONFIG_DIR = "$env:USERPROFILE\.azure-contoso"
+node cockpit/server.js
 ```
 
-| Reset puts back | Reset keeps |
+Then open:
+- **Rehearsal & stage view:** `http://localhost:8080`
+- **Presentation mode (hides rehearsal tools):** `http://localhost:8080/?mode=present`
+
+---
+
+## Play It Again (Reset & Teardown)
+
+One command rewinds the demo to its starting state in ~2 minutes without redeploying Azure resources:
+
+```powershell
+./scripts/demo.ps1 -Phase Reset
+```
+
+| Reset restores | Reset preserves |
 |---|---|
-| SQL Server 2014 online with the old website, and its background activity | The Azure resources, the appliance and everything Catalyst discovered and measured |
-| SQL Managed Instance empty: the migrated databases are deleted | The modernized website on App Service, its identity and its database login |
-| The "coming soon" page on the new website | The analysis results: code insights, recommendation, prerequisite plans |
-| | The evidence of the run, filed under `artifacts/runs/<date>/` |
+| `CONTOSO-SQL14` online with IIS and background order traffic | Azure infrastructure, Catalyst discovery, assessment, and wave |
+| `fgicat-sqlmi-pl7gxq` empty (migrated DBs and DMS tracking deleted) | App Service modernized deployment, Managed Identity, and SQL MI login |
+| "Coming soon" page back on App Service | Code insights, recommendation, prerequisite plans, and `artifacts/runs/<date>/` archive |
 
-Then the rehearsal tools of the cockpit say "Ready for the demo" again. Two rules:
+To stop hourly-billed compute between rehearsals (VMs + SQL MI):
 
-1. **Catalyst wave**: in a rehearsal, stop before the final sign-off and cancel the run. A signed-off wave is locked for good, so a new run starts from the same wave after the Reset.
-2. **Everything else** (an interrupted phase, a failed step) is fixed by running the same phase again.
+```powershell
+./scripts/demo.ps1 -Phase Stop
+./scripts/demo.ps1 -Phase Start
+```
 
-To delete everything instead: `./scripts/demo.ps1 -Phase Teardown`.
+To delete the entire demo resource group and Entra app registration:
 
-## Learn more
+```powershell
+./scripts/demo.ps1 -Phase Teardown
+```
 
-| To know | Read |
-|---|---|
-| The demo, scene by scene | [02-demo-flow.md](docs/02-demo-flow.md) |
-| Where each SQL skill is used | [03-sql-skills.md](docs/03-sql-skills.md) |
-| What is deployed, and what it costs | [01-architecture.md](docs/01-architecture.md) |
-| The cockpit | [04-cockpit.md](docs/04-cockpit.md) |
-| The preparation, two days before | [06-preparation.md](docs/06-preparation.md) |
-| Where we are | [07-progress.md](docs/07-progress.md) |
+---
 
-## Cockpit buttons
+## Cockpit Buttons
 
-<sub>At the bottom of the cockpit, under "Rehearsal tools". Each button runs one phase of <code>scripts/demo.ps1</code>, the same as in a terminal, one at a time; each one can run again safely.</sub>
+<sub>Under **Rehearsal tools** at the bottom of the cockpit (also documented inside the **Buttons & actions** tab). Every button invokes one idempotent phase of <code>scripts/demo.ps1</code>. All three SQL skills and Modernize CLI run from the **Live CLI** panel.</sub>
 
 | <sub>Demo environment</sub> | <sub>What it does</sub> |
 |---|---|
-| <sub>**Check**</sub> | <sub>Reads Azure, then looks inside the VMs: SQL Server, the old website, the appliance (about a minute). The checks of the same drawer say whether the demo is ready.</sub> |
-| <sub>**Refresh**</sub> | <sub>Reads Azure and the result files again, without looking inside the VMs. The cockpit also does it by itself while the page is open.</sub> |
-| <sub>**Start**</sub> | <sub>Starts the VMs and SQL Managed Instance, and puts back the Bastion access when the tenant governance has removed it.</sub> |
-| <sub>**Stop**</sub> | <sub>Stops what is billed by the hour: the VMs and SQL Managed Instance. Nothing is deleted.</sub> |
-| <sub>**Reset**</sub> | <sub>Puts the demo back at its starting point: old website online, SQL Managed Instance empty, "coming soon" page on the new website ([Play it again](#play-it-again)).</sub> |
+| <sub>**Check**</sub> | <sub>Deep check across Azure and inside the VMs (SQL 2014, old IIS website, appliance port 44368, ~1 min).</sub> |
+| <sub>**Refresh**</sub> | <sub>Refreshes Azure and artifact status without running inside the VMs (also runs automatically every 60 s).</sub> |
+| <sub>**Start**</sub> | <sub>Starts both VMs and SQL MI, and restores the Bastion RDP rule if tenant governance removed it.</sub> |
+| <sub>**Stop**</sub> | <sub>Deallocates VMs and stops SQL MI to save cost; nothing is deleted.</sub> |
+| <sub>**Reset**</sub> | <sub>Rewinds to the starting point: SQL MI empty, old IIS site live, App Service back behind "coming soon".</sub> |
 
-| <sub>Wave steps by script, in order</sub> | <sub>What it does</sub> |
+| <sub>Wave steps by script (in order)</sub> | <sub>What it does</sub> |
 |---|---|
-| <sub>**Prepare**</sub> | <sub>Closes the technical prerequisites before the wave (Entra role and logins, network paths, access to the backups) and keeps the evidence.</sub> |
-| <sub>**Evidence**</sub> | <sub>Turns that evidence into the input of <code>generate-migration-prerequisite-plan</code>, in <code>artifacts/03-evidence/</code>. Reads files only.</sub> |
-| <sub>**Freeze**</sub> | <sub>Starts the planned downtime: maintenance page on the old website, background activity stopped.</sub> |
-| <sub>**Backup**</sub> | <sub>Final full backups of both databases, with checksum, sent to the private storage.</sub> |
-| <sub>**Restore (DMS offline)**</sub> | <sub>Restores these backups on SQL Managed Instance with Azure Database Migration Service (offline) and the instance managed identity over the private keyless storage, matching the exact method recommended in step 3.</sub> |
-| <sub>**Switch over**</sub> | <sub>Connects the new website to SQL Managed Instance with its managed identity, and removes the "coming soon" page.</sub> |
+| <sub>**Prepare**</sub> | <sub>Configures and verifies technical prerequisites (Entra Directory Readers, website MI login, private DNS/1433 tests, backup read test, DMS provider).</sub> |
+| <sub>**Evidence**</sub> | <sub>Compiles verified sha256 evidence from Steps 1 to 4 into <code>artifacts/03-evidence/prerequisite-request.json</code> for the Go decision skill.</sub> |
+| <sub>**Freeze**</sub> | <sub>Starts the planned offline window (RPO 0): IIS maintenance page on, activity generator stopped, 0 open SQL sessions.</sub> |
+| <sub>**Backup**</sub> | <sub>Takes checksummed, verified full backups of both databases and uploads one <code>.bak</code> per folder to private keyless Blob storage via Entra ID.</sub> |
+| <sub>**Restore (DMS offline)**</sub> | <sub>Runs Azure DMS offline (<code>Microsoft.DataMigration/databaseMigrations</code>, <code>authType: ManagedIdentity</code>) so SQL MI restores directly over its private endpoint.</sub> |
+| <sub>**Switch over**</sub> | <sub>Verifies App Service Managed Identity access on SQL MI, removes "coming soon", and opens the new website live.</sub> |
+
+---
+
+## Documentation & ADRs
+
+| Topic | Document |
+|---|---|
+| Complete documentation index | [docs/README.md](docs/README.md) |
+| Executive sample project report | [docs/report/migration-report.md](docs/report/migration-report.md) · [PDF](docs/report/migration-report.pdf) |
+| Scene-by-scene demo script | [docs/02-demo-flow.md](docs/02-demo-flow.md) |
+| Where each SQL skill runs | [docs/03-sql-skills.md](docs/03-sql-skills.md) |
+| Infrastructure, sizing & costs | [docs/01-architecture.md](docs/01-architecture.md) |
+| Local cockpit guide | [docs/04-cockpit.md](docs/04-cockpit.md) |
+| Operations, preparation & runbook | [05-operations.md](docs/05-operations.md) · [06-preparation.md](docs/06-preparation.md) · [08-cutover-runbook.md](docs/08-cutover-runbook.md) |
+| Architecture Decision Records | [docs/adr/](docs/adr/) (`0001` to `0009`) |

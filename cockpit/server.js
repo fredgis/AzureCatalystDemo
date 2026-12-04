@@ -15,6 +15,7 @@ const PORT = Number(process.env.COCKPIT_PORT || 8080);
 const ROOT = path.resolve(__dirname, '..');
 const PUBLIC = path.join(__dirname, 'public');
 const MEDIA = path.join(ROOT, 'docs', 'media');
+const REPORT = path.join(ROOT, 'docs', 'report');
 const STATUS_FILE = path.join(ROOT, '.state', 'status.json');
 const ARTIFACTS = path.join(ROOT, 'artifacts');
 const RESULT_FILE = /\.(md|json|txt|html)$/i;
@@ -23,7 +24,7 @@ const BUSY_SECONDS = Number(process.env.COCKPIT_REFRESH_BUSY_SECONDS ?? 15);
 const VIEWER_GONE_MS = 3 * 60 * 1000;
 const ALLOWED_PHASES = new Set(['Status', 'Start', 'Stop', 'Reset', 'Source', 'App', 'Catalyst', 'Appliance',
   'Prepare', 'Freeze', 'Backup', 'Restore', 'Cutover', 'Validation', 'Evidence']);
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png', '.pdf': 'application/pdf', '.md': 'text/markdown; charset=utf-8' };
 
 let job = null; // the action started from the page: { phase, deep, startedAt, endedAt, exitCode, lines[] }
 // The background refresh: the Status phase without -Deep, which only reads Azure and artifacts/.
@@ -364,6 +365,13 @@ const server = http.createServer((req, res) => {
     const media = path.join(ROOT, 'docs', 'media');
     const full = path.resolve(media, '.' + url.pathname.slice('/media'.length));
     if (!full.startsWith(media + path.sep) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) return send(res, 404, 'Not found', 'text/plain');
+    return send(res, 200, fs.readFileSync(full), TYPES[path.extname(full)] || 'application/octet-stream');
+  }
+
+  // Executive sample migration report (Markdown and PDF, generated once in docs/report/).
+  if (url.pathname.startsWith('/report/') && req.method === 'GET') {
+    const full = path.resolve(REPORT, '.' + url.pathname.slice('/report'.length));
+    if (!full.startsWith(REPORT + path.sep) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) return send(res, 404, 'Not found', 'text/plain');
     return send(res, 200, fs.readFileSync(full), TYPES[path.extname(full)] || 'application/octet-stream');
   }
 

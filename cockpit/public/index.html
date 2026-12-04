@@ -45,6 +45,7 @@
           <button class="tab" role="tab" type="button" id="tab-after" data-view="after" aria-selected="false" aria-controls="arch-figure">After</button>
           <button class="tab" role="tab" type="button" id="tab-tools" data-view="tools" aria-selected="false" aria-controls="arch-tools">Tools &amp; roles</button>
           <button class="tab" role="tab" type="button" id="tab-buttons" data-view="buttons" aria-selected="false" aria-controls="arch-buttons">Buttons &amp; actions</button>
+          <button class="tab" role="tab" type="button" id="tab-report" data-view="report" aria-selected="false" aria-controls="arch-report">Migration report</button>
         </div>
       </div>
       <div class="arch-body">
@@ -229,6 +230,21 @@
               <div><span class="mini-btn"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-catalyst"/></svg>Catalyst / Links</span><span>Direct shortcuts to the Catalyst portal, GitHub repo, open PR, new website, Bastion note and resource group.</span></div>
             </div>
           </section>
+        </div>
+
+        <div class="arch-report" id="arch-report" role="tabpanel" aria-labelledby="tab-report" hidden>
+          <div class="report-bar">
+            <div class="report-bar-info">
+              <span class="chip t-catalyst"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-document"/></svg>Sample project report</span>
+              <span>Complete end-to-end report from the 4 December 2026 live run (all 6 steps, architecture diagrams, evidence &amp; validation).</span>
+            </div>
+            <div class="report-bar-actions">
+              <a class="btn primary" href="/report/migration-report.pdf" download="Contoso-SQL2014-Migration-Report.pdf"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-restore"/></svg>Download PDF</a>
+              <a class="btn" href="/report/migration-report.md" download="Contoso-SQL2014-Migration-Report.md"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-document"/></svg>Download Markdown</a>
+              <a class="btn subtle" href="/report/migration-report.pdf" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-open"/></svg>Open PDF</a>
+            </div>
+          </div>
+          <article class="md report-body" id="report-body"><p class="hint">Loading migration report...</p></article>
         </div>
 
       </div>

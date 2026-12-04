@@ -1,0 +1,12 @@
+{
+  "frozenAt": "2026-12-04T21:28:20Z",
+  "maintenancePage": true,
+  "activityTask": "Disabled",
+  "userSessionsOnDbs": 0,
+  "go": {
+    "method": "DMS (offline)",
+    "verdict": "unknown_requires_assessment",
+    "plan": "artifacts/03-prerequisite-plan-with-evidence.json",
+    "go": "human decision (presenter)"
+  }
+}

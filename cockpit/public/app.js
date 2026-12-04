@@ -233,15 +233,19 @@ function showArchitecture(view) {
   }
   const isTools = view === 'tools';
   const isButtons = view === 'buttons';
-  const isPanel = isTools || isButtons;
+  const isReport = view === 'report';
+  const isPanel = isTools || isButtons || isReport;
   const figure = $('arch-figure');
   const legend = $('arch-legend');
   const tools = $('arch-tools');
   const buttons = $('arch-buttons');
+  const report = $('arch-report');
   figure.hidden = isPanel;
   legend.hidden = isPanel;
   if (tools) tools.hidden = !isTools;
   if (buttons) buttons.hidden = !isButtons;
+  if (report) report.hidden = !isReport;
+  if (isReport) loadMigrationReport();
   if (isPanel) return;
   figure.setAttribute('aria-labelledby', `tab-${view}`);
   figure.replaceChildren(archSvgs[view]);
@@ -261,6 +265,26 @@ function showArchitecture(view) {
   }
   if (lastStatus) Architecture.update(archSvgs.during, lastStatus);
   focusStep(focusPinned ? selectedStep : null);
+}
+
+let reportLoaded = false;
+async function loadMigrationReport() {
+  if (reportLoaded) return;
+  const body = $('report-body');
+  if (!body) return;
+  try {
+    const res = await fetch('/report/migration-report.md');
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const md = (await res.text()).replace(/\r\n/g, '\n').replace(/\(\.\.\/media\//g, '(/media/');
+    if (window.marked) {
+      body.innerHTML = marked.parse(md.replace(/^(>[^\n]*\S)[ \t]*\n(?=>[ \t]*\S)/gm, '$1  \n'));
+      for (const t of body.querySelectorAll('table')) { const wrap = el('div', 'table-wrap'); t.replaceWith(wrap); wrap.append(t); }
+      for (const a of body.querySelectorAll('a[href]')) { a.target = '_blank'; a.rel = 'noopener'; }
+    } else body.replaceChildren(el('pre', '', md));
+    reportLoaded = true;
+  } catch (e) {
+    body.replaceChildren(el('p', 'hint', 'Report not available yet. Run python cockpit/tools/build-report-pdf.py to generate it.'));
+  }
 }
 
 function focusStep(step) {
@@ -594,7 +618,7 @@ function restoreUi() {
   try { ui = JSON.parse(sessionStorage.getItem(UI_KEY) || 'null'); } catch (e) { /* ignored */ }
   sessionStorage.removeItem(UI_KEY);
   if (!ui) return;
-  if (Architecture.DIAGRAMS[ui.archView] || ui.archView === 'tools' || ui.archView === 'buttons') archView = ui.archView;
+  if (Architecture.DIAGRAMS[ui.archView] || ['tools', 'buttons', 'report'].includes(ui.archView)) archView = ui.archView;
   selectedStep = ui.selectedStep ?? null;
   focusPinned = Boolean(ui.focusPinned);
   for (const id of ui.open || []) { const d = $(id); if (d) d.open = true; }
