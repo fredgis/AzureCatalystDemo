@@ -30,6 +30,7 @@ In short: a single script, `scripts/demo.ps1`, split into phases. Every phase ca
 | `Backup` | Final backups WITH CHECKSUM, verified, sent to the private storage (one folder per database) |
 | `Restore` | Restores the backups on SQL MI with the Log Replay Service and the instance managed identity. Fallback for the Catalyst wave migration step |
 | `Cutover` | Gives the website identity access to SQL MI, points the website to it, and puts it online once the modernized code is deployed |
+| `Evidence` | Builds the evidence register from the files of `Prepare` and of the last rehearsal: `artifacts/03-evidence/index.md` to read, `evidence.json` and `prerequisite-request.json` in the format of the `generate-migration-prerequisite-plan` skill, and `register.json` for the cockpit. Reads files only. `Prepare` runs it at the end |
 | `Validation` | Copies the report of the `validate-post-migration-data` skill from the customer server into `artifacts/06-validation.md`. Without a report newer than the restore, runs the same `RowCount` profile as a script and labels it as a rehearsal result |
 | `Reset` | Puts the demo back in its starting state: databases deleted from SQL MI, customer server online again, "coming soon" page on the new website, run evidence moved to `artifacts/runs/` |
 | `Teardown` | Deletes the resource group, after asking to type its name. Keeps the local passwords |

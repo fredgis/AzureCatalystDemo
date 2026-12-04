@@ -16,7 +16,7 @@
 param(
     [Parameter(Mandatory)]
     [ValidateSet('Bootstrap', 'Infra', 'Source', 'App', 'Appliance', 'Status', 'Start', 'Stop',
-        'Deploy', 'Prepare', 'Freeze', 'Backup', 'Restore', 'Cutover', 'Validation', 'Reset', 'Teardown')]
+        'Deploy', 'Prepare', 'Freeze', 'Backup', 'Restore', 'Cutover', 'Validation', 'Evidence', 'Reset', 'Teardown')]
     [string]$Phase,
 
     # Status: also check inside the VMs (SQL Server, legacy site, appliance), about one minute.

@@ -20,7 +20,10 @@ Last update: December 4, 2026.
 | Step 4: Modernize CLI plan and execution, deployment to App Service | Done | `artifacts/04-*`; website behind the "coming soon" page |
 | Prerequisites on SQL MI and their evidence | Done | `Prepare` phase: Directory Readers, Entra login of the website, network tests from the customer server and from App Service. Register in `artifacts/03-evidence/index.md`: every prerequisite proven except the Catalyst assessment |
 | Full migration rehearsal without Catalyst | Done | `Freeze`, `Backup`, `Restore` (Log Replay Service, managed identity, 2 minutes), `Cutover` (website on SQL MI with its managed identity), `Validation` (same tables and row counts), then `Reset` twice (second run: all `OK`). Evidence in `artifacts/runs/2026-12-04_1220/`. Second rehearsal from the cockpit buttons, about 10 minutes from Freeze to Validation: `artifacts/runs/2026-12-04_1237/` |
-| Cockpit | Done | Local test: pages, API, protections |
+| Evidence register in the skill's format | Done | `Evidence` phase: 15 of 16 records verified, 14 of 21 prerequisites proven or not applicable. What is left needs Catalyst (assessment, performance history, migration identity) or the presenter's sign-off |
+| Rollback | Done | `Reset` checks that the old website answers again and keeps `07-rollback.json` in the run folder (third rehearsal: `artifacts/runs/2026-12-04_1256/`) |
+| One-page README with before, during and after diagrams | Done | Official Azure architecture icons, exported from the cockpit to `docs/media/` |
+| Cockpit, Fluent 2 redesign | Done | 6 steps, architecture tabs (during: live), prerequisite tiles, migration run. Checked by script: no overlap in the diagrams, no horizontal overflow from 1024 to 1920 pixels, WCAG AA text contrast in light and dark mode |
 
 ## Next, in order
 

@@ -1,0 +1,206 @@
+#Requires -Version 7.2
+# Phase Evidence: turns the collected evidence into the input of the generate-migration-prerequisite-plan
+# skill, in artifacts/03-evidence/:
+#   - evidence.json: evidence records in the skill's format (type, date, origin, tool, file and sha256,
+#     prerequisites supported). Only a check that passed is "verified"; a written, unsigned document
+#     stays "reported".
+#   - prerequisite-request.json: the complete request for the skill (recommendation, typed facts,
+#     evidence), so the plan can be generated again from versioned inputs (docs/03-sql-skills.md).
+#   - index.md: the same register, readable.
+# Sources: the files of the Prepare phase, the latest rehearsal in artifacts/runs/ (backup, restore,
+# cutover, validation, rollback) and the cutover runbook. Reads files only, never Azure. Idempotent.
+param([Parameter(Mandatory)]$Config)
+
+. (Join-Path $PSScriptRoot '..\lib\common.ps1')
+
+Write-Step 'Evidence: register and input of the prerequisite plan'
+$artifacts = Get-ArtifactsDir
+$dir = Join-Path $artifacts '03-evidence'
+if (-not (Test-Path -LiteralPath (Join-Path $dir 'p23-001-instance.json'))) { throw 'No evidence yet: run the Prepare phase first.' }
+$recommendation = Read-Artifact '03-recommendation.json'
+if (-not $recommendation) { throw 'No recommendation (artifacts/03-recommendation.json): run the recommend-migration-path skill first (docs/03-sql-skills.md).' }
+
+function Read-Json([string]$Path) { if (Test-Path -LiteralPath $Path) { Get-Content -Raw -LiteralPath $Path | ConvertFrom-Json -Depth 20 } }
+function Get-RepoPath([string]$Path) { [IO.Path]::GetRelativePath($Config.Root, $Path).Replace('\', '/') }
+function Get-Utc($Value) { if ($Value) { ([datetime]$Value).ToUniversalTime().ToString('s') + 'Z' } }
+
+$records = [Collections.Generic.List[object]]::new()
+function Add-Evidence {
+    param([string]$Type, [bool]$Verified, $CollectedAt, [string]$Tool, [string]$File, [string[]]$Supports, [string]$Summary)
+    if (-not (Test-Path -LiteralPath $File)) { return }
+    $hash = (Get-FileHash -LiteralPath $File -Algorithm SHA256).Hash.ToLowerInvariant()
+    $collected = Get-Utc $CollectedAt
+    if (-not $collected) { $collected = Get-Utc (Get-Item -LiteralPath $File).LastWriteTimeUtc }
+    $script:records.Add([ordered]@{
+            id          = 'EV-{0:000}' -f ($script:records.Count + 1)
+            type        = $Type
+            status      = $(if ($Verified) { 'verified' } else { 'reported' })
+            collectedAt = $collected
+            origin      = 'Demo scripts on the demo environment (demo.ps1), output kept in the repository'
+            tool        = $Tool
+            toolVersion = $null
+            reference   = "$(Get-RepoPath $File) sha256:$hash"
+            supports    = $Supports
+            summary     = $Summary
+        })
+}
+
+# Prepare phase.
+$instance = Read-Json (Join-Path $dir 'p23-001-instance.json')
+$roles = Read-Json (Join-Path $dir 'com-004-roles.json')
+$network = Read-Json (Join-Path $dir 'com-005-connectivity-onprem.json')
+$appHop = Read-Json (Join-Path $dir 'com-005-connectivity-appservice.json')
+$provider = Read-Json (Join-Path $dir 'p23-006-provider.json')
+$miReader = [bool]($roles.storageRoleAssignments | Where-Object { $_.isSqlMiIdentity -and $_.role -eq 'Storage Blob Data Reader' })
+$networkOk = [bool]((Get-Val $network 'tcp1433') -and (Get-Val $network 'entraConnection.ok') -and (Get-Val $network 'miReadsBackup.ok') -and (Get-Val $network 'dns.sqlMi') -and (Get-Val $network 'dns.storage'))
+
+Add-Evidence 'target_instance_state' ($instance.provisioningState -eq 'Succeeded' -and $instance.state -eq 'Ready') (Get-Val $instance 'collectedAt') 'az sql mi show' (Join-Path $dir 'p23-001-instance.json') @('P23-001', 'COM-003') `
+    "Instance $($instance.state), $($instance.sku), $($instance.vCores) vCores, $($instance.storageGb) GB, $($instance.pricingModel) pricing, $($instance.region), Entra-only $($instance.entraOnly)"
+Add-Evidence 'role_assignment_export' $miReader (Get-Val $roles 'collectedAt') 'az role assignment list; Microsoft Graph memberOf' (Join-Path $dir 'com-004-roles.json') @('COM-004', 'P23-004') `
+    'Instance identity: Directory Readers, Storage Blob Data Reader on the backup storage'
+Add-Evidence 'target_login_creation' $true (Get-Val (Read-Json (Join-Path $dir 'com-004-website-login.json')) 'collectedAt') 'T-SQL through the private network, Entra token' (Join-Path $dir 'com-004-website-login.json') @('COM-004', 'COM-009') `
+    'Microsoft Entra login of the website managed identity on the instance'
+Add-Evidence 'connectivity_test' $networkOk $network.testedAt 'DNS query, TCP test, SqlClient with Entra token, RESTORE HEADERONLY from the instance' (Join-Path $dir 'com-005-connectivity-onprem.json') @('COM-005') `
+    'From the customer server: names resolve to private addresses, TCP 1433 open, Entra sign-in works, the instance reads a backup with its identity'
+Add-Evidence 'connectivity_test' ([bool]$appHop.connected) $appHop.testedAt 'Kudu tcpping from the App Service network integration' (Join-Path $dir 'com-005-connectivity-appservice.json') @('COM-005') `
+    'From the application host: the instance answers on 1433'
+Add-Evidence 'source_permission_check' ([bool](Get-Val $network 'source.migrationAccountIsSysadmin')) $network.testedAt "IS_SRVROLEMEMBER('sysadmin')" (Join-Path $dir 'com-005-connectivity-onprem.json') @('P23-003') `
+    'The account used on the source is sysadmin'
+Add-Evidence 'backup_header_check' ([bool]((Get-Val $network 'miReadsBackup.backupSets') -eq 1 -and -not (Get-Val $network 'miReadsBackup.encrypted'))) $network.testedAt 'RESTORE HEADERONLY run by the instance' (Join-Path $dir 'com-005-connectivity-onprem.json') @('P23-004', 'COM-006') `
+    'One backup set per file, with checksums, not encrypted (no TDE: Express edition)'
+Add-Evidence 'change_rate_measure' ($null -ne (Get-Val $network 'source.ordersLast24h')) $network.testedAt 'T-SQL count of the last 24 hours' (Join-Path $dir 'com-005-connectivity-onprem.json') @('COM-007') `
+    "$(Get-Val $network 'source.ordersLast24h') new orders in 24 hours; databases of $(Get-Val $network 'source.contosoOrdersMb') MB and $(Get-Val $network 'source.contosoArchiveMb') MB"
+Add-Evidence 'provider_registration' ($provider.registrationState -eq 'Registered') (Get-Val $provider 'collectedAt') 'az provider show' (Join-Path $dir 'p23-006-provider.json') @('P23-006') `
+    "Microsoft.DataMigration $($provider.registrationState)"
+
+# Latest rehearsal: the same steps as the wave, timed, then rolled back.
+$run = Get-ChildItem -LiteralPath (Join-Path $artifacts 'runs') -Directory -ErrorAction SilentlyContinue |
+    Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName '05-restore.json') } | Sort-Object Name | Select-Object -Last 1
+$rehearsal = $null
+if ($run) {
+    $freeze = Read-Json (Join-Path $run.FullName '05-freeze.json')
+    $backup = Read-Json (Join-Path $run.FullName '05-backup.json')
+    $restore = Read-Json (Join-Path $run.FullName '05-restore.json')
+    $cutover = Read-Json (Join-Path $run.FullName '05-cutover.json')
+    $validation = Read-Json (Join-Path $run.FullName '06-validation-script.json')
+    $rollback = Read-Json (Join-Path $run.FullName '07-rollback.json')
+    $minutes = $null
+    if ($freeze -and $restore) { $minutes = [math]::Ceiling((([datetime]$restore.restoredAt).ToUniversalTime() - ([datetime]$freeze.frozenAt).ToUniversalTime()).TotalMinutes) }
+    $rehearsal = [ordered]@{ name = $run.Name; minutesFreezeToOnline = $minutes }
+
+    Add-Evidence 'freeze_rehearsal' ([bool]($freeze.maintenancePage -and $freeze.userSessionsOnDbs -eq 0)) $freeze.frozenAt 'demo.ps1 -Phase Freeze' (Join-Path $run.FullName '05-freeze.json') @('COM-008') `
+        'Freeze rehearsed: maintenance page, activity stopped, no user session left'
+    Add-Evidence 'final_backup_set' ([bool]($backup -and -not ($backup.databases | Where-Object { -not ($_.hasChecksums -and $_.verified) }))) $backup.takenAt 'BACKUP WITH CHECKSUM, RESTORE VERIFYONLY, upload over HTTPS with an Entra token' (Join-Path $run.FullName '05-backup.json') @('P23-004', 'COM-007') `
+        "Final backups taken with checksums, verified, one file per database in its own folder"
+    Add-Evidence 'dry_run_restore' ([bool]($restore -and -not ($restore.databases | Where-Object { $_.status -ne 'Online' }))) $restore.restoredAt 'Log Replay Service with the instance managed identity' (Join-Path $run.FullName '05-restore.json') @('P23-008', 'COM-007', 'COM-005') `
+        "Both databases online on the instance $minutes minutes after the freeze started"
+    Add-Evidence 'application_switch_rehearsal' ([bool]$cutover.websiteOnline) $cutover.cutoverAt 'demo.ps1 -Phase Cutover, website health endpoint' (Join-Path $run.FullName '05-cutover.json') @('COM-009', 'COM-005') `
+        'The website signs in to the instance with its managed identity (no password) and reports Azure SQL Managed Instance'
+    if ($validation) {
+        Add-Evidence 'data_validation_rehearsal' ($validation.result -eq 'Passed') $validation.checkedAt 'RowCount profile of validate-post-migration-data, by script' (Join-Path $run.FullName '06-validation-script.json') @('COM-010') `
+            "Same user tables and row counts on both sides: $($validation.result)"
+    }
+    if ($rollback) {
+        Add-Evidence 'rollback_rehearsal' ("$(Get-Val $rollback 'oldWebsite.status')" -eq 'ok') $rollback.rolledBackAt 'demo.ps1 -Phase Reset' (Join-Path $run.FullName '07-rollback.json') @('COM-011') `
+            "Rollback rehearsed: the old website answers again on $(Get-Val $rollback 'oldWebsite.dbEngine'), the migrated databases are deleted"
+    }
+}
+
+# Written decisions: reported, because the sign-off happens in the approval step of the Catalyst wave.
+Add-Evidence 'cutover_runbook' $false $null 'Document in the repository' (Join-Path $Config.Root 'docs\08-cutover-runbook.md') @('COM-008', 'COM-010', 'COM-011', 'COM-012') `
+    'Acceptance criteria (offline window up to 1 hour on a Sunday, RPO 0, RTO 1 hour, go/no-go owner), validation plan, rollback with its 30-minute deadline'
+
+# Typed facts. A business value comes from the runbook; a technical one only from a verified record.
+$verified = { param([string]$Id) [bool]($records | Where-Object { $_.status -eq 'verified' -and $_.supports -contains $Id }) }
+$largestMb = [double]((@((Get-Val $network 'source.contosoOrdersMb'), (Get-Val $network 'source.contosoArchiveMb')) | Measure-Object -Maximum).Maximum)
+$facts = [ordered]@{
+    database_count            = 2
+    largest_database_size_gb  = [math]::Round($largestMb / 1024, 3)
+    target_region             = "$($instance.region)"
+    target_tier               = 'General Purpose'
+    downtime_tolerance        = 'Planned offline window of up to 1 hour, on a Sunday'
+    rpo                       = '0: the source is frozen before the final backup'
+    rto                       = '1 hour'
+    application_cutover_owner = 'Migration lead (the presenter)'
+    dms_migration_mode        = 'OFFLINE'
+    dms_backup_landing_zone   = 'AZURE_BLOB_STORAGE'
+    tde_status                = 'disabled'
+    # Measured by Azure Catalyst, not by these scripts: still open until its assessment is read.
+    performance_baseline_status      = 'UNKNOWN'
+    feature_inventory_status         = 'UNKNOWN'
+    instance_object_inventory_status = 'UNKNOWN'
+}
+if (& $verified 'P23-003') { $facts.source_permissions = 'sysadmin on the source instance' }
+if (Get-Val $network 'source.ordersLast24h') { $facts.peak_change_rate = "$(Get-Val $network 'source.ordersLast24h') orders in 24 hours, measured" }
+$facts.network_path_status = $(if (& $verified 'COM-005') { 'CONFIRMED' } else { 'UNKNOWN' })
+$facts.dns_status = $(if ($networkOk) { 'CONFIRMED' } else { 'UNKNOWN' })
+$facts.blob_https_status = $(if (& $verified 'P23-004') { 'CONFIRMED' } else { 'UNKNOWN' })
+$facts.validation_plan_status = $(if (& $verified 'COM-010') { 'CONFIRMED' } else { 'UNKNOWN' })
+$facts.rollback_plan_status = $(if (& $verified 'COM-011') { 'CONFIRMED' } else { 'UNKNOWN' })
+
+# The records without the readable summary, which the skill's schema does not accept.
+$skillRecords = @($records | ForEach-Object { $r = [ordered]@{}; foreach ($k in $_.Keys) { if ($k -ne 'summary') { $r[$k] = $_[$k] } }; $r })
+$skillRecords | ConvertTo-Json -Depth 10 -AsArray | Set-Content -LiteralPath (Join-Path $dir 'evidence.json') -Encoding utf8
+[ordered]@{
+    schemaVersion       = '1.0'
+    mode                = 'advisor_handoff'
+    requestedOutput     = 'both'
+    language            = 'en'
+    advisorOutput       = $recommendation
+    standaloneSelection = $null
+    knownFacts          = $facts
+    evidence            = $skillRecords
+} | ConvertTo-Json -Depth 40 | Set-Content -LiteralPath (Join-Path $dir 'prerequisite-request.json') -Encoding utf8
+
+# Readable register.
+$byPrerequisite = [ordered]@{}
+foreach ($r in $records) { foreach ($p in $r.supports) { if (-not $byPrerequisite.Contains($p)) { $byPrerequisite[$p] = @() }; $byPrerequisite[$p] += $r } }
+# What only Azure Catalyst or a person can still bring.
+$open = [ordered]@{
+    'COM-002' = @{ state = 'catalyst'; text = 'Azure SQL assessment in Azure Catalyst' }
+    'P23-002' = @{ state = 'catalyst'; text = 'Azure SQL assessment in Azure Catalyst' }
+    'COM-007' = @{ state = 'catalyst'; text = 'Performance history collected by Azure Catalyst' }
+    'COM-004' = @{ state = 'catalyst'; text = 'Roles of the Catalyst migration identity, once the project exists' }
+    'P23-003' = @{ state = 'catalyst'; text = 'Roles of the Catalyst migration identity, once the project exists' }
+    'COM-008' = @{ state = 'signoff'; text = 'Presenter sign-off in the approval step of the wave' }
+}
+$verifiedCount = @($records | Where-Object { $_.status -eq 'verified' }).Count
+$lines = @(
+    '# Evidence register'
+    ''
+    "In short: $verifiedCount of $($records.Count) evidence records verified, built by ``demo.ps1 -Phase Evidence`` on $((Get-Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm')) UTC. [evidence.json](evidence.json) holds the same records in the format of the generate-migration-prerequisite-plan skill, and [prerequisite-request.json](prerequisite-request.json) the complete request for it."
+    ''
+    '## By prerequisite'
+    ''
+    '| Prerequisite | Evidence | Still expected |'
+    '|---|---|---|'
+)
+foreach ($p in (@($byPrerequisite.Keys) + @($open.Keys) | Sort-Object -Unique)) {
+    $ev = @($byPrerequisite[$p] | Where-Object { $_ } | ForEach-Object { "$($_.id) ($($_.status))" }) -join ', '
+    $lines += "| $p | $(if ($ev) { $ev } else { '-' }) | $(if ($open.Contains($p)) { $open[$p].text } else { '' }) |"
+}
+$lines += @('', '## Records', '', '| ID | What | Status | Collected (UTC) | File |', '|---|---|---|---|---|')
+foreach ($r in $records) {
+    $file = ($r.reference -split ' ')[0]
+    $link = [IO.Path]::GetRelativePath($dir, (Join-Path $Config.Root $file)).Replace('\', '/')
+    $lines += "| $($r.id) | $($r.summary) | $($r.status) | $($r.collectedAt.Replace('T', ' ').TrimEnd('Z')) | [$(Split-Path $file -Leaf)]($link) |"
+}
+if ($rehearsal) { $lines += @('', "Rehearsal used: ``artifacts/runs/$($rehearsal.name)``, $($rehearsal.minutesFreezeToOnline) minutes from the freeze to the databases online.") }
+Set-Content -LiteralPath (Join-Path $dir 'index.md') -Value $lines -Encoding utf8
+
+# Register for the cockpit: one entry per prerequisite of the plan, with where it stands.
+$plan = Read-Artifact '03-prerequisite-plan.json'
+if ($plan) {
+    $register = @(foreach ($p in @($plan.prerequisites)) {
+            $ev = @($byPrerequisite[$p.id] | Where-Object { $_ })
+            $state = if ($p.status -eq 'not_applicable') { 'na' }
+            elseif ($open.Contains($p.id)) { $open[$p.id].state }
+            elseif ($p.status -eq 'confirmed' -or ($ev | Where-Object { $_.status -eq 'verified' })) { 'proven' }
+            elseif ($ev.Count -gt 0) { 'signoff' }
+            else { 'open' }
+            $expected = if ($open.Contains($p.id)) { $open[$p.id].text } elseif ($state -eq 'signoff') { 'Presenter sign-off in the approval step of the wave' } else { $null }
+            [ordered]@{ id = $p.id; title = $p.title; blocking = [bool]$p.blocking; state = $state; evidence = @($ev | ForEach-Object { $_.id }); expected = $expected }
+        })
+    $register | ConvertTo-Json -Depth 5 -AsArray | Set-Content -LiteralPath (Join-Path $dir 'register.json') -Encoding utf8
+}
+Write-Done "Register: $verifiedCount of $($records.Count) records verified (artifacts/03-evidence/index.md, evidence.json, prerequisite-request.json)"

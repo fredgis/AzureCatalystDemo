@@ -20,7 +20,12 @@ $s = $Config.Settings
 $sub = $Config.SubscriptionId; $rg = $Config.ResourceGroup; $mi = $infra.sqlMiName
 $evidenceDir = Join-Path (Get-ArtifactsDir) '03-evidence'
 New-Item -ItemType Directory -Force -Path $evidenceDir | Out-Null
-function Save-Evidence([string]$Name, $Object) { $Object | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath (Join-Path $evidenceDir $Name) -Encoding utf8 }
+function Save-Evidence([string]$Name, $Object) {
+    $now = (Get-Date).ToUniversalTime().ToString('s') + 'Z'
+    if ($Object -is [System.Collections.IDictionary]) { if (-not $Object.Contains('collectedAt')) { $Object['collectedAt'] = $now } }
+    elseif (-not $Object.PSObject.Properties['collectedAt']) { $Object | Add-Member -NotePropertyName collectedAt -NotePropertyValue $now }
+    $Object | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath (Join-Path $evidenceDir $Name) -Encoding utf8
+}
 function Get-JsonLine([string]$Output) { ($Output -split "`n" | Where-Object { $_.Trim().StartsWith('{') } | Select-Object -Last 1) | ConvertFrom-Json }
 
 $instance = Invoke-Az @('sql', 'mi', 'show', '-g', $rg, '-n', $mi, '--subscription', $sub)
@@ -54,6 +59,12 @@ for ($attempt = 1; $attempt -le 10 -and -not $login; $attempt++) {
     }
 }
 if (@($login.created).Count -gt 0) { Write-Done "Entra login for the website identity $($login.principal)" } else { Write-Ok "Entra login for the website identity $($login.principal)" }
+Save-Evidence 'com-004-website-login.json' ([ordered]@{
+        principal     = 'App Service system-assigned managed identity of the new website'
+        login         = 'Microsoft Entra login (FROM EXTERNAL PROVIDER) on the instance'
+        engineEdition = $login.engineEdition
+        databaseUsers = 'created at the cutover, once the databases are on the instance'
+    })
 
 # 3. Connectivity from the customer network, with the latest backup as the test file.
 $backup = Read-Artifact '05-backup.json'
@@ -98,31 +109,5 @@ Save-Evidence 'com-004-roles.json' ([ordered]@{
     })
 Write-Ok "Microsoft.DataMigration $provider; $($roles.Count) role assignment(s) on the storage"
 
-# Evidence register: one line per prerequisite of the plan (artifacts/03-prerequisite-plan.md).
-$app = Read-State 'app'
-$miReader = [bool]($roles | Where-Object { $_.isSqlMiIdentity -and $_.role -eq 'Storage Blob Data Reader' })
-$mark = { param([bool]$ok) if ($ok) { 'proven' } else { 'not proven' } }
-$lines = @(
-    "| P23-001 | Target instance provisioned | [p23-001-instance.json](p23-001-instance.json) | $(& $mark ($instance.provisioningState -eq 'Succeeded')): $($instance.state), $($instance.sku.name), $($instance.vCores) vCores, Entra-only $($instance.administrators.azureAdOnlyAuthentication) |"
-    "| COM-003 | Region, tier, capacity | [p23-001-instance.json](p23-001-instance.json) | proven: $(if ($instance.pricingModel -eq 'Freemium') { 'free offer' } else { "$($instance.pricingModel) pricing" }), $($instance.location), databases of $(Get-Val $network 'source.contosoOrdersMb') MB and $(Get-Val $network 'source.contosoArchiveMb') MB |"
-    "| COM-004 | Roles | [com-004-roles.json](com-004-roles.json) | $(& $mark $miReader): Directory Readers and Storage Blob Data Reader for the SQL MI identity, Entra login for the website identity |"
-    "| COM-005 | Routing, DNS, firewall | [on-premises](com-005-connectivity-onprem.json), [App Service](com-005-connectivity-appservice.json) | $(& $mark ((Get-Val $network 'tcp1433') -and (Get-Val $network 'entraConnection.ok') -and $miRead -and $appOk)): DNS to private addresses, TCP 1433, Entra connection, SQL MI reads the backup with its identity, App Service reaches SQL MI |"
-    "| COM-006 | Encryption | [com-005-connectivity-onprem.json](com-005-connectivity-onprem.json) | $(& $mark ($miRead -and -not (Get-Val $network 'miReadsBackup.encrypted'))): backups not encrypted, no TDE |"
-    "| COM-007 | Baseline and change rate | [com-005-connectivity-onprem.json](com-005-connectivity-onprem.json) | proven: $(Get-Val $network 'source.ordersLast24h') orders in the last 24 hours |"
-    "| COM-008, COM-010, COM-011, COM-012 | Acceptance, validation, rollback, register | [08-cutover-runbook.md](../../docs/08-cutover-runbook.md) | written, presenter sign-off in the wave approval |"
-    "| COM-009 | Connection strings and switch | [pull request #1]($($app.repo)/pull/1), [08-cutover-runbook.md](../../docs/08-cutover-runbook.md) | proven: the website uses its managed identity, no password; users in the databases are created at the cutover |"
-    "| P23-003 | Source and Azure rights | [com-005-connectivity-onprem.json](com-005-connectivity-onprem.json) | $(& $mark ([bool](Get-Val $network 'source.migrationAccountIsSysadmin'))): the migration account is sysadmin on the source |"
-    "| P23-004 | One backup set per file, storage access | [com-005-connectivity-onprem.json](com-005-connectivity-onprem.json), [com-004-roles.json](com-004-roles.json) | $(& $mark ((Get-Val $network 'miReadsBackup.backupSets') -eq 1)): one backup set per file, one folder per database |"
-    "| P23-006 | Microsoft.DataMigration registered | [p23-006-provider.json](p23-006-provider.json) | $(& $mark ($provider -eq 'Registered')): $provider |"
-    "| COM-002, P23-002 | Catalyst assessment | Azure Catalyst | not proven yet: needs the Catalyst project and its Azure SQL assessment |"
-)
-$index = @(
-    '# Evidence register'
-    ''
-    "In short: the evidence for the prerequisite plan, collected by ``demo.ps1 -Phase Prepare`` on $((Get-Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm')) UTC."
-    ''
-    '| Prerequisite | Topic | Evidence | Result |'
-    '|---|---|---|---|'
-) + $lines
-Set-Content -LiteralPath (Join-Path $evidenceDir 'index.md') -Value $index -Encoding utf8
-Write-Done 'Evidence kept in artifacts/03-evidence/ (index.md)'
+# Register, evidence records and skill request, built from the files above.
+& (Join-Path $PSScriptRoot 'evidence.ps1') -Config $Config

@@ -1,18 +1,48 @@
 # Evidence register
 
-In short: the evidence for the prerequisite plan, collected by `demo.ps1 -Phase Prepare` on 2026-12-04 10:50 UTC.
+In short: 15 of 16 evidence records verified, built by `demo.ps1 -Phase Evidence` on 2026-12-04 12:01 UTC. [evidence.json](evidence.json) holds the same records in the format of the generate-migration-prerequisite-plan skill, and [prerequisite-request.json](prerequisite-request.json) the complete request for it.
 
-| Prerequisite | Topic | Evidence | Result |
-|---|---|---|---|
-| P23-001 | Target instance provisioned | [p23-001-instance.json](p23-001-instance.json) | proven: Ready, GP_Gen5, 4 vCores, Entra-only True |
-| COM-003 | Region, tier, capacity | [p23-001-instance.json](p23-001-instance.json) | proven: free offer, swedencentral, databases of 6.3 MB and 6 MB |
-| COM-004 | Roles | [com-004-roles.json](com-004-roles.json) | proven: Directory Readers and Storage Blob Data Reader for the SQL MI identity, Entra login for the website identity |
-| COM-005 | Routing, DNS, firewall | [on-premises](com-005-connectivity-onprem.json), [App Service](com-005-connectivity-appservice.json) | proven: DNS to private addresses, TCP 1433, Entra connection, SQL MI reads the backup with its identity, App Service reaches SQL MI |
-| COM-006 | Encryption | [com-005-connectivity-onprem.json](com-005-connectivity-onprem.json) | proven: backups not encrypted, no TDE |
-| COM-007 | Baseline and change rate | [com-005-connectivity-onprem.json](com-005-connectivity-onprem.json) | proven: 42 orders in the last 24 hours |
-| COM-008, COM-010, COM-011, COM-012 | Acceptance, validation, rollback, register | [08-cutover-runbook.md](../../docs/08-cutover-runbook.md) | written, presenter sign-off in the wave approval |
-| COM-009 | Connection strings and switch | [pull request #1](https://github.com/fredgis/contoso-orders/pull/1), [08-cutover-runbook.md](../../docs/08-cutover-runbook.md) | proven: the website uses its managed identity, no password; users in the databases are created at the cutover |
-| P23-003 | Source and Azure rights | [com-005-connectivity-onprem.json](com-005-connectivity-onprem.json) | proven: the migration account is sysadmin on the source |
-| P23-004 | One backup set per file, storage access | [com-005-connectivity-onprem.json](com-005-connectivity-onprem.json), [com-004-roles.json](com-004-roles.json) | proven: one backup set per file, one folder per database |
-| P23-006 | Microsoft.DataMigration registered | [p23-006-provider.json](p23-006-provider.json) | proven: Registered |
-| COM-002, P23-002 | Catalyst assessment | Azure Catalyst | not proven yet: needs the Catalyst project and its Azure SQL assessment |
+## By prerequisite
+
+| Prerequisite | Evidence | Still expected |
+|---|---|---|
+| COM-002 | - | Azure SQL assessment in Azure Catalyst |
+| COM-003 | EV-001 (verified) |  |
+| COM-004 | EV-002 (verified), EV-003 (verified) | Roles of the Catalyst migration identity, once the project exists |
+| COM-005 | EV-004 (verified), EV-005 (verified), EV-012 (verified), EV-013 (verified) |  |
+| COM-006 | EV-007 (verified) |  |
+| COM-007 | EV-008 (verified), EV-011 (verified), EV-012 (verified) | Performance history collected by Azure Catalyst |
+| COM-008 | EV-010 (verified), EV-016 (reported) | Presenter sign-off in the approval step of the wave |
+| COM-009 | EV-003 (verified), EV-013 (verified) |  |
+| COM-010 | EV-014 (verified), EV-016 (reported) |  |
+| COM-011 | EV-015 (verified), EV-016 (reported) |  |
+| COM-012 | EV-016 (reported) |  |
+| P23-001 | EV-001 (verified) |  |
+| P23-002 | - | Azure SQL assessment in Azure Catalyst |
+| P23-003 | EV-006 (verified) | Roles of the Catalyst migration identity, once the project exists |
+| P23-004 | EV-002 (verified), EV-007 (verified), EV-011 (verified) |  |
+| P23-006 | EV-009 (verified) |  |
+| P23-008 | EV-012 (verified) |  |
+
+## Records
+
+| ID | What | Status | Collected (UTC) | File |
+|---|---|---|---|---|
+| EV-001 | Instance Ready, GP_Gen5, 4 vCores, 64 GB, Freemium pricing, swedencentral, Entra-only True | verified | 2026-12-04 11:40:56 | [p23-001-instance.json](p23-001-instance.json) |
+| EV-002 | Instance identity: Directory Readers, Storage Blob Data Reader on the backup storage | verified | 2026-12-04 11:43:42 | [com-004-roles.json](com-004-roles.json) |
+| EV-003 | Microsoft Entra login of the website managed identity on the instance | verified | 2026-12-04 11:42:09 | [com-004-website-login.json](com-004-website-login.json) |
+| EV-004 | From the customer server: names resolve to private addresses, TCP 1433 open, Entra sign-in works, the instance reads a backup with its identity | verified | 2026-12-04 11:42:42 | [com-005-connectivity-onprem.json](com-005-connectivity-onprem.json) |
+| EV-005 | From the application host: the instance answers on 1433 | verified | 2026-12-04 11:43:33 | [com-005-connectivity-appservice.json](com-005-connectivity-appservice.json) |
+| EV-006 | The account used on the source is sysadmin | verified | 2026-12-04 11:42:42 | [com-005-connectivity-onprem.json](com-005-connectivity-onprem.json) |
+| EV-007 | One backup set per file, with checksums, not encrypted (no TDE: Express edition) | verified | 2026-12-04 11:42:42 | [com-005-connectivity-onprem.json](com-005-connectivity-onprem.json) |
+| EV-008 | 50 new orders in 24 hours; databases of 6.3 MB and 6 MB | verified | 2026-12-04 11:42:42 | [com-005-connectivity-onprem.json](com-005-connectivity-onprem.json) |
+| EV-009 | Microsoft.DataMigration Registered | verified | 2026-12-04 11:43:42 | [p23-006-provider.json](p23-006-provider.json) |
+| EV-010 | Freeze rehearsed: maintenance page, activity stopped, no user session left | verified | 2026-12-04 11:44:45 | [05-freeze.json](../runs/2026-12-04_1256/05-freeze.json) |
+| EV-011 | Final backups taken with checksums, verified, one file per database in its own folder | verified | 2026-12-04 11:46:36 | [05-backup.json](../runs/2026-12-04_1256/05-backup.json) |
+| EV-012 | Both databases online on the instance 5 minutes after the freeze started | verified | 2026-12-04 11:49:08 | [05-restore.json](../runs/2026-12-04_1256/05-restore.json) |
+| EV-013 | The website signs in to the instance with its managed identity (no password) and reports Azure SQL Managed Instance | verified | 2026-12-04 11:51:05 | [05-cutover.json](../runs/2026-12-04_1256/05-cutover.json) |
+| EV-014 | Same user tables and row counts on both sides: Passed | verified | 2026-12-04 11:53:21 | [06-validation-script.json](../runs/2026-12-04_1256/06-validation-script.json) |
+| EV-015 | Rollback rehearsed: the old website answers again on SQL Server 2014 Express Edition, the migrated databases are deleted | verified | 2026-12-04 11:56:35 | [07-rollback.json](../runs/2026-12-04_1256/07-rollback.json) |
+| EV-016 | Acceptance criteria (offline window up to 1 hour on a Sunday, RPO 0, RTO 1 hour, go/no-go owner), validation plan, rollback with its 30-minute deadline | reported | 2026-12-04 10:40:52 | [08-cutover-runbook.md](../../docs/08-cutover-runbook.md) |
+
+Rehearsal used: `artifacts/runs/2026-12-04_1256`, 5 minutes from the freeze to the databases online.

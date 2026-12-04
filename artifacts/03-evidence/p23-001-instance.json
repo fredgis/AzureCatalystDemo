@@ -9,5 +9,6 @@
   "publicDataEndpointEnabled": false,
   "subnet": "snet-sqlmi",
   "entraOnly": true,
-  "region": "swedencentral"
+  "region": "swedencentral",
+  "collectedAt": "2026-12-04T11:40:56Z"
 }

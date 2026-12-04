@@ -3,83 +3,143 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Cockpit · Contoso SQL 2014 → Azure</title>
+  <meta name="color-scheme" content="light dark">
+  <title>Cockpit · Contoso SQL 2014 to Azure</title>
+  <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header class="top">
-    <div>
-      <h1>Contoso SQL 2014 → Azure</h1>
-      <p class="sub">SQL skills × Azure Catalyst × Modernize CLI</p>
+    <div class="brand">
+      <span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-catalyst"/></svg></span>
+      <div>
+        <h1>Contoso SQL 2014 <span class="to">to</span> Azure</h1>
+        <p class="sub">Azure Catalyst, the Modernize CLI and the SQL skills, from end to end</p>
+      </div>
     </div>
-    <div class="ready" id="ready" aria-live="polite">
-      <span class="dot"></span><span id="ready-text">Loading…</span>
+    <div class="top-right">
+      <div class="ready" id="ready" role="status" aria-live="polite">
+        <svg class="icon" aria-hidden="true"><use id="ready-icon" href="icons.svg#i-wait"/></svg>
+        <span id="ready-text">Loading the demo state</span>
+      </div>
+      <span class="age" id="updated"></span>
     </div>
   </header>
 
   <main>
-    <section aria-label="Demo steps">
-      <ol class="steps" id="steps"></ol>
+    <section class="card journey" aria-labelledby="journey-title">
+      <div class="card-head">
+        <h2 id="journey-title">The demo in 6 steps</h2>
+        <ul class="tool-legend" aria-label="Tools">
+          <li class="t-catalyst"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-catalyst"/></svg>Azure Catalyst</li>
+          <li class="t-modernize"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-code"/></svg>Modernize CLI</li>
+          <li class="t-skills"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-sparkle"/></svg>SQL skills</li>
+        </ul>
+      </div>
+      <ol class="track" id="track"></ol>
+      <div class="now" id="now" aria-live="polite"></div>
     </section>
 
-    <section class="links" aria-label="Open">
-      <a class="btn" id="open-catalyst" target="_blank" rel="noopener">Catalyst</a>
-      <button class="btn" id="open-skills" type="button">Skill results</button>
-      <a class="btn" id="open-repo" target="_blank" rel="noopener">Code repository</a>
-      <a class="btn" id="open-pr" target="_blank" rel="noopener">Pull request</a>
-      <a class="btn" id="open-site" target="_blank" rel="noopener">New website</a>
-      <button class="btn" id="open-legacy" type="button">Old website</button>
-      <a class="btn ghost" id="open-rg" target="_blank" rel="noopener">Resource group</a>
-    </section>
-
-    <section class="grid">
-      <div class="card">
-        <h2>Ready for the demo?</h2>
-        <ul class="checks" id="checks"></ul>
-        <p class="hint" id="deep-at"></p>
+    <section class="card arch-card" aria-labelledby="arch-title">
+      <div class="card-head">
+        <h2 id="arch-title">Architecture</h2>
+        <div class="tabs" role="tablist" aria-label="Architecture view">
+          <button class="tab" role="tab" type="button" id="tab-before" data-view="before" aria-selected="false" aria-controls="arch-figure">Before</button>
+          <button class="tab" role="tab" type="button" id="tab-during" data-view="during" aria-selected="true" aria-controls="arch-figure">During the migration, live</button>
+          <button class="tab" role="tab" type="button" id="tab-after" data-view="after" aria-selected="false" aria-controls="arch-figure">After</button>
+        </div>
       </div>
-      <div class="card">
-        <h2>What is running</h2>
-        <dl class="infra" id="infra"></dl>
+      <div class="arch-body">
+        <div class="arch-figure" id="arch-figure" role="tabpanel" aria-labelledby="tab-during"></div>
+        <div class="arch-side">
+          <h3 id="arch-caption"></h3>
+          <ol class="arch-legend" id="arch-legend"></ol>
+        </div>
       </div>
     </section>
 
-    <section class="card rehearsal" id="rehearsal">
-      <div class="actions">
-        <h2>Rehearsal</h2>
-        <button class="btn primary" data-phase="Status" data-deep="1" type="button">Check</button>
-        <button class="btn" data-phase="Status" type="button">Refresh</button>
-        <button class="btn" data-phase="Start" type="button">Start</button>
-        <button class="btn" data-phase="Stop" type="button">Stop</button>
-        <button class="btn danger" data-phase="Reset" type="button">Reset</button>
+    <div class="split">
+      <section class="card readiness" aria-labelledby="readiness-title">
+        <div class="card-head">
+          <h2 id="readiness-title">Ready to migrate?</h2>
+          <span class="hint">generate-migration-prerequisite-plan</span>
+        </div>
+        <div class="verdict" id="verdict"></div>
+        <p class="verdict-text" id="verdict-text"></p>
+        <div class="tiles" id="tiles" role="list"></div>
+        <ul class="tile-legend" id="tile-legend"></ul>
+        <ul class="expected" id="expected"></ul>
+      </section>
+
+      <section class="card run" aria-labelledby="run-title">
+        <div class="card-head">
+          <h2 id="run-title">Migration run</h2>
+          <span class="hint" id="run-hint"></span>
+        </div>
+        <ol class="run-track" id="run"></ol>
+      </section>
+    </div>
+    <nav class="links" aria-label="Open">
+      <a class="btn" id="open-catalyst" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-catalyst"/></svg>Catalyst</a>
+      <button class="btn" id="open-skills" type="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-document"/></svg>Results</button>
+      <a class="btn" id="open-repo" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-repo"/></svg>Code repository</a>
+      <a class="btn" id="open-pr" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-code"/></svg>Pull request</a>
+      <a class="btn" id="open-site" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-globe"/></svg>New website</a>
+      <button class="btn" id="open-legacy" type="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-server"/></svg>Old website</button>
+      <a class="btn subtle" id="open-rg" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-open"/></svg>Resource group</a>
+    </nav>
+
+    <section class="card rehearsal" id="rehearsal" aria-labelledby="rehearsal-title">
+      <div class="card-head">
+        <h2 id="rehearsal-title">Rehearsal</h2>
+        <a class="btn subtle" href="?mode=present"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-presenter"/></svg>Presentation mode</a>
       </div>
-      <div class="actions wave-actions">
-        <h2>Wave steps by script</h2>
-        <button class="btn" data-phase="Prepare" type="button">Prepare</button>
-        <button class="btn" data-phase="Freeze" type="button">Freeze</button>
-        <button class="btn" data-phase="Backup" type="button">Backup</button>
-        <button class="btn" data-phase="Restore" type="button" title="Fallback when the wave does not migrate the databases">Restore (fallback)</button>
-        <button class="btn" data-phase="Cutover" type="button">Cutover</button>
-        <button class="btn" data-phase="Validation" type="button">Validation</button>
+      <div class="rehearsal-grid">
+        <div>
+          <h3>Ready for the demo?</h3>
+          <ul class="checks" id="checks"></ul>
+          <p class="hint" id="deep-at"></p>
+        </div>
+        <div>
+          <h3>Demo environment</h3>
+          <div class="actions">
+            <button class="btn primary" data-phase="Status" data-deep="1" type="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-search"/></svg>Check</button>
+            <button class="btn" data-phase="Status" type="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-refresh"/></svg>Refresh</button>
+            <button class="btn" data-phase="Start" type="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-play"/></svg>Start</button>
+            <button class="btn" data-phase="Stop" type="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-stop"/></svg>Stop</button>
+            <button class="btn danger" data-phase="Reset" type="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-reset"/></svg>Reset</button>
+          </div>
+          <h3>Wave steps by script</h3>
+          <div class="actions">
+            <button class="btn" data-phase="Prepare" type="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-prepare"/></svg>Prepare</button>
+            <button class="btn" data-phase="Evidence" type="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-shield"/></svg>Evidence</button>
+            <button class="btn" data-phase="Freeze" type="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-freeze"/></svg>Freeze</button>
+            <button class="btn" data-phase="Backup" type="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-backup"/></svg>Backup</button>
+            <button class="btn" data-phase="Restore" type="button" title="Fallback when the wave does not migrate the databases"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-restore"/></svg>Restore (fallback)</button>
+            <button class="btn" data-phase="Cutover" type="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-switch"/></svg>Switch over</button>
+            <button class="btn" data-phase="Validation" type="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-check"/></svg>Validation</button>
+          </div>
+          <p class="hint" id="job-line">No action running.</p>
+          <pre class="log" id="log" hidden></pre>
+        </div>
       </div>
-      <p class="hint" id="job-line">No action running.</p>
-      <pre class="log" id="log" hidden></pre>
     </section>
   </main>
 
   <footer class="foot">
-    <span id="updated">—</span>
+    <span>Local page, nothing exposed to the Internet</span>
     <a href="?mode=present" id="mode-link">Presentation mode</a>
   </footer>
 
-  <dialog id="viewer">
+  <dialog id="viewer" aria-label="Results">
     <form method="dialog" class="viewer-head">
-      <select id="artifact-list" aria-label="Result"></select>
+      <select id="artifact-list" aria-label="Result file"></select>
       <button class="btn" type="submit">Close</button>
     </form>
     <pre id="artifact-body"></pre>
   </dialog>
 
+  <script src="architecture.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -1,0 +1,16 @@
+{
+  "rolledBackAt": "2026-12-04T11:56:35Z",
+  "how": "demo.ps1 -Phase Reset (the rollback of docs/08-cutover-runbook.md)",
+  "sqlMiDatabases": {
+    "deleted": [
+      "ContosoOrders",
+      "ContosoArchive"
+    ]
+  },
+  "oldWebsite": {
+    "status": "ok",
+    "dbEngine": "SQL Server 2014 Express Edition"
+  },
+  "backgroundActivity": "Ready",
+  "newWebsite": "coming soon page"
+}

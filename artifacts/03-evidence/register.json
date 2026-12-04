@@ -1,0 +1,212 @@
+[
+  {
+    "id": "COM-001",
+    "title": "Establish the exact source SQL Server version, build, edition, operating system and hosting location, and verify them against the selected path's support floor.",
+    "blocking": true,
+    "state": "proven",
+    "evidence": [],
+    "expected": null
+  },
+  {
+    "id": "COM-002",
+    "title": "Complete a database-feature and instance-object inventory, including blockers, logins, jobs, credentials, linked servers, server configuration, encryption and application dependencies.",
+    "blocking": true,
+    "state": "catalyst",
+    "evidence": [],
+    "expected": "Azure SQL assessment in Azure Catalyst"
+  },
+  {
+    "id": "COM-003",
+    "title": "Confirm target subscription/workspace, region, service tier, compute, storage, database-count limits, HA design and capacity headroom.",
+    "blocking": true,
+    "state": "proven",
+    "evidence": [
+      "EV-001"
+    ],
+    "expected": null
+  },
+  {
+    "id": "COM-004",
+    "title": "Assign least-privilege source, target, Azure, Fabric or Kubernetes roles required for assessment, configuration, copy, monitoring and cutover.",
+    "blocking": true,
+    "state": "catalyst",
+    "evidence": [
+      "EV-002",
+      "EV-003"
+    ],
+    "expected": "Roles of the Catalyst migration identity, once the project exists"
+  },
+  {
+    "id": "COM-005",
+    "title": "Validate end-to-end routing, DNS, firewall/NSG rules, proxies, TLS inspection and required service endpoints from the actual migration runtime.",
+    "blocking": true,
+    "state": "proven",
+    "evidence": [
+      "EV-004",
+      "EV-005",
+      "EV-012",
+      "EV-013"
+    ],
+    "expected": null
+  },
+  {
+    "id": "COM-006",
+    "title": "Inventory TDE, backup encryption, Always Encrypted and key dependencies; establish certificate/key custody and restore procedures before data movement.",
+    "blocking": true,
+    "state": "proven",
+    "evidence": [
+      "EV-007"
+    ],
+    "expected": null
+  },
+  {
+    "id": "COM-007",
+    "title": "Capture a representative performance baseline, database size, backup throughput, network throughput and peak transaction/change rate for sizing and catch-up estimates.",
+    "blocking": true,
+    "state": "catalyst",
+    "evidence": [
+      "EV-008",
+      "EV-011",
+      "EV-012"
+    ],
+    "expected": "Performance history collected by Azure Catalyst"
+  },
+  {
+    "id": "COM-008",
+    "title": "Agree measurable downtime, RPO, RTO, freeze window, final synchronization threshold and go/no-go authority.",
+    "blocking": true,
+    "state": "signoff",
+    "evidence": [
+      "EV-010",
+      "EV-016"
+    ],
+    "expected": "Presenter sign-off in the approval step of the wave"
+  },
+  {
+    "id": "COM-009",
+    "title": "Inventory connection strings, drivers, certificates, DNS aliases, jobs, integration endpoints and application owners; define the traffic-switch sequence.",
+    "blocking": true,
+    "state": "proven",
+    "evidence": [
+      "EV-003",
+      "EV-013"
+    ],
+    "expected": null
+  },
+  {
+    "id": "COM-010",
+    "title": "Define technical and business validation: row/object counts, checksums or samples, consistency, security, jobs, performance and application acceptance.",
+    "blocking": true,
+    "state": "proven",
+    "evidence": [
+      "EV-014",
+      "EV-016"
+    ],
+    "expected": null
+  },
+  {
+    "id": "COM-011",
+    "title": "Define the rollback method, last reversible point, data-divergence treatment, decision deadline, retention period and owner.",
+    "blocking": true,
+    "state": "proven",
+    "evidence": [
+      "EV-015",
+      "EV-016"
+    ],
+    "expected": null
+  },
+  {
+    "id": "COM-012",
+    "title": "Assign every missing or unknown prerequisite to an owner and retain a sanitized evidence register with collection date and source.",
+    "blocking": false,
+    "state": "signoff",
+    "evidence": [
+      "EV-016"
+    ],
+    "expected": "Presenter sign-off in the approval step of the wave"
+  },
+  {
+    "id": "P23-001",
+    "title": "Provision the target Azure SQL Managed Instance with its service tier, vCore count and dedicated VNet subnet before creating the migration activity.",
+    "blocking": true,
+    "state": "proven",
+    "evidence": [
+      "EV-001"
+    ],
+    "expected": null
+  },
+  {
+    "id": "P23-002",
+    "title": "Run a compatibility assessment against the source instance and resolve every blocking finding before taking the migration backup.",
+    "blocking": true,
+    "state": "catalyst",
+    "evidence": [],
+    "expected": "Azure SQL assessment in Azure Catalyst"
+  },
+  {
+    "id": "P23-003",
+    "title": "Grant the source login the `sysadmin` server role or `CONTROL SERVER` permission, and the Azure migration account Contributor on the managed instance and storage account plus Reader on the resource group.",
+    "blocking": true,
+    "state": "catalyst",
+    "evidence": [
+      "EV-006"
+    ],
+    "expected": "Roles of the Catalyst migration identity, once the project exists"
+  },
+  {
+    "id": "P23-004",
+    "title": "Place each backup in its own file in an SMB network share or Azure Blob Storage container, never appending full and log backups into a single media set, and grant the SQL Server service account read and write on any SMB share used.",
+    "blocking": true,
+    "state": "proven",
+    "evidence": [
+      "EV-002",
+      "EV-007",
+      "EV-011"
+    ],
+    "expected": null
+  },
+  {
+    "id": "P23-005",
+    "title": "Install a dedicated self-hosted integration runtime on a host separate from the source SQL Server, registered with the DMS key rather than reusing an Azure Data Factory runtime, with outbound TCP 443 to `*.frontend.clouddatahub.net` and `*.core.windows.net` and outbound TCP 445 to the file share.",
+    "blocking": true,
+    "state": "na",
+    "evidence": [],
+    "expected": null
+  },
+  {
+    "id": "P23-006",
+    "title": "Register the `Microsoft.DataMigration` resource provider on the subscription before creating the DMS resource.",
+    "blocking": true,
+    "state": "proven",
+    "evidence": [
+      "EV-009"
+    ],
+    "expected": null
+  },
+  {
+    "id": "P23-007",
+    "title": "Migrate the TDE certificate from the source instance to the target managed instance before migrating data.",
+    "blocking": true,
+    "state": "na",
+    "evidence": [],
+    "expected": null
+  },
+  {
+    "id": "P23-008",
+    "title": "Size the outage window from the moment the migration starts rather than from cutover, because in an offline migration application downtime starts when the migration starts.",
+    "blocking": true,
+    "state": "proven",
+    "evidence": [
+      "EV-012"
+    ],
+    "expected": null
+  },
+  {
+    "id": "P23-009",
+    "title": "Configure the self-hosted integration runtime to auto-update so that released features, bug fixes and enhancements apply to the runtime carrying the migration.",
+    "blocking": false,
+    "state": "na",
+    "evidence": [],
+    "expected": null
+  }
+]

@@ -1,6 +1,6 @@
 # Documentation
 
-In short: everything you need to understand, prepare and run the "Contoso SQL 2014 → Azure" demo.
+In short: everything you need to understand, prepare and run the "Contoso SQL 2014 → Azure" demo. New here? Start with [the demo in one page](../README.md).
 
 ## Contents
 
@@ -23,7 +23,7 @@ In short: everything you need to understand, prepare and run the "Contoso SQL 20
 - **Naming**: one topic per file, numbered in reading order (`NN-topic.md`).
 - **Decisions**: in `adr/NNNN-title.md`, with Context, Decision and Consequences.
 - **File header**: each file starts with its title and an "In short" line.
-- **Diagrams**: Mermaid, inside the Markdown.
+- **Diagrams**: Mermaid, inside the Markdown. The architecture figures (before, during, after) are drawn by the cockpit and exported to `docs/media/` ([04-cockpit.md](04-cockpit.md)).
 - **No sensitive data**:
   - No subscription ID, real user identity, public host name or secret in the documentation. The demo's own account names and private IP addresses are fine.
   - Real values live in `.env` and `.state/`, which are never committed.

@@ -14,7 +14,7 @@ const STATUS_FILE = path.join(ROOT, '.state', 'status.json');
 const ARTIFACTS = path.join(ROOT, 'artifacts');
 const AUTO_REFRESH_SECONDS = Number(process.env.COCKPIT_REFRESH_SECONDS || 60);
 const ALLOWED_PHASES = new Set(['Status', 'Start', 'Stop', 'Reset', 'Source', 'App', 'Appliance',
-  'Prepare', 'Freeze', 'Backup', 'Restore', 'Cutover', 'Validation']);
+  'Prepare', 'Freeze', 'Backup', 'Restore', 'Cutover', 'Validation', 'Evidence']);
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml' };
 
 let job = null; // { phase, deep, startedAt, endedAt, exitCode, lines[] }

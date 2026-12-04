@@ -1,0 +1,494 @@
+{
+  "schemaVersion": "1.0",
+  "mode": "advisor_handoff",
+  "requestedOutput": "both",
+  "language": "en",
+  "advisorOutput": {
+    "metadata": {
+      "knowledgeBaseVersion": "v3.15",
+      "decisionRulesVersion": "v3.15",
+      "evaluatedAt": "2026-12-04T10:20:00Z",
+      "recommendationStatus": "provisional",
+      "confidence": "low"
+    },
+    "normalizedProfile": {
+      "scope": "FEW_DATABASES",
+      "source_location": "ON_PREM",
+      "source_version": "SQL2014",
+      "intent": "MIGRATE_NOW",
+      "driver": "EOS_ESU",
+      "management_model": "MANAGED_PAAS",
+      "kubernetes_model": "NOT_APPLICABLE",
+      "source_os": "WINDOWS_SERVER_2012_OR_LATER",
+      "source_edition": "EXPRESS",
+      "clr_permission_set": "NONE_CONFIRMED",
+      "tde_status": "TDE_NOT_ENABLED",
+      "source_permissions": "SYSADMIN_AVAILABLE",
+      "authentication": "MIXED_AUTH",
+      "feature_dependencies": [
+        "cross-DB queries"
+      ],
+      "feature_dependencies_state": "ANSWERED",
+      "size": "UNDER_150_GB",
+      "downtime": "OFFLINE",
+      "compliance": "STANDARD_COMMERCIAL",
+      "network_bandwidth": "GOOD_BANDWIDTH",
+      "mi_link_ports": "NOT_APPLICABLE",
+      "blob_https_reachability": "BLOB_HTTPS_UNKNOWN",
+      "rpo": "UNKNOWN",
+      "rto": "UNKNOWN",
+      "target_region": "EU region (exact region not stated)",
+      "performance": "Light activity, small OLTP order application (qualitative; CPU, memory, IOPS and latency peaks not measured)",
+      "database_count": 2,
+      "preview_acceptable": "PREVIEW_ACCEPTED",
+      "recovery_model": "SIMPLE",
+      "log_chain_status": null,
+      "ancillary_services": [],
+      "ancillary_services_state": "NONE_CONFIRMED",
+      "tier_drivers_state": "NONE_CONFIRMED"
+    },
+    "eligibilityTrace": [
+      {
+        "target": "sql_vm",
+        "status": "eligible",
+        "ruleId": "MANAGEMENT-MODEL",
+        "reason": "Maximum compatibility: keeps the cross-database view and the application's SQL login as they are, and SQL Server on Azure VM is never excluded by preference. Ranked below SQL MI because it brings back the OS, patching and backup operations the requested fully managed PaaS model avoids."
+      },
+      {
+        "target": "avs",
+        "status": "excluded_by_preference",
+        "ruleId": "AVS-LICENSING",
+        "reason": "No VMware-continuity requirement or data-center-exit driver was stated and a fully managed PaaS model was requested, so the platform was not selected. Technically compatible; the portable VCF licence would also have to be settled before it could be ranked."
+      },
+      {
+        "target": "sql_mi",
+        "status": "eligible_with_remediation",
+        "ruleId": "DEPENDENCY-INVENTORY",
+        "reason": "Every listed feature was answered and the only dependency in use is a cross-database view, which SQL MI supports when both databases are restored to the same instance. Remediation: the tenant's Entra-only policy on SQL MI disables the SQL login the application uses today, so the application must move to Microsoft Entra authentication (managed identity) before cutover."
+      },
+      {
+        "target": "sql_db",
+        "status": "unsupported",
+        "ruleId": "DEPENDENCY-INVENTORY",
+        "reason": "A view in the order database reads the archive database through a three-part name, and Azure SQL Database has no cross-database three-part names. Unsupported as the workload stands; it would need the two databases merged or the view refactored, which nobody has chosen."
+      },
+      {
+        "target": "fabric_sql_db",
+        "status": "unsupported",
+        "ruleId": "DEPENDENCY-INVENTORY",
+        "reason": "The same cross-database dependency applies at least as strongly, because SQL database in Fabric has the narrower surface of the two (knowledge base section 12 marks cross-database work unsupported there). The target itself is generally available; the driver is not Fabric analytics."
+      },
+      {
+        "target": "arc_sql_mi",
+        "status": "excluded_by_preference",
+        "ruleId": "MANAGEMENT-MODEL",
+        "reason": "A fully managed PaaS model was stated and no Kubernetes, edge or multi-cloud requirement exists, so no Kubernetes-hosted engine was selected. Technically available if that changes."
+      },
+      {
+        "target": "container",
+        "status": "excluded_by_preference",
+        "ruleId": "MANAGEMENT-MODEL",
+        "reason": "A fully managed PaaS model was stated, so a customer-operated container, whose HA, patching and backups the customer would own, was not selected. Technically available if that changes."
+      },
+      {
+        "target": "arc_in_place",
+        "status": "excluded_by_preference",
+        "ruleId": "ARC-IN-PLACE",
+        "reason": "The stated intent is to migrate now, not to stay in place. SQL Server enabled by Azure Arc is a control plane for assessment and governance, not a migration target."
+      }
+    ],
+    "recommendation": {
+      "target": "Azure SQL Managed Instance",
+      "tier": "General Purpose",
+      "method": "Azure DMS (offline)",
+      "targetAvailabilityDuringSync": "not-present",
+      "businessCutoverDowntime": "total-migration-time",
+      "controlPlane": "azure-migrate"
+    },
+    "alternative": {
+      "target": "SQL Server on Azure VM",
+      "method": "Azure DMS (offline)",
+      "condition": "Wins if the application cannot be moved off its SQL login to Microsoft Entra authentication before the cutover window (the stated Entra-only policy targets SQL MI, and SQL Server on Azure VM keeps SQL authentication), or if the fully managed PaaS requirement is relaxed. Prerequisite path P25: the VM must run a SQL Server version at or above the source and be registered with the SQL Server IaaS Agent extension in Full mode."
+    },
+    "methodCandidates": [
+      {
+        "method": "Azure DMS (offline)",
+        "role": "primary",
+        "status": "unknown_requires_assessment",
+        "selected": true,
+        "reason": "Fits the stated offline window and the stated orchestration, an Azure Catalyst migration wave running Azure DMS offline. Every DMS-MODE input is stated and passes for the offline mode: SQL Server 2014 is above the 2008 floor, sysadmin is available on the source, the tolerance is offline and the wave holds two databases. Held at unknown_requires_assessment only because none of the blocking prerequisites of P23 can be settled from this interview.",
+        "prerequisitePaths": [
+          "P23"
+        ]
+      },
+      {
+        "method": "Azure DMS (online)",
+        "role": "primary",
+        "status": "unavailable",
+        "selected": false,
+        "reason": "Both databases run in the SIMPLE recovery model, and online DMS requires FULL with an unbroken log chain (DMS-MODE, P24-001). The offline window does not need it.",
+        "prerequisitePaths": [
+          "P24"
+        ]
+      },
+      {
+        "method": "Native backup/restore",
+        "role": "primary",
+        "status": "unknown_requires_assessment",
+        "selected": false,
+        "reason": "The simplest route for two very small databases and the strongest same-target fallback, but SQL MI restores only from Azure Blob Storage and the HTTPS upload path to Blob was not stated (BACKUP-BLOB-PATH). It lost at step 2 of section B3.0 to the stated DMS wave orchestration, and would win at step 3 if the orchestrator were taken out of the plan.",
+        "prerequisitePaths": [
+          "P10"
+        ]
+      },
+      {
+        "method": "BACPAC / SqlPackage",
+        "role": "secondary",
+        "status": "unknown_requires_assessment",
+        "selected": false,
+        "reason": "The size fits, but this is a secondary route for small, schema-compatible workloads. The blocking prerequisites of P11 cannot be settled here: its schema assessment has to cover the cross-database three-part-name view, and the Blob path is unstated if the file is staged in Blob storage.",
+        "prerequisitePaths": [
+          "P11"
+        ]
+      },
+      {
+        "method": "Log Replay Service",
+        "role": "primary",
+        "status": "unavailable",
+        "selected": false,
+        "reason": "Requires the FULL recovery model (P09-001) and both databases run in SIMPLE. It is also an online-sync method the offline window does not need. LRS-VERSION itself would pass, because 2014 sits inside 2008-2022.",
+        "prerequisitePaths": [
+          "P09"
+        ]
+      },
+      {
+        "method": "MI Link",
+        "role": "primary",
+        "status": "unavailable",
+        "selected": false,
+        "reason": "SQL Server 2014 is below the SQL Server 2016 floor (MI-LINK-VERSION), and Express is not an eligible edition: the link requires Enterprise, Standard or Developer (MI-LINK-HOST).",
+        "prerequisitePaths": [
+          "P08"
+        ]
+      },
+      {
+        "method": "Transactional replication",
+        "role": "secondary",
+        "status": "unavailable",
+        "selected": false,
+        "reason": "An Azure SQL MI subscriber needs a SQL Server 2016 or later publisher (REPL-PUBLISHER), and the source is SQL Server 2014.",
+        "prerequisitePaths": [
+          "P13"
+        ]
+      }
+    ],
+    "methodGateTrace": {
+      "method": "Azure DMS (offline)",
+      "result": "unknown_requires_assessment",
+      "unverified": [
+        "The blocking prerequisites of path P23, which no interview question reaches: target instance provisioned, compatibility assessment, migration-identity Azure RBAC, one backup per file in the landing zone, Microsoft.DataMigration provider registration, and an outage sized from migration start."
+      ]
+    },
+    "blockers": [
+      "MI Link is impossible for this source: SQL Server 2014 is below the 2016 floor and Express is not an eligible edition.",
+      "Online methods are impossible as the databases stand: both run in the SIMPLE recovery model, which refuses online DMS (P24-001) and the Log Replay Service (P09-001).",
+      "Transactional replication into SQL MI is impossible: the publisher would be SQL Server 2014, below the 2016 floor.",
+      "Azure SQL Database and SQL database in Fabric cannot host the workload as it stands: a view reads the other database through a three-part name."
+    ],
+    "unknowns": [
+      "`blob_https_reachability` is unstated. It settles BACKUP-BLOB-PATH, which holds Native backup/restore (P10) and a Blob-staged BACPAC (P11) at unknown_requires_assessment.",
+      "RPO and RTO were not stated, so no HA/DR posture is asserted; the offline window is not a substitute for either.",
+      "The exact EU region was not named, so the regional availability of SQL MI General Purpose and of the free offer is unverified.",
+      "No measured performance baseline exists: the tier follows from the confirmed absence of tier drivers, but the vCore count is not sized.",
+      "Software Assurance and Azure Hybrid Benefit entitlement were not stated; the Express source is a free edition, so any AHB would come from licences held elsewhere."
+    ],
+    "assumptions": [
+      "The primary driver is recorded as EOS_ESU, stated first; application modernization was also stated, and no rule branches differently between the two.",
+      "Azure Catalyst is Azure Migrate under its new name, as stated, and its preview migration-wave feature drives Azure DMS offline. Knowledge base v3.15 documents Azure Migrate for discovery, assessment and business case and Azure DMS for the data movement; it does not describe wave orchestration.",
+      "Both databases are restored to the same instance under their current names, so the cross-database view resolves unchanged.",
+      "The application's connection string moves to the SQL MI endpoint as part of the switch to Microsoft Entra authentication; no DNS alias keeping the old server name is planned. If one is, test TLS hostname validation against the instance certificate before the DNS change.",
+      "The restore keeps compatibility level 120; raising it is a separate, tested modernization step.",
+      "log_chain_status is not applicable under SIMPLE recovery. The profile schema offers no NOT_APPLICABLE value for that field, so the JSON carries null rather than an invented chain state."
+    ],
+    "evidenceRequired": [
+      "Confirm `blob_https_reachability` before treating Native backup/restore or a Blob-staged BACPAC as available: it settles BACKUP-BLOB-PATH (P10-004, P11-004). On SQL Server 2014, BACKUP TO URL writes a page blob through a storage-account credential, so where storage policy rules out account keys, back up locally and upload with Microsoft Entra-authorized tooling such as AzCopy over the private endpoint.",
+      "Run the prerequisite plan for P23 before treating Azure DMS (offline) as available: none of its blocking prerequisites can be settled from this interview.",
+      "Settle the method gate for Azure DMS (offline): it has not reported passed, which holds the recommendation provisional.",
+      "Prove that the application connects to SQL MI with Microsoft Entra authentication (managed identity) instead of its SQL login: the tenant's Entra-only policy on SQL MI disables SQL authentication, and the instance needs read access to Microsoft Entra ID before Entra principals can be created.",
+      "Validate the cross-database view on the target once both databases sit on the same instance.",
+      "Keep an assessment export as the dependency evidence: the Azure Catalyst (Azure Migrate) Azure SQL assessment, or the SSMS 22 Migration Component as a DBA-side cross-check, since sysadmin is available. The interview answers are claims, not an inventory.",
+      "Capture a Query Store and DMV baseline before sizing vCores; General Purpose follows from the confirmed absence of tier drivers, not from a default.",
+      "Name the EU region and confirm that SQL MI General Purpose and the free offer are available there.",
+      "State RPO and RTO in the business's own units."
+    ],
+    "nextActions": [
+      "Hand Azure DMS (offline) to the prerequisite-plan skill to settle P23, whose blocking prerequisites this interview cannot reach.",
+      "Prove the Blob upload path from the source to the storage account behind its private endpoint.",
+      "Move the application from its SQL login to a Microsoft Entra managed identity and test it against a non-production copy on the target.",
+      "Run the Azure Catalyst discovery and Azure SQL assessment, and keep the export.",
+      "Rehearse the offline wave inside the one-hour Sunday window, including the cross-database view check and the switch back to the source for rollback."
+    ],
+    "evidenceLinks": [
+      "https://learn.microsoft.com/en-us/azure/dms/dms-overview",
+      "https://learn.microsoft.com/en-us/azure/dms/resource-scenario-status",
+      "https://learn.microsoft.com/en-us/data-migration/sql-server/managed-instance/overview",
+      "https://learn.microsoft.com/en-us/azure/migrate/how-to-create-azure-sql-assessment",
+      "https://learn.microsoft.com/en-us/ssms/migrate/migrate-sql-server-azure-sql",
+      "https://learn.microsoft.com/en-us/azure/azure-sql/managed-instance/managed-instance-link-feature-overview",
+      "https://learn.microsoft.com/en-us/azure/azure-sql/managed-instance/log-replay-service-migrate",
+      "https://learn.microsoft.com/en-us/azure/azure-sql/managed-instance/restore-sample-database-quickstart",
+      "https://learn.microsoft.com/en-us/sql/relational-databases/backup-restore/sql-server-backup-to-url",
+      "https://learn.microsoft.com/en-us/azure/azure-sql/managed-instance/replication-transactional-overview",
+      "https://learn.microsoft.com/en-us/azure/azure-sql/database/features-comparison",
+      "https://learn.microsoft.com/en-us/lifecycle/products/sql-server-2014",
+      "https://learn.microsoft.com/en-us/azure/azure-sql/managed-instance/free-offer",
+      "https://learn.microsoft.com/en-us/azure/azure-sql/azure-hybrid-benefit"
+    ],
+    "largestRisk": "Authentication at cutover: the tenant's Entra-only policy on SQL MI disables the SQL login the application uses today, so unless the application moves to a Microsoft Entra managed identity, with matching Entra users in both databases (which needs the instance's read access to Entra ID), the site cannot connect after the restore; defuse it by switching and testing the connection against a pre-production restore before the Sunday window."
+  },
+  "standaloneSelection": null,
+  "knownFacts": {
+    "database_count": 2,
+    "largest_database_size_gb": 0.006,
+    "target_region": "swedencentral",
+    "target_tier": "General Purpose",
+    "downtime_tolerance": "Planned offline window of up to 1 hour, on a Sunday",
+    "rpo": "0: the source is frozen before the final backup",
+    "rto": "1 hour",
+    "application_cutover_owner": "Migration lead (the presenter)",
+    "dms_migration_mode": "OFFLINE",
+    "dms_backup_landing_zone": "AZURE_BLOB_STORAGE",
+    "tde_status": "disabled",
+    "performance_baseline_status": "UNKNOWN",
+    "feature_inventory_status": "UNKNOWN",
+    "instance_object_inventory_status": "UNKNOWN",
+    "source_permissions": "sysadmin on the source instance",
+    "peak_change_rate": "50 orders in 24 hours, measured",
+    "network_path_status": "CONFIRMED",
+    "dns_status": "CONFIRMED",
+    "blob_https_status": "CONFIRMED",
+    "validation_plan_status": "CONFIRMED",
+    "rollback_plan_status": "CONFIRMED"
+  },
+  "evidence": [
+    {
+      "id": "EV-001",
+      "type": "target_instance_state",
+      "status": "verified",
+      "collectedAt": "2026-12-04T11:40:56Z",
+      "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
+      "tool": "az sql mi show",
+      "toolVersion": null,
+      "reference": "artifacts/03-evidence/p23-001-instance.json sha256:2529f13a67703cd583bd7fefa8ac40fcb4719d66840062e2bc6f3083e8ed776e",
+      "supports": [
+        "P23-001",
+        "COM-003"
+      ]
+    },
+    {
+      "id": "EV-002",
+      "type": "role_assignment_export",
+      "status": "verified",
+      "collectedAt": "2026-12-04T11:43:42Z",
+      "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
+      "tool": "az role assignment list; Microsoft Graph memberOf",
+      "toolVersion": null,
+      "reference": "artifacts/03-evidence/com-004-roles.json sha256:4bfc53111f68976d3f443847ff3a87c2b726f1cf418d38cdd4c26df5c5b26256",
+      "supports": [
+        "COM-004",
+        "P23-004"
+      ]
+    },
+    {
+      "id": "EV-003",
+      "type": "target_login_creation",
+      "status": "verified",
+      "collectedAt": "2026-12-04T11:42:09Z",
+      "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
+      "tool": "T-SQL through the private network, Entra token",
+      "toolVersion": null,
+      "reference": "artifacts/03-evidence/com-004-website-login.json sha256:0befd20c83f33f1f4bca932542a45f14ff4f5df8bae517f5fc851fcd5b4ef61c",
+      "supports": [
+        "COM-004",
+        "COM-009"
+      ]
+    },
+    {
+      "id": "EV-004",
+      "type": "connectivity_test",
+      "status": "verified",
+      "collectedAt": "2026-12-04T11:42:42Z",
+      "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
+      "tool": "DNS query, TCP test, SqlClient with Entra token, RESTORE HEADERONLY from the instance",
+      "toolVersion": null,
+      "reference": "artifacts/03-evidence/com-005-connectivity-onprem.json sha256:71980c415d36157cb0951b3d8f611dcdbd099fb1806ef697888f2d5f235abdf7",
+      "supports": [
+        "COM-005"
+      ]
+    },
+    {
+      "id": "EV-005",
+      "type": "connectivity_test",
+      "status": "verified",
+      "collectedAt": "2026-12-04T11:43:33Z",
+      "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
+      "tool": "Kudu tcpping from the App Service network integration",
+      "toolVersion": null,
+      "reference": "artifacts/03-evidence/com-005-connectivity-appservice.json sha256:877a907abc496f9e64735a0fd8170efdd440a981e7229adab63e8ee531b38da5",
+      "supports": [
+        "COM-005"
+      ]
+    },
+    {
+      "id": "EV-006",
+      "type": "source_permission_check",
+      "status": "verified",
+      "collectedAt": "2026-12-04T11:42:42Z",
+      "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
+      "tool": "IS_SRVROLEMEMBER('sysadmin')",
+      "toolVersion": null,
+      "reference": "artifacts/03-evidence/com-005-connectivity-onprem.json sha256:71980c415d36157cb0951b3d8f611dcdbd099fb1806ef697888f2d5f235abdf7",
+      "supports": [
+        "P23-003"
+      ]
+    },
+    {
+      "id": "EV-007",
+      "type": "backup_header_check",
+      "status": "verified",
+      "collectedAt": "2026-12-04T11:42:42Z",
+      "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
+      "tool": "RESTORE HEADERONLY run by the instance",
+      "toolVersion": null,
+      "reference": "artifacts/03-evidence/com-005-connectivity-onprem.json sha256:71980c415d36157cb0951b3d8f611dcdbd099fb1806ef697888f2d5f235abdf7",
+      "supports": [
+        "P23-004",
+        "COM-006"
+      ]
+    },
+    {
+      "id": "EV-008",
+      "type": "change_rate_measure",
+      "status": "verified",
+      "collectedAt": "2026-12-04T11:42:42Z",
+      "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
+      "tool": "T-SQL count of the last 24 hours",
+      "toolVersion": null,
+      "reference": "artifacts/03-evidence/com-005-connectivity-onprem.json sha256:71980c415d36157cb0951b3d8f611dcdbd099fb1806ef697888f2d5f235abdf7",
+      "supports": [
+        "COM-007"
+      ]
+    },
+    {
+      "id": "EV-009",
+      "type": "provider_registration",
+      "status": "verified",
+      "collectedAt": "2026-12-04T11:43:42Z",
+      "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
+      "tool": "az provider show",
+      "toolVersion": null,
+      "reference": "artifacts/03-evidence/p23-006-provider.json sha256:6d6a51b64a5e3e155f54a51b489b7a346e7d41c38ff077819cea03ae4399bbb8",
+      "supports": [
+        "P23-006"
+      ]
+    },
+    {
+      "id": "EV-010",
+      "type": "freeze_rehearsal",
+      "status": "verified",
+      "collectedAt": "2026-12-04T11:44:45Z",
+      "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
+      "tool": "demo.ps1 -Phase Freeze",
+      "toolVersion": null,
+      "reference": "artifacts/runs/2026-12-04_1256/05-freeze.json sha256:dc6f5368cc99fd6cf7e8c26c81394febc719c35c8225d84f5a754a8e9feef3b7",
+      "supports": [
+        "COM-008"
+      ]
+    },
+    {
+      "id": "EV-011",
+      "type": "final_backup_set",
+      "status": "verified",
+      "collectedAt": "2026-12-04T11:46:36Z",
+      "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
+      "tool": "BACKUP WITH CHECKSUM, RESTORE VERIFYONLY, upload over HTTPS with an Entra token",
+      "toolVersion": null,
+      "reference": "artifacts/runs/2026-12-04_1256/05-backup.json sha256:6037f418cce186f85654cf8c44c7dc8064caab8064f094a95e3fd6e12cf88683",
+      "supports": [
+        "P23-004",
+        "COM-007"
+      ]
+    },
+    {
+      "id": "EV-012",
+      "type": "dry_run_restore",
+      "status": "verified",
+      "collectedAt": "2026-12-04T11:49:08Z",
+      "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
+      "tool": "Log Replay Service with the instance managed identity",
+      "toolVersion": null,
+      "reference": "artifacts/runs/2026-12-04_1256/05-restore.json sha256:025f23ae955ef630531d0c015c8a27d5138f49deabfb4efacf4ef7dd5e2831f3",
+      "supports": [
+        "P23-008",
+        "COM-007",
+        "COM-005"
+      ]
+    },
+    {
+      "id": "EV-013",
+      "type": "application_switch_rehearsal",
+      "status": "verified",
+      "collectedAt": "2026-12-04T11:51:05Z",
+      "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
+      "tool": "demo.ps1 -Phase Cutover, website health endpoint",
+      "toolVersion": null,
+      "reference": "artifacts/runs/2026-12-04_1256/05-cutover.json sha256:bf1283a97bdec19431a908b4d454d526d9b4bbd6d913ab233526b09a6b4c390e",
+      "supports": [
+        "COM-009",
+        "COM-005"
+      ]
+    },
+    {
+      "id": "EV-014",
+      "type": "data_validation_rehearsal",
+      "status": "verified",
+      "collectedAt": "2026-12-04T11:53:21Z",
+      "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
+      "tool": "RowCount profile of validate-post-migration-data, by script",
+      "toolVersion": null,
+      "reference": "artifacts/runs/2026-12-04_1256/06-validation-script.json sha256:1e274e786d45b0cfb3aebe9058807b3ce7ecc576e4ab851cdee99f995d0ff5e7",
+      "supports": [
+        "COM-010"
+      ]
+    },
+    {
+      "id": "EV-015",
+      "type": "rollback_rehearsal",
+      "status": "verified",
+      "collectedAt": "2026-12-04T11:56:35Z",
+      "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
+      "tool": "demo.ps1 -Phase Reset",
+      "toolVersion": null,
+      "reference": "artifacts/runs/2026-12-04_1256/07-rollback.json sha256:c947f6453077001acc89d0d982bd7518c439cd2490d9294002b10fb6de0e0ab9",
+      "supports": [
+        "COM-011"
+      ]
+    },
+    {
+      "id": "EV-016",
+      "type": "cutover_runbook",
+      "status": "reported",
+      "collectedAt": "2026-12-04T10:40:52Z",
+      "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
+      "tool": "Document in the repository",
+      "toolVersion": null,
+      "reference": "docs/08-cutover-runbook.md sha256:69367451f7a0e37df08c692eb3d5dba0701bc6b929eeb8690159909b6205e3e6",
+      "supports": [
+        "COM-008",
+        "COM-010",
+        "COM-011",
+        "COM-012"
+      ]
+    }
+  ]
+}

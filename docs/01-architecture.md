@@ -2,7 +2,17 @@
 
 In short: two connected networks. One plays the customer's datacenter, the other the Azure target. Nothing is exposed to the Internet, except the new website, which requires a Microsoft Entra sign-in.
 
-## Overview
+## Before, during, after
+
+| Before | After |
+|---|---|
+| ![Before](media/architecture-before.svg) | ![After](media/architecture-after.svg) |
+
+During the migration, step by step (the numbers are the 6 steps of the demo):
+
+![During the migration](media/architecture-during.svg)
+
+## Network overview
 
 ```mermaid
 flowchart LR

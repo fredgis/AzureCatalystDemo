@@ -19,6 +19,8 @@ $s = $Config.Settings
 $sub = $Config.SubscriptionId; $rg = $Config.ResourceGroup; $mi = $infra.sqlMiName
 
 # SQL Managed Instance: no Contoso database left.
+$deleted = @()
+$sourceBack = $null
 $instance = Invoke-Az @('sql', 'mi', 'show', '-g', $rg, '-n', $mi, '--subscription', $sub) -AllowFailure
 if (-not $instance -or $instance.state -ne 'Ready') {
     Write-Attention "SQL MI $mi is $(if ($instance) { $instance.state } else { 'missing' }): its databases are not checked. Run Reset again once it is Ready."
@@ -33,6 +35,7 @@ else {
         else {
             Invoke-Az @('sql', 'midb', 'delete', '-g', $rg, '--mi', $mi, '-n', $db, '--subscription', $sub, '--yes') -NoJson | Out-Null
         }
+        $deleted += $db
         Write-Done "$db deleted from $mi"
     }
 }
@@ -43,8 +46,13 @@ if (($vm.instanceView.statuses | Where-Object { $_.code -like 'PowerState/*' }).
     Write-Attention "VM $($s.vm.sourceName) is not running: run Start, then Reset again."
 }
 else {
-    Invoke-VmScript -Config $Config -VmName $s.vm.sourceName -Name 'contoso-21-unfreeze' -TimeoutSeconds 300 `
+    $out = Invoke-VmScript -Config $Config -VmName $s.vm.sourceName -Name 'contoso-21-unfreeze' -TimeoutSeconds 600 -PassThru `
         -ScriptPath (Join-Path $Config.Root 'scripts\vm\source\21-unfreeze.ps1')
+    $lines = $out -split "`n"
+    $lines | Where-Object { $_.Trim() -and -not $_.Trim().StartsWith('{') } | ForEach-Object { Write-Host "        $($_.TrimEnd())" }
+    $sourceBack = ($lines | Where-Object { $_.Trim().StartsWith('{') } | Select-Object -Last 1) | ConvertFrom-Json
+    if ("$(Get-Val $sourceBack 'website.status')" -eq 'ok') { Write-Ok "Old website answers again on $(Get-Val $sourceBack 'website.dbEngine')" }
+    else { Write-Attention "Old website does not answer yet: $(Get-Val $sourceBack 'website.status')" }
 }
 
 # App Service: "coming soon" until the next cutover.
@@ -58,6 +66,15 @@ if ($runFiles.Count -gt 0) {
     $runDir = Join-Path $artifacts ("runs\" + (Get-Date).ToString('yyyy-MM-dd_HHmm'))
     New-Item -ItemType Directory -Force -Path $runDir | Out-Null
     $runFiles | Move-Item -Destination $runDir
+    # The reset of a rehearsal is also the rehearsal of the rollback (docs/08-cutover-runbook.md).
+    [ordered]@{
+        rolledBackAt       = (Get-Date).ToUniversalTime().ToString('s') + 'Z'
+        how                = 'demo.ps1 -Phase Reset (the rollback of docs/08-cutover-runbook.md)'
+        sqlMiDatabases     = [ordered]@{ deleted = $deleted }
+        oldWebsite         = $(if ($sourceBack) { $sourceBack.website } else { $null })
+        backgroundActivity = $(if ($sourceBack) { $sourceBack.activity } else { $null })
+        newWebsite         = 'coming soon page'
+    } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $runDir '07-rollback.json') -Encoding utf8
     Write-Done "Evidence of the run kept in artifacts/runs/$(Split-Path $runDir -Leaf)"
 }
 else { Write-Ok 'No run evidence to archive' }

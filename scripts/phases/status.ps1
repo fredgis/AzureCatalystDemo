@@ -55,7 +55,9 @@ if ($status.azure.resourceGroup) {
             $dbs = @()
             if ($mi.state -eq 'Ready') {
                 $dbs = @(Invoke-Az @('sql', 'midb', 'list', '-g', $rg, '--mi', $infra.sqlMiName, '--subscription', $sub) -AllowFailure |
-                        Where-Object { $_ } | ForEach-Object { [ordered]@{ name = $_.name; status = $_.status } })
+                        Where-Object { $_ } | ForEach-Object {
+                            [ordered]@{ name = $_.name; status = $_.status; createdAt = $(if (Get-Val $_ 'creationDate') { ([datetime]$_.creationDate).ToUniversalTime().ToString('s') + 'Z' }) }
+                        })
             }
             $status.sqlmi = [ordered]@{ name = $mi.name; state = $mi.state; fqdn = $mi.fullyQualifiedDomainName; databases = $dbs }
         }
@@ -153,6 +155,46 @@ $status.prerequisites = [ordered]@{
     blockingMissing = Get-Val $planJson 'summary.blockingMissing'
     blockingUnknown = Get-Val $planJson 'summary.blockingUnknown'
     evidence        = $(if (Test-Path -LiteralPath (Join-Path (Get-ArtifactsDir) '03-evidence\index.md')) { 'artifacts/03-evidence/index.md' } else { $null })
+}
+
+# Prerequisite register built by the Evidence phase, and the verdict of the plan generated again with it.
+$register = Read-Artifact '03-evidence\register.json'
+$status.prerequisites.register = @($register | Where-Object { $_ })
+$replan = Read-Artifact '03-prerequisite-plan-with-evidence.json'
+$status.prerequisites.verdictWithEvidence = $(if (Get-Val $replan 'overallStatus') { "$($replan.overallStatus)" } else { $null })
+
+# Migration run, for the cockpit timeline: the run in progress (artifacts/05-*), otherwise the last rehearsal.
+function ConvertTo-UtcText($Value) { if ($Value) { ([datetime]$Value).ToUniversalTime().ToString('s') + 'Z' } }
+function Get-RunTimeline([string]$Dir, [string]$Source) {
+    $read = { param([string]$Name) $p = Join-Path $Dir $Name; if (Test-Path -LiteralPath $p) { Get-Content -Raw -LiteralPath $p | ConvertFrom-Json -Depth 20 } }
+    $restoredAt = Get-Val (& $read '05-restore.json') 'restoredAt'
+    $restoreBy = 'Restore phase'
+    $online = @(Get-Val $status 'sqlmi.databases' | Where-Object { $_ -and $_.status -eq 'Online' -and $_.createdAt })
+    if (-not $restoredAt -and $Source -eq 'current' -and $online.Count -ge 2) {
+        $restoredAt = ($online | ForEach-Object { [datetime]$_.createdAt } | Measure-Object -Maximum).Maximum
+        $restoreBy = 'Catalyst wave'
+    }
+    $checkedAt = Get-Val (& $read '06-validation-script.json') 'checkedAt'
+    if (-not $checkedAt -and (Test-Path -LiteralPath (Join-Path $Dir '06-validation.md'))) { $checkedAt = (Get-Item -LiteralPath (Join-Path $Dir '06-validation.md')).LastWriteTimeUtc }
+    [ordered]@{
+        source = $Source
+        name   = Split-Path $Dir -Leaf
+        items  = @(
+            [ordered]@{ key = 'freeze'; at = ConvertTo-UtcText (Get-Val (& $read '05-freeze.json') 'frozenAt') }
+            [ordered]@{ key = 'backup'; at = ConvertTo-UtcText (Get-Val (& $read '05-backup.json') 'takenAt') }
+            [ordered]@{ key = 'restore'; at = ConvertTo-UtcText $restoredAt; by = $restoreBy }
+            [ordered]@{ key = 'cutover'; at = ConvertTo-UtcText (Get-Val (& $read '05-cutover.json') 'cutoverAt') }
+            [ordered]@{ key = 'validation'; at = ConvertTo-UtcText $checkedAt }
+            [ordered]@{ key = 'rollback'; at = ConvertTo-UtcText (Get-Val (& $read '07-rollback.json') 'rolledBackAt') }
+        )
+    }
+}
+$artifactsRoot = Get-ArtifactsDir
+if (Get-ChildItem -LiteralPath $artifactsRoot -File | Where-Object { $_.Name -match '^0[56]-' }) { $status.run = Get-RunTimeline $artifactsRoot 'current' }
+else {
+    $lastRun = Get-ChildItem -LiteralPath (Join-Path $artifactsRoot 'runs') -Directory -ErrorAction SilentlyContinue |
+        Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName '05-freeze.json') } | Sort-Object Name | Select-Object -Last 1
+    $status.run = $(if ($lastRun) { Get-RunTimeline $lastRun.FullName 'rehearsal' } else { $null })
 }
 
 # Demo steps, as shown in the cockpit.

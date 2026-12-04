@@ -1,4 +1,5 @@
 {
   "provider": "Microsoft.DataMigration",
-  "registrationState": "Registered"
+  "registrationState": "Registered",
+  "collectedAt": "2026-12-04T11:43:42Z"
 }

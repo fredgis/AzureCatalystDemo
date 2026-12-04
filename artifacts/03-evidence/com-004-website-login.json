@@ -1,0 +1,7 @@
+{
+  "principal": "App Service system-assigned managed identity of the new website",
+  "login": "Microsoft Entra login (FROM EXTERNAL PROVIDER) on the instance",
+  "engineEdition": 8,
+  "databaseUsers": "created at the cutover, once the databases are on the instance",
+  "collectedAt": "2026-12-04T11:42:09Z"
+}

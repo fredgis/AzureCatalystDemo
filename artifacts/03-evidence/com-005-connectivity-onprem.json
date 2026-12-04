@@ -1,11 +1,11 @@
 {
-  "testedAt": "2026-12-04T10:49:11Z",
+  "testedAt": "2026-12-04T11:42:42Z",
   "from": "customer server (on-premises network)",
   "source": {
     "migrationAccountIsSysadmin": true,
     "contosoOrdersMb": 6.3,
     "contosoArchiveMb": 6.0,
-    "ordersLast24h": 42
+    "ordersLast24h": 50
   },
   "dns": {
     "sqlMi": "10.20.1.9",
@@ -23,5 +23,6 @@
     "databaseName": "ContosoOrders",
     "hasChecksums": true,
     "encrypted": false
-  }
+  },
+  "collectedAt": "2026-12-04T11:43:18Z"
 }
