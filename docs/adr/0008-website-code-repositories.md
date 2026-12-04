@@ -19,5 +19,5 @@ In short: `app/ContosoOrders` in this repository is the reference copy of the we
 ## Consequences
 
 - **Two repositories to know**: the cockpit links to both the code repository and the pull request.
-- **Replaying step 4**: start a new branch from the `legacy-2014` tag and run the Modernize CLI on it.
+- **Steps 2 and 4 read the original code**: `scripts/modernize.ps1` runs the Modernize CLI in a git worktree of the `legacy-2014` tag (`legacy-2014\contoso-orders`, next to the clone), never on `main`, which holds the merged modernization. The analysis and the plan read the tag as it is; each execution commits on a new branch `modernize/to-azure-<date>` from it.
 - **Reversible**: to use a single repository instead, the Modernize CLI can run on `app/ContosoOrders` (`--source`). The `App` phase would then deploy the original code from a tag, and the `Deploy` phase would build from a worktree of the modernization branch.

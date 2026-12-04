@@ -4,7 +4,10 @@
     Runs the Modernize CLI on the Contoso Orders repository, with the workarounds this PC needs.
 
 .DESCRIPTION
-    - Runs in the contoso-orders clone created by the App phase.
+    - Runs on the customer's code as it is on CONTOSO-SQL14: the legacy-2014 tag of contoso-orders, in its own
+      git worktree (legacy-2014\contoso-orders, next to the clone of the App phase). The clone itself, on main
+      with the modernization merged, is never analysed nor changed. "plan execute" works on a new branch
+      modernize/to-azure-<date> of that worktree.
     - Clears the COPILOT_* variables that a Copilot CLI session sets for its child processes. Otherwise the
       Modernize CLI uses that (newer) Copilot CLI instead of its bundled one, and stops on an SDK protocol
       version mismatch.
@@ -38,7 +41,33 @@ if (-not (Test-Path -LiteralPath (Join-Path $toolPath 'appcat.exe'))) {
     Write-Done "dotnet-appcat installed from $feed"
 }
 
-$reports = Join-Path $app.clone '.github\modernize\assessment'
+# The customer's code: a worktree of the legacy-2014 tag. Analysis and planning read it as tagged; the execution
+# commits on a branch of its own, from that tag.
+$work = Join-Path (Split-Path $app.clone) 'legacy-2014\contoso-orders'
+if (-not (Test-Path -LiteralPath (Join-Path $work '.git'))) {
+    New-Item -ItemType Directory -Force -Path (Split-Path $work) | Out-Null
+    & git -C $app.clone worktree prune
+    & git -C $app.clone worktree add --detach $work legacy-2014 2>&1 | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "Cannot create the worktree of legacy-2014 in $work." }
+    Write-Done "Worktree of legacy-2014 for the Modernize CLI: $work"
+}
+$execute = $Arguments.Count -ge 2 -and $Arguments[0] -eq 'plan' -and $Arguments[1] -eq 'execute'
+if ($execute) {
+    if (-not (& git -C $work branch --show-current)) {
+        $branch = 'modernize/to-azure-' + (Get-Date -Format 'yyyyMMdd-HHmm')
+        & git -C $work checkout -b $branch 2>&1 | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "Cannot create the branch $branch from legacy-2014." }
+        Write-Done "Branch $branch, from legacy-2014"
+    }
+}
+else {
+    # Untracked outputs of the Modernize CLI (reports, plans) stay; tracked files go back to the tag.
+    & git -C $work checkout --detach --force legacy-2014 2>&1 | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "Cannot put the worktree $work back on legacy-2014." }
+}
+Write-Ok "Code read by the Modernize CLI: contoso-orders at $(& git -C $work describe --tags --always) ($(if ($execute) { & git -C $work branch --show-current } else { 'legacy-2014, as on CONTOSO-SQL14' }))"
+
+$reports = Join-Path $work '.github\modernize\assessment'
 $before = @(Get-ChildItem -LiteralPath $reports -Directory -ErrorAction SilentlyContinue | ForEach-Object Name)
 
 # Child process without the variables of the calling Copilot CLI session.
@@ -47,7 +76,7 @@ Get-ChildItem env: | Where-Object { $_.Name -eq 'COPILOT_CLI' -or $_.Name -like 
     $saved[$_.Name] = $_.Value
     Remove-Item "env:$($_.Name)"
 }
-Push-Location $app.clone
+Push-Location $work
 try {
     & $exe @Arguments
     $code = $LASTEXITCODE
@@ -62,13 +91,13 @@ if ($new.Count -gt 0) {
     $target = Join-Path (Get-ArtifactsDir) '02-code-insights'
     if (Test-Path -LiteralPath $target) { Remove-Item -LiteralPath $target -Recurse -Force }
     Copy-Item -LiteralPath $new[-1].FullName -Destination $target -Recurse
-    Protect-ArtifactPaths -Path $target -LocalPath $app.clone -Placeholder '<contoso-orders>'
+    Protect-ArtifactPaths -Path $target -LocalPath $work -Placeholder '<contoso-orders>'
     Write-Done "Assessment report copied to artifacts/02-code-insights"
 }
 
 $planAt = [array]::IndexOf([string[]]$Arguments, '--plan-name')
 if ($Arguments.Count -gt 0 -and $Arguments[0] -eq 'plan' -and $planAt -ge 0 -and $planAt + 1 -lt $Arguments.Count) {
-    $planDir = Join-Path $app.clone ".github\modernize\$($Arguments[$planAt + 1])"
+    $planDir = Join-Path $work ".github\modernize\$($Arguments[$planAt + 1])"
     if (Test-Path -LiteralPath (Join-Path $planDir 'plan.md')) {
         $target = Join-Path (Get-ArtifactsDir) '04-modernization-plan'
         if (Test-Path -LiteralPath $target) { Remove-Item -LiteralPath $target -Recurse -Force }
@@ -80,7 +109,7 @@ if ($Arguments.Count -gt 0 -and $Arguments[0] -eq 'plan' -and $planAt -ge 0 -and
             $files = @(Get-ChildItem -LiteralPath $task.FullName -File | Where-Object { $_.Extension -eq '.md' -or $_.Name -eq 'final-cve-report.json' })
             if ($files) { $dest = New-Item -ItemType Directory -Force -Path (Join-Path $target $task.Name); $files | Copy-Item -Destination $dest.FullName }
         }
-        Protect-ArtifactPaths -Path $target -LocalPath $app.clone -Placeholder '<contoso-orders>'
+        Protect-ArtifactPaths -Path $target -LocalPath $work -Placeholder '<contoso-orders>'
         Write-Done 'Modernization plan copied to artifacts/04-modernization-plan'
     }
 }
