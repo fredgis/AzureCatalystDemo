@@ -1,6 +1,6 @@
 # Architecture
 
-In short: two connected networks. One plays the customer's datacenter, the other the Azure target. Nothing is exposed to the Internet, except the new website, which requires a Microsoft Entra sign-in.
+In short: two connected networks, both in Azure: the customer's datacenter and the target. Nothing is exposed to the Internet, except the new website, which requires a Microsoft Entra sign-in.
 
 ## Before, during, after
 
@@ -16,7 +16,7 @@ During the migration, step by step (the numbers are the 6 steps of the demo):
 
 ```mermaid
 flowchart LR
-  subgraph onprem["Customer network (simulated on-premises)"]
+  subgraph onprem["Customer datacenter (private network)"]
     SRV["CONTOSO-SQL14<br/>SQL Server 2014 Express<br/>IIS + Contoso Orders"]
     APL["CONTOSO-APPL<br/>Catalyst appliance"]
   end

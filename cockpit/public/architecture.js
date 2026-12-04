@@ -93,7 +93,7 @@
       live: true,
       viewBox: [1200, 580],
       zones: [
-        { kind: 'zone', x: 30, y: 140, w: 470, h: 420, title: 'Contoso datacenter (simulated, private)' },
+        { kind: 'zone', x: 30, y: 140, w: 470, h: 420, title: 'Contoso datacenter (private)' },
         { kind: 'box', x: 50, y: 170, w: 430, h: 135, title: 'CONTOSO-APPL', icon: 'az-vm' },
         { kind: 'box', x: 50, y: 325, w: 430, h: 160, title: 'CONTOSO-SQL14', icon: 'az-vm' },
         { kind: 'zone azure', x: 700, y: 140, w: 480, h: 420, title: 'Azure, Sweden Central (private)' },

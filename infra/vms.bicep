@@ -1,4 +1,4 @@
-// Stage 3: the two private VMs of the simulated customer datacenter.
+// Stage 3: the two private VMs of the customer datacenter.
 targetScope = 'resourceGroup'
 
 param location string = resourceGroup().location

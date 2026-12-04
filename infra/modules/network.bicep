@@ -1,5 +1,5 @@
 // Two networks:
-// - "on-prem" (the customer datacenter, simulated): private servers, no public IP, no inbound from Internet.
+// - "on-prem" (the customer datacenter): private servers, no public IP, no inbound from Internet.
 // - "azure" (the target landing zone): SQL Managed Instance subnet and App Service integration subnet.
 // The two are peered, which plays the role of the customer's VPN or ExpressRoute.
 param location string
@@ -155,7 +155,7 @@ resource rtMi 'Microsoft.Network/routeTables@2024-07-01' = if (!miNetworkLocked)
 }
 
 // Outbound access for the private servers uses the platform default (free) instead of a NAT gateway:
-// the customer's proxy is simulated without an hourly cost. No inbound access from the Internet.
+// no hourly cost. No inbound access from the Internet.
 resource onpremVnet 'Microsoft.Network/virtualNetworks@2024-07-01' = {
   name: onpremVnetName
   location: location

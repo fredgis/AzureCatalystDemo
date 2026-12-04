@@ -72,7 +72,7 @@ From top to bottom: how fresh the state is (it updates by itself), the 6 steps w
 
 ### How it moves
 
-The numbers are the 6 steps. Both sides are private, like at a real customer: the "datacenter" is simulated in Azure, and a network peering plays the customer's VPN.
+The numbers are the 6 steps. Both sides are private, like at a real customer: the customer's datacenter is a private network in Azure, linked to the target by a network peering, its VPN.
 
 ![During the migration: the appliance, Catalyst, the backups and the code, step by step](docs/media/architecture-during.svg)
 
@@ -80,7 +80,7 @@ The numbers are the 6 steps. Both sides are private, like at a real customer: th
 
 | Where | What |
 |---|---|
-| **The customer's datacenter**, simulated in Azure | One small server with SQL Server 2014 and the website, and the Catalyst appliance. No public address: reached through Azure Bastion. |
+| **The customer's datacenter**, a private network in Azure | One small server with SQL Server 2014 and the website, and the Catalyst appliance. No public address: reached through Azure Bastion. |
 | **The target in Azure** | SQL Managed Instance (free offer), App Service with Microsoft Entra sign-in, private storage for the backups, the Catalyst project. |
 | **GitHub** | `contoso-orders`, the website code, like a customer's repository. The Modernize CLI opens its pull request there. |
 | **The presenter's PC** | Copilot CLI with the SQL skills, the Modernize CLI, and the cockpit. |
