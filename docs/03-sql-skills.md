@@ -6,50 +6,22 @@ Plugin: <https://github.com/microsoft/microsoft-sql/tree/main/plugins/microsoft-
 
 | Skill | Step | Input | Output | What it is used for next |
 |---|---|---|---|---|
-| `recommend-migration-path` | 3 | `artifacts/03-input/recommend-profile.md`, built by `scripts/build-input.ps1` from what Catalyst discovered and assessed (step 1; the Azure SQL assessment once it has run), what the Modernize CLI found in the code (step 2) and the customer's answers (`config/customer-answers.json`) | "SQL Managed Instance, offline migration with DMS", and why not the other options | The Catalyst wave is set with this target and method; the prompt of the Modernize CLI plan is built from it (otherwise the CLI targets SQL Database by default) |
-| `generate-migration-prerequisite-plan` | 3, then 5 | Step 3: the recommendation. Step 5: the evidence request of the Evidence phase, which adds the evidence of the scripts, of the last rehearsal and of step 4 | The list of what must be prepared, each item with the expected evidence. Then a verdict: "blocked", or "ready" once the evidence is provided | The verdict of step 5 is the go decision: the Freeze phase starts only with it |
+| `recommend-migration-path` | 3 | `artifacts/03-input/recommend-profile.md`, built by `scripts/build-input.ps1` from what Catalyst discovered and assessed (step 1: the discovery and the latest completed Azure SQL assessment, required), what the Modernize CLI found in the code (step 2) and the customer's answers (`config/customer-answers.json`) | A target and a method with every option it weighed, or a shortlist when the input does not settle them | Once it names a target and a method: the Catalyst wave is set with them, and the prompt of the Modernize CLI plan is built from them (otherwise the CLI targets SQL Database by default). A shortlist stops the chain |
+| `generate-migration-prerequisite-plan` | 3, then 5 | Step 3: the recommendation, once it names a target. Step 5: the evidence request of the Evidence phase, which adds the evidence of the scripts, of the last rehearsal and of step 4 | The list of what must be prepared, each item with the expected evidence. Then a verdict: "blocked", or "ready" once the evidence is provided | The verdict of step 5 is the go decision: the Freeze phase starts only with it |
 | `validate-post-migration-data` | 6 | The old database and the new one | Same tables and same row counts: OK or not OK | It is the last approval of the wave |
 
-## Seen in rehearsal
+## Where the chain stands
 
-These results come from the rehearsal of 4 December, whose skill input was still written by hand. The next run of step 3 builds it from the outputs of steps 1 and 2 ([the chain](02-demo-flow.md#the-chain-each-step-reads-what-the-steps-before-produced)).
+- **Modernize CLI alone** (step 2): its assessment recommends **Azure SQL Database** for the data, and App Service for the website ([artifacts/02-code-insights/index.md](../artifacts/02-code-insights/index.md)). It reads the website code, not the databases.
+- **`recommend-migration-path`** ([card](../artifacts/03-recommendation.md), [JSON](../artifacts/03-recommendation.json)), run from the live CLI panel on 4 December, from the Catalyst discovery, the code analysis and the customer's answers: **shortlist, Azure SQL Managed Instance or Azure SQL Database**, confidence low. Catalyst had discovered SQL Server and both databases but had not assessed them, so nothing measured the dependencies (linked servers, SQL Agent, CLR, cross-database queries) that separate the two. The skill never names a target whose eligibility depends on an unmeasured blocker. What it asks first: the Azure SQL assessment of Catalyst, then a new recommendation.
+- **What it settled anyway**: MI Link is unavailable (Express edition), transactional replication too (a 2014 publisher). SQL Server on Azure VM is eligible but goes against the managed PaaS the customer wants; Azure VMware Solution, Arc and containers are set aside by that preference.
+- **Since then**: step 3 starts only once Catalyst has a completed Azure SQL assessment, and the prerequisite plan only once the recommendation names a target ([the chain](02-demo-flow.md#the-chain-each-step-reads-what-the-steps-before-produced)).
 
-- **Modernize CLI alone**: its assessment recommends **Azure SQL Database** for the data, and App Service for the website ([artifacts/02-code-insights/index.md](../artifacts/02-code-insights/index.md)). It does not see that the customer history view joins the two databases.
-- **`recommend-migration-path`** ([card](../artifacts/03-recommendation.md), [JSON](../artifacts/03-recommendation.json)): **SQL Managed Instance General Purpose, via Azure DMS offline in a Catalyst wave**. SQL Database is ruled out by the cross-database view, MI Link by SQL Server 2014 Express. Status `provisional`, confidence `low` until the Blob path and the move off the SQL login are proven.
-- **`generate-migration-prerequisite-plan`** ([plan](../artifacts/03-prerequisite-plan.md), [JSON](../artifacts/03-prerequisite-plan.json)): verdict **`blocked`**. Three items are known unmet: the instance is still being created, its identity lacks Directory Readers, and the application still uses a SQL login. Twelve more items wait for evidence: Catalyst assessment, connectivity tests, unencrypted backups, sign-offs, rollback.
-- **The decision then drives the other tools**: the SQL MI target goes into the Modernize CLI plan prompt, and the prerequisite verdict becomes the go decision of the Catalyst wave.
-- **`generate-migration-prerequisite-plan` again, with the evidence** ([plan](../artifacts/03-prerequisite-plan-with-evidence.md), [JSON](../artifacts/03-prerequisite-plan-with-evidence.json)): run from the live CLI panel, which first rebuilt [prerequisite-request.json](../artifacts/03-evidence/prerequisite-request.json) with the `Evidence` phase, from the recommendation, the evidence of the scripts and of the last rehearsal, and the customer's answers. The skill checked the sha256 of all 16 evidence files, and only accepted what a record fully proves. Verdict **`unknown_requires_assessment`**: nothing is missing any more (it was 3), 7 items are confirmed, 4 do not apply, and 10 are not established yet. What is still open, as the skill wrote it:
-
-  | Still open | What closes it | Owner given by the skill |
-  |---|---|---|
-  | COM-002, P23-002 | The Azure SQL assessment of Azure Catalyst with no blocking finding, and an inventory of the instance objects (logins, configuration, Agent jobs, linked servers) | Database architect |
-  | COM-003 | An approved sizing for General Purpose 4 vCores against the baseline, and quota and capacity evidence | Azure platform owner |
-  | COM-004, P23-003 | The target permissions, and a role assignment export that covers the migration identity | Security owner |
-  | COM-007 | A Query Store or DMV baseline, and a measured transfer test of the backup and restore path | Performance owner |
-  | COM-008 | Signed acceptance criteria: RPO and RTO in business units, the freeze window, the go/no-go authority | Business and service owners |
-  | COM-009 | The authentication model, the inventory of connection strings and jobs, and the approved switch plan | Application owner |
-  | P23-004 | The RESTORE HEADERONLY output for the backup of the second database | Storage owner |
-  | P23-008 | The signed change request, and a dry run through the DMS offline path (the rehearsal used the Log Replay Service) | Business owner |
-
-  The cockpit colours the tiles of "Ready to migrate?" from this plan, not from the scripts. What the scripts can reach is proven; what is left is measured by Catalyst or signed by a person.
-
-To generate the plan again from the same evidence, run `demo.ps1 -Phase Evidence`, then give `artifacts/03-evidence/prerequisite-request.json` to the skill in Copilot CLI and save its output as `artifacts/03-prerequisite-plan-with-evidence.md` and `.json`. The cockpit then shows the new verdict and colours the tiles from it.
+The prerequisite plans, the evidence register and the modernization plan in `artifacts/` were made in the morning rehearsal of 4 December, from a recommendation whose input was written by hand (SQL Managed Instance through Azure DMS offline). The cockpit lists them under "Out of date (earlier chain)" and no longer colours the "Ready to migrate?" tiles from them, until the chain produces new ones.
 
 ## Every option the skill weighed
 
-The demo says what `recommend-migration-path` says, no less. Its result (the "Results" button of step 3) holds every option it weighed; in the rehearsal recommendation ([JSON](../artifacts/03-recommendation.json)):
-
-| | What the skill says | Why |
-|---|---|---|
-| **Selected** | SQL Managed Instance, General Purpose, Azure DMS offline, run by the Catalyst wave. Status provisional, confidence low | The only managed target that keeps the cross-database view; the customer accepts an offline window and migrates with Catalyst waves |
-| **Alternative target** | SQL Server on Azure VM, same method | Wins if the website cannot leave its SQL login before the window (SQL MI is Entra-only here), or if fully managed PaaS is no longer required |
-| **Also possible, to confirm** | Native backup and restore; BACPAC (secondary) | Native restore is the simplest route and the strongest fallback on the same target; it would win without the Catalyst wave as orchestrator |
-| **Methods ruled out** | DMS online, Log Replay Service, MI Link, transactional replication | DMS online and LRS need the FULL recovery model, and both databases run in SIMPLE; MI Link needs SQL Server 2016 and not Express; replication needs a 2016 publisher |
-| **Targets ruled out** | Azure SQL Database, SQL database in Fabric | The cross-database view is not supported there |
-| **Set aside by preference** | Azure VMware Solution, SQL MI enabled by Azure Arc, containers, staying on site with Arc | The customer wants managed PaaS and states no VMware, Kubernetes or edge need |
-
-The demo follows the selected option: the wave runs Azure DMS offline. The `Restore` phase, which uses the Log Replay Service, is a rehearsal tool only, since the skill rules LRS out ([step 5](02-demo-flow.md#step-5-in-detail)).
-
+The demo says what `recommend-migration-path` says, no less: the "Results" button of step 3 opens the current card, with every option it weighed, the rule behind each one, and the evidence that would settle what is still open. The wave and the Modernize CLI plan follow the target and method it selects; the `Restore` phase, which uses the Log Replay Service, stays a rehearsal tool ([step 5](02-demo-flow.md#step-5-in-detail)).
 ## Where they run
 
 - **The first two**: in Copilot CLI, on the presenter's PC.
@@ -57,7 +29,7 @@ The demo follows the selected option: the wave runs Azure DMS offline. The `Rest
 
 ## Also before Catalyst
 
-`recommend-migration-path` can be used from the first customer meeting. With no measurement at all, it already says: "probably SQL MI, to be confirmed with Catalyst".
+`recommend-migration-path` can be used from the first customer meeting, with no measurement at all: it narrows the targets from the customer's answers and lists what Catalyst must measure to settle the rest, as the shortlist above shows.
 
 ## Bonus to try
 

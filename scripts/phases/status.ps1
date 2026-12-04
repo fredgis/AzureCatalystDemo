@@ -103,6 +103,8 @@ if ($status.azure.resourceGroup) {
             }
         }
         $waves = Invoke-Az @('rest', '--method', 'get', '--url', "https://management.azure.com$($p.id)/waves?api-version=2026-09-01-preview") -AllowFailure
+        # Step 1 ends with the Azure SQL assessment (Assess > Azure SQL in the portal): step 3 reads it.
+        $assessment = Find-CatalystSqlAssessment $Config
         $status.catalyst = [ordered]@{
             project    = $p.name
             portalUrl  = "https://portal.azure.com/#@$($Config.TenantId)/resource$($p.id)/overview"
@@ -111,6 +113,7 @@ if ($status.azure.resourceGroup) {
             sqlInstances = $sqlInstances
             sqlDatabases = @($sqlDatabases | Where-Object { $_ } | Sort-Object -Unique)
             webApps    = $webApps
+            sqlAssessment = $(if ($assessment) { [ordered]@{ name = $assessment.name; group = $assessment.group; updated = $assessment.updated; sizing = $assessment.sizing } })
             waves      = @(if (Get-Val $waves 'value') { $waves.value | ForEach-Object { [ordered]@{ name = $_.name; state = "$(Get-Val $_ 'properties.provisioningState')" } } })
         }
     }
@@ -241,20 +244,28 @@ else {
 $miDbs = @(Get-Val $status 'sqlmi.databases' | Where-Object { $_ } | ForEach-Object { $_.name })
 $migrated = ($miDbs -contains 'ContosoOrders') -and ($miDbs -contains 'ContosoArchive')
 $rec = Read-Artifact '03-recommendation.json'
-$decision = "$(Get-Val $rec 'recommendation.target'), $(Get-Val $rec 'recommendation.method')" -replace 'Azure SQL Managed Instance', 'SQL MI' -replace 'Azure DMS \((\w+)\)', 'DMS $1' -replace 'Azure SQL Database', 'SQL Database'
+$shorten = { param([string]$Text) $Text -replace 'Azure SQL Managed Instance', 'SQL MI' -replace 'Azure DMS \((\w+)\)', 'DMS $1' -replace 'Azure SQL Database', 'SQL Database' }
+$hasTarget = [bool]"$(Get-Val $rec 'recommendation.target')"
+# A recommendation without a target (a shortlist) says what it lacks: step 3 cannot end on it.
+$recStatus = "$(Get-Val $rec 'metadata.recommendationStatus')"
+$options = @(Get-Val $rec 'shortlist' | Where-Object { $_ } | ForEach-Object { "$($_.target)" }) -join ' or '
+$decision = $(if ($hasTarget) { & $shorten "$(Get-Val $rec 'recommendation.target'), $(Get-Val $rec 'recommendation.method')" }
+    elseif ($recStatus) { & $shorten ('{0}{1}: {2}' -f $recStatus.Substring(0, 1).ToUpper(), $recStatus.Substring(1), $(if ($options) { $options } else { 'no target' })) })
 $onAppService = "$(Get-Val $status 'appService.health.webHost')" -eq 'Azure App Service'
 $onMi = [bool](Get-Val $status 'appService.health.isAzure')
 $discovered = [int](Get-Val $status 'catalyst.discovered') -gt 0
 # Discovery is complete once Catalyst also sees inside the server: SQL Server and both databases.
 $catalystDbs = @(Get-Val $status 'catalyst.sqlDatabases')
 $sqlSeen = ($catalystDbs -contains 'ContosoOrders') -and ($catalystDbs -contains 'ContosoArchive')
+$assessed = [bool](Get-Val $status 'catalyst.sqlAssessment')
+$seen = "Server, SQL Server and its 2 databases$(if ([int](Get-Val $status 'catalyst.webApps') -gt 0) { ', website' })"
 $steps = @(
-    [ordered]@{ id = 1; title = 'Discover'; tool = 'Catalyst'; done = ($discovered -and $sqlSeen)
-        summary = $(if ($discovered -and $sqlSeen) { "Server, SQL Server and its 2 databases$(if ([int](Get-Val $status 'catalyst.webApps') -gt 0) { ', website' })" } elseif ($discovered) { 'Server found; SQL inventory in progress' } elseif ($status.catalyst) { 'Discovery in progress' } else { 'Catalyst project to create' }) },
+    [ordered]@{ id = 1; title = 'Discover'; tool = 'Catalyst'; done = ($discovered -and $sqlSeen -and $assessed)
+        summary = $(if ($discovered -and $sqlSeen -and $assessed) { "$seen; assessed for Azure SQL" } elseif ($discovered -and $sqlSeen) { "$seen discovered; Azure SQL assessment to create in Catalyst" } elseif ($discovered) { 'Server found; SQL inventory in progress' } elseif ($status.catalyst) { 'Discovery in progress' } else { 'Catalyst project to create' }) },
     [ordered]@{ id = 2; title = 'Read the code'; tool = 'Catalyst + Modernize CLI'; done = $chain['assess']
         summary = $(if ($chain['assess']) { 'Code analysed by the Modernize CLI' } elseif ($status.artifacts.Contains('codeInsights')) { 'Rehearsed; run it in the Live CLI' } else { 'Code analysis to run' }) },
     [ordered]@{ id = 3; title = 'Decide'; tool = 'SQL skills'; done = ($chain['recommend'] -and $chain['prerequisites'])
-        summary = $(if ($chain['recommend'] -and $chain['prerequisites']) { "$decision; $verdictText" } elseif ($chain['recommend']) { "$decision; checklist to build" } elseif ($status.artifacts.Contains('recommendation')) { 'Rehearsed; run it in the Live CLI' } else { 'Recommendation to ask for' }) },
+        summary = $(if ($chain['recommend'] -and -not $hasTarget) { "$decision; $(if ($assessed) { 'no target yet: see what separates them in the recommendation' } else { 'no target until Catalyst has assessed the databases' })" } elseif ($chain['recommend'] -and $chain['prerequisites']) { "$decision; $verdictText" } elseif ($chain['recommend']) { "$decision; checklist to build" } elseif ($status.artifacts.Contains('recommendation')) { 'Rehearsed; run it in the Live CLI' } else { 'Recommendation to ask for' }) },
     [ordered]@{ id = 4; title = 'Adapt the code'; tool = 'Modernize CLI'; done = $chain['execute']
         summary = $(if ($chain['execute'] -and $onAppService) { 'Live on App Service' } elseif ($chain['execute']) { 'Code adapted, pull request opened' } elseif ($chain['plan']) { 'Plan ready, execution to run' } elseif ($status.artifacts.Contains('deploy')) { 'Rehearsed; run it in the Live CLI' } else { 'Code still unchanged' }) },
     [ordered]@{ id = 5; title = 'Migrate'; tool = 'Catalyst'; done = ($migrated -and $onMi)
@@ -291,6 +302,7 @@ Add-Check 'Appliance installed' $aplInstalled $(if ($aplInstalled) { 'configurat
 $aplOk = [bool](Get-Val $status 'appliance.registered')
 Add-Check 'Appliance registered' $aplOk $(if ($aplOk) { "last heartbeat $(Get-Val $status 'appliance.lastHeartbeat')" } else { 'manual registration to do' })
 Add-Check 'SQL Server and its databases seen by Catalyst' $sqlSeen $(if ($sqlSeen) { "$($catalystDbs -join ', ')" } elseif ($discovered) { 'SQL inventory in progress (up to 24 hours)' } else { 'server not discovered yet' })
+Add-Check 'Azure SQL assessment in Catalyst' $assessed $(if ($assessed) { "$(Get-Val $status 'catalyst.sqlAssessment.name'), $(Get-Val $status 'catalyst.sqlAssessment.sizing')" } elseif ($sqlSeen) { 'to create in the portal: Assess > Azure SQL' } else { 'after the SQL inventory' })
 Add-Check 'Server discovered by Catalyst' $discovered $(if ($status.catalyst) { "$(Get-Val $status 'catalyst.discovered') server(s)" } else { 'no project' })
 $miState = "$(Get-Val $status 'sqlmi.state')"
 Add-Check 'SQL MI ready' ($miState -eq 'Ready') $(if ($miState) { $miState } else { 'missing' })

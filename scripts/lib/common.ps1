@@ -212,6 +212,43 @@ function Assert-ChainStep([string]$Step, [string]$Title) {
     if (-not $test.ok) { throw "Run ""$Title"" first: $($test.reason)." }
 }
 
+# The latest completed Azure SQL assessment of the Catalyst project, as the portal creates it (Assess > Azure SQL):
+# under a group (2024-01-15) or at the project level (2024-03-03-preview). $null when none has completed.
+function Find-CatalystSqlAssessment($Config) {
+    $found = @()
+    foreach ($project in @(Invoke-Az @('resource', 'list', '-g', $Config.ResourceGroup, '--subscription', $Config.SubscriptionId, '--resource-type', 'Microsoft.Migrate/assessmentProjects') -AllowFailure | Where-Object { $_ })) {
+        $base = "https://management.azure.com$($project.id)"
+        foreach ($a in @(Get-Val (Invoke-Az @('rest', '--method', 'get', '--url', "$base/sqlAssessments?api-version=2024-03-03-preview") -AllowFailure) 'value' | Where-Object { $_ })) {
+            $found += [pscustomobject]@{ contract = 'V3'; url = "$base/sqlAssessments/$($a.name)"; api = '2024-03-03-preview'; name = "$($a.name)"; group = $null
+                status = "$(Get-Val $a 'properties.details.status')"; updated = Get-Val $a 'properties.details.updatedTimestamp'
+                sizing = "$(Get-Val $a 'properties.settings.sizingCriterion')"; confidence = Get-Val $a 'properties.details.confidenceRatingInPercentage' }
+        }
+        foreach ($g in @(Get-Val (Invoke-Az @('rest', '--method', 'get', '--url', "$base/groups?api-version=2024-01-15") -AllowFailure) 'value' | Where-Object { $_ })) {
+            foreach ($a in @(Get-Val (Invoke-Az @('rest', '--method', 'get', '--url', "$base/groups/$($g.name)/sqlAssessments?api-version=2024-01-15") -AllowFailure) 'value' | Where-Object { $_ })) {
+                $found += [pscustomobject]@{ contract = 'V2'; url = "$base/groups/$($g.name)/sqlAssessments/$($a.name)"; api = '2024-01-15'; name = "$($a.name)"; group = "$($g.name)"
+                    status = "$(Get-Val $a 'properties.status')"; updated = Get-Val $a 'properties.updatedTimestamp'
+                    sizing = "$(Get-Val $a 'properties.sizingCriterion')"; confidence = Get-Val $a 'properties.confidenceRatingInPercentage' }
+            }
+        }
+    }
+    @($found | Where-Object { $_.status -eq 'Completed' } | Sort-Object { try { [datetime]$_.updated } catch { [datetime]::MinValue } } -Descending) | Select-Object -First 1
+}
+
+# Steps 3 to 5 plan for the target and the method the recommendation names. A shortlist or a status without a
+# target stops them, with what the skill asks for next.
+function Assert-RecommendationTarget {
+    $rec = Read-Artifact '03-recommendation.json'
+    if (-not $rec) { throw 'Run "1. Recommend the migration path" first: there is no recommendation yet.' }
+    $target = "$(Get-Val $rec 'recommendation.target')"
+    if (-not $target) {
+        $status = "$(Get-Val $rec 'metadata.recommendationStatus')"
+        $options = @(Get-Val $rec 'shortlist' | Where-Object { $_ } | ForEach-Object { "$($_.target)" }) -join ' or '
+        $next = @(Get-Val $rec 'nextActions' | Where-Object { $_ }) | Select-Object -First 1
+        throw "The recommendation names no target yet (status: $(if ($status) { $status } else { 'none' })$(if ($options) { ", shortlist: $options" })). $(if ($next) { "The skill asks first: $(if ($next -is [string]) { $next } else { Get-Val $next 'action' })" })"
+    }
+    $rec
+}
+
 # The databases the migration moves, as the steps before measured them: what Azure Catalyst discovered for
 # step 3 (artifacts/03-input), otherwise the user databases the Prepare phase counted on the source.
 function Get-MigrationScope {

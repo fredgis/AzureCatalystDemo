@@ -21,7 +21,7 @@
       "step": 3,
       "tool": "copilot",
       "title": "1. Recommend the migration path",
-      "summary": "recommend-migration-path: target and method, from what Catalyst discovered (step 1), what the Modernize CLI found in the code (step 2) and the customer's answers.",
+      "summary": "recommend-migration-path: target and method, from what Catalyst discovered and assessed (step 1), what the Modernize CLI found in the code (step 2) and the customer's answers. Without the Catalyst Azure SQL assessment, it does not start.",
       "before": "./scripts/build-input.ps1 -For recommend",
       "prompt": "Use the skill recommend-migration-path of the microsoft-sql-migration plugin. Its input is artifacts/03-input/recommend-profile.md: what Azure Catalyst discovered and assessed (step 1), what the Modernize CLI found in the code (step 2) and the customer's answers, each with its source. Use nothing else, and do not ask questions: what the input does not give stays unknown. Write the recommendation card to artifacts/03-recommendation.md and the JSON result to artifacts/03-recommendation.json. End with three short lines: the target, the method, and the fact from the input that decided the target.",
       "inputs": [

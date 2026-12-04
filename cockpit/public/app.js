@@ -50,8 +50,8 @@ const fmtInt = (n) => Number(n).toLocaleString('en-US');
 // What each step shows, and where to look. The state of each step comes from the Status phase.
 const STEPS = {
   1: { icon: 'catalyst', tool: 't-catalyst', toolName: 'Azure Catalyst', open: ['open-catalyst'],
-    what: 'The appliance inventories the customer server: SQL Server 2014, its 2 databases and the IIS website, with their performance.',
-    look: 'Catalyst, inventory and assessments' },
+    what: 'The appliance inventories the customer server: SQL Server 2014, its 2 databases and the IIS website, with their performance. Catalyst then assesses them for Azure SQL: the readiness of each target and the issues it finds.',
+    look: 'Catalyst, inventory and the Azure SQL assessment' },
   2: { icon: 'code', tool: 't-mixed', toolName: 'Catalyst + Modernize CLI', open: ['open-catalyst', 'open-cli', 'open-skills'],
     what: 'The Modernize CLI analyses the website code and sends the result to Catalyst: what must change to run on Azure.',
     look: 'Catalyst, code insights' },
@@ -62,7 +62,7 @@ const STEPS = {
     what: 'The Modernize CLI changes the website to sign in with its own Azure identity, with no password, opens a pull request, and deploys it to App Service.',
     look: 'the pull request, then the new website' },
   5: { icon: 'catalyst', tool: 't-catalyst', toolName: 'Azure Catalyst', open: ['open-cli', 'open-catalyst', 'open-site'],
-    what: 'First the go: the prerequisite plan again, with the evidence of the scripts, of Catalyst and of the code adapted in step 4. Then the Catalyst wave runs: approval, freeze, final backup, migration of the databases to SQL Managed Instance with Azure DMS offline, then the website switches over.',
+    what: 'First the go: the prerequisite plan again, with the evidence of the scripts, of Catalyst and of the code adapted in step 4. Then the Catalyst wave runs: approval, freeze, final backup, migration of the databases to the target and with the method chosen in step 3, then the website switches over.',
     look: 'the wave in Catalyst, and the "Migration run" panel' },
   6: { icon: 'sparkle', tool: 't-skills', toolName: 'SQL skills', open: ['open-skills'],
     what: 'The validation skill compares the tables and the row counts of both sides. The wave then gets its last approval.',
@@ -276,7 +276,7 @@ function verdictPill(value) {
   return pill;
 }
 
-// The plan shown is a rehearsal's unless the register of the chain says it is the current output of step 3.
+// A plan that is not the current output of step 3 in the register of the chain belongs to an earlier chain.
 const planFromRehearsal = (st) => Boolean((st.prerequisites || {}).verdict) && !((st.chain || {}).prerequisites);
 
 function renderReadiness(st) {
@@ -289,22 +289,16 @@ function renderReadiness(st) {
   legend.replaceChildren();
   const expected = $('expected');
   expected.replaceChildren();
-  if (!p.verdict) {
-    verdict.append(el('span', 'hint', 'No prerequisite plan yet: it comes with step 3.'));
+  if (!p.verdict || planFromRehearsal(st)) {
+    verdict.append(el('span', 'hint', p.verdict
+      ? 'No prerequisite plan for the current recommendation yet: it comes with step 3. The earlier one is in the results, under "Out of date".'
+      : 'No prerequisite plan yet: it comes with step 3.'));
     $('verdict-text').textContent = '';
     return;
   }
 
   verdict.append(verdictPill(p.verdict));
   if (p.verdictWithEvidence) verdict.append(icon('arrow', 'icon arrow'), verdictPill(p.verdictWithEvidence));
-  // The plan belongs to step 3: before the journey gets there, what shows is the plan of a rehearsal.
-  const fromRehearsal = planFromRehearsal(st);
-  if (fromRehearsal) {
-    const tag = el('span', 'pill is-rehearsal');
-    tag.append(icon('prepare'), document.createTextNode('From the rehearsal'));
-    tag.title = 'Built during a rehearsal. On stage, step 3 shows the skills building it.';
-    verdict.append(tag);
-  }
 
   const register = p.register || [];
   const counts = {};
@@ -468,8 +462,9 @@ function renderDrawerHints(st, runHint) {
   const settled = register.filter((r) => SETTLED.includes(r.state)).length;
   const verdict = (VERDICTS[p.verdictWithEvidence || p.verdict] || {}).label;
   const parts = [];
-  if (verdict) parts.push(`${planFromRehearsal(st) ? 'Rehearsal plan' : 'Plan'}: ${verdict.toLowerCase()}`);
-  if (register.length) parts.push(`${settled} of ${register.length} prerequisites settled`);
+  if (verdict && !planFromRehearsal(st)) parts.push(`Plan: ${verdict.toLowerCase()}`);
+  else if (verdict) parts.push('No plan for the current recommendation yet');
+  if (register.length && !planFromRehearsal(st)) parts.push(`${settled} of ${register.length} prerequisites settled`);
   const took = /: (.+) from the freeze/.exec(runHint || '');
   if (st.run) parts.push(st.run.source === 'current' ? 'live run in progress' : `last rehearsal${took ? `: ${took[1]}` : ''}`);
   $('drawer-hint').textContent = parts.join('  |  ');
@@ -695,7 +690,28 @@ const RESULT_NAMES = [
   [/^artifacts\/06-validation\.md$/, 'Step 6: check', 'Data validation, this run'],
   [/^artifacts\/runs\/([^/]+)\/06-validation\.md$/, 'Rehearsals', (m) => `Data validation, ${runLabel(m[1])}`],
 ];
-const GROUP_ORDER = ['Step 2: read the code', 'Step 3: decide', 'Step 4: adapt the code', 'Step 6: check', 'Rehearsals', 'Other documents', 'Raw data (JSON)'];
+const GROUP_ORDER = ['Step 2: read the code', 'Step 3: decide', 'Step 4: adapt the code', 'Step 6: check', 'Out of date (earlier chain)', 'Rehearsals', 'Other documents', 'Raw data (JSON)'];
+const STALE_GROUP = 'Out of date (earlier chain)';
+// Which step of the chain wrote each output. An output whose step is not current in the register of the chain
+// (artifacts/chain.json, read by the Status phase) comes from an earlier input: it is shown apart, and says so.
+const CHAIN_OUTPUTS = [
+  [/^artifacts\/02-code-insights\//, 'assess'],
+  [/^artifacts\/03-recommendation\.(md|json)$/, 'recommend'],
+  [/^artifacts\/03-prerequisite-plan\.(md|json)$/, 'prerequisites'],
+  [/^artifacts\/03-evidence\//, 'prerequisites-evidence'],
+  [/^artifacts\/03-prerequisite-plan-with-evidence\.(md|json)$/, 'prerequisites-evidence'],
+  [/^artifacts\/04-input\/plan-prompt\.txt$/, 'plan'],
+  [/^artifacts\/04-modernization-plan\/(plan\.md|tasks\.json)$/, 'plan'],
+  [/^artifacts\/04-input\/execute-prompt\.txt$/, 'execute'],
+  [/^artifacts\/04-modernization-plan\/\d{3}[^/]*\//, 'execute'],
+];
+const CHAIN_TITLES = { assess: 'Analyse the website code', recommend: '1. Recommend the migration path', prerequisites: '2. Prerequisite plan, from the recommendation',
+  'prerequisites-evidence': 'Go decision: the prerequisite plan, with the evidence', plan: 'Modernization plan', execute: 'Execute the plan' };
+function staleStep(path) {
+  const hit = CHAIN_OUTPUTS.find(([re]) => re.test(path));
+  const chain = (lastStatus || {}).chain;
+  return hit && chain && chain[hit[1]] === false ? hit[1] : null;
+}
 const STEP_RESULT = { 2: 'artifacts/02-code-insights/index.md', 3: 'artifacts/03-recommendation.md', 6: 'validation' };
 let resultFiles = [];
 
@@ -755,6 +771,11 @@ async function showResult(path, keepPlace = false) {
       else a.removeAttribute('href');
     }
   } else body.replaceChildren(el('pre', '', text));
+  const stale = staleStep(path);
+  if (stale) {
+    const title = (cliPreset(stale) || {}).title || CHAIN_TITLES[stale] || stale;
+    body.prepend(el('p', 'stale-note', `Out of date: written from an earlier input of the chain, not from the current one. Run "${title}" again in the Live CLI to replace it.`));
+  }
   body.scrollTop = keepPlace ? top : 0;
 }
 
@@ -767,14 +788,15 @@ function buildResultsNav() {
   const groups = new Map(GROUP_ORDER.map((g) => [g, []]));
   for (const f of resultFiles) {
     const d = describeResult(f);
-    if (!groups.has(d.group)) groups.set(d.group, []);
-    groups.get(d.group).push({ path: f, ...d });
+    const group = staleStep(f) ? STALE_GROUP : d.group;
+    if (!groups.has(group)) groups.set(group, []);
+    groups.get(group).push({ path: f, ...d });
   }
   for (const [group, items] of groups) {
     if (!items.length) continue;
     // In the order of the chain; rehearsals newest first; other files by name.
     items.sort((a, b) => a.order - b.order || (group === 'Rehearsals' ? b.path.localeCompare(a.path) : a.path.localeCompare(b.path)));
-    const folded = group === 'Raw data (JSON)' || group === 'Other documents';
+    const folded = group === 'Raw data (JSON)' || group === 'Other documents' || group === STALE_GROUP;
     const box = el(folded ? 'details' : 'div', 'nav-group');
     box.dataset.group = group;
     if (folded && unfolded.has(group)) box.open = true;

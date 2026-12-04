@@ -16,7 +16,7 @@ Last update: December 4, 2026.
 | Customer repository `contoso-orders` | Done | Original code tagged `legacy-2014`; modernization merged ([PR #1](https://github.com/fredgis/contoso-orders/pull/1)); binding redirects missed by the modernization fixed after the first cutover ([PR #2](https://github.com/fredgis/contoso-orders/pull/2)) |
 | Catalyst appliance software | Done | `Appliance` phase; configuration manager listens on 44368 |
 | Step 2: Modernize CLI assessment | Done | `artifacts/02-code-insights/` |
-| Step 3: SQL skills | Done | Recommendation: SQL MI via DMS offline. Prerequisite plan: `blocked`, as expected before the evidence |
+| Step 3: SQL skills | In progress | First run of the real chain (4 December, 19:26): shortlist, SQL MI or SQL Database, because Catalyst had not assessed the databases yet. The morning results (SQL MI via DMS offline, from a hand-written input) are out of date. Step 3 now waits for the Catalyst Azure SQL assessment |
 | Step 4: Modernize CLI plan and execution, deployment to App Service | Done | `artifacts/04-*`; website behind the "coming soon" page |
 | Prerequisites on SQL MI and their evidence | Done | `Prepare` phase: Directory Readers, Entra login of the website, network tests from the customer server and from App Service. Register in `artifacts/03-evidence/index.md`: every prerequisite proven except the Catalyst assessment |
 | Full migration rehearsal without Catalyst | Done | `Freeze`, `Backup`, `Restore` (Log Replay Service, managed identity, 2 minutes), `Cutover` (website on SQL MI with its managed identity), `Validation` (same tables and row counts), then `Reset` twice (second run: all `OK`). Evidence in `artifacts/runs/2026-12-04_1220/`. Second rehearsal from the cockpit buttons, about 10 minutes from Freeze to Validation: `artifacts/runs/2026-12-04_1237/` |
@@ -31,7 +31,7 @@ Last update: December 4, 2026.
 
 ## Next, in order
 
-1. **Catalyst assessments, in the portal** (SQL, website, application). The input of step 3 reads the latest completed Azure SQL assessment by itself. By script, the assessment API (`sqlAssessments`, 2024-03-03-preview) refuses the documented contract (service tiers, group types) or leaves the assessment `Invalid`: kept in the portal, as [06-preparation.md](06-preparation.md) plans it.
+1. **Catalyst assessments, in the portal** (SQL, website, application). Step 3 requires the Azure SQL assessment and reads the latest completed one by itself; then run step 3 again (recommendation, then prerequisite plan). By script, the assessment API (`sqlAssessments`, 2024-03-03-preview) refuses the documented contract (service tiers, group types) or leaves the assessment `Invalid`: kept in the portal, as [06-preparation.md](06-preparation.md) plans it.
 2. **Skills**: once Catalyst has assessed the server, add its assessment and baseline to the evidence, then run the prerequisite plan once more. The target verdict is `ready`, after the sign-off in the wave.
 3. **Catalyst wave**: build it with the approval and manual steps of [02-demo-flow.md](02-demo-flow.md), rehearse, then `Reset`.
 4. **Validation skill**: manual sign-ins on the customer server ([06-preparation.md](06-preparation.md)), then a rehearsal of step 6 with the skill itself.

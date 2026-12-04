@@ -7,11 +7,11 @@ Three windows on screen: the cockpit (the common thread), the Azure portal (Cata
 | Step | Tool | What the audience sees | Time |
 |---|---|---|---|
 | 0. Starting point | — | The Contoso Orders website runs on the old server, and its page shows "SQL Server 2014". | 1 min |
-| 1. Discover | Catalyst | What the appliance found: the server, the SQL instance, the 2 databases, the website, the performance data. The SQL assessment says: SQL Managed Instance ready, SQL Database not ready. | 6 min |
+| 1. Discover | Catalyst | What the appliance found: the server, the SQL instance, the 2 databases, the website, the performance data. Then the Azure SQL assessment (Assess > Azure SQL in the portal): the readiness of each Azure SQL target for the instance and each database, and the issues it finds, such as the view of `ContosoOrders` that reads `ContosoArchive` by a three-part name. | 6 min |
 | 2. Read the code | Catalyst + Modernize CLI | From Catalyst, we start the code analysis of the website. The required changes show up in Catalyst. | 4 min |
 | 3. Decide | SQL skills | `recommend-migration-path` picks the target and the method, and says which other options it weighed: an alternative target, the methods and targets it rules out. `generate-migration-prerequisite-plan` lists what must be prepared and gives a first verdict. | 7 min |
-| 4. Adapt the code | Modernize CLI | Plan, then execution: the website moves to a managed identity to reach SQL MI, with no password. It is then deployed to App Service. | 5 min |
-| 5. Migrate | SQL skills, then Catalyst | The go: the prerequisite plan again, with the evidence, including the code of step 4. Then the wave: website freeze, backup, Azure DMS offline restores the databases on SQL MI. The Azure website takes over, and its page shows "Azure SQL Managed Instance". | 10 min |
+| 4. Adapt the code | Modernize CLI | Plan, then execution: the website moves to a managed identity to reach the target of step 3, with no password. It is then deployed to App Service. | 5 min |
+| 5. Migrate | SQL skills, then Catalyst | The go: the prerequisite plan again, with the evidence, including the code of step 4. Then the wave: website freeze, backup, the method of step 3 moves the databases to its target (the demo has SQL Managed Instance in place, and the wave runs Azure DMS). The Azure website takes over, and its page shows the engine it reads. | 10 min |
 | 6. Check | `validate-post-migration-data` skill | Both databases have the same tables and the same row counts. Last approval of the wave. | 3 min |
 
 ## The chain: each step reads what the steps before produced
@@ -20,11 +20,10 @@ Nothing is typed between two steps. The only hand-written input is what the cust
 
 | Step | Reads | Produces |
 |---|---|---|
-| 1. Discover | The customer's server, through the appliance | In Catalyst: the server, SQL Server, its databases and websites, then the assessments |
+| 1. Discover | The customer's server, through the appliance | In Catalyst: the server, SQL Server, its databases and websites, then the Azure SQL assessment, which step 3 requires |
 | 2. Read the code | The `contoso-orders` repository | `artifacts/02-code-insights/`, the report of the Modernize CLI |
-| 3. Recommendation | `artifacts/03-input/recommend-profile.md`, built from step 1 (read from Catalyst: the discovery, and the latest completed Azure SQL assessment once it has run), step 2 and the customer's answers | `artifacts/03-recommendation.json` |
-| 3. Prerequisite plan | The recommendation | `artifacts/03-prerequisite-plan.json` |
-
+| 3. Recommendation | `artifacts/03-input/recommend-profile.md`, built from step 1 (read from Catalyst: the discovery and the latest completed Azure SQL assessment; without that assessment, step 3 does not start), step 2 and the customer's answers | `artifacts/03-recommendation.json`: a target and a method, or a shortlist when the input does not settle them |
+| 3. Prerequisite plan | The recommendation, once it names a target (a shortlist stops the chain here) | `artifacts/03-prerequisite-plan.json` |
 | 4. Modernization plan | `artifacts/04-input/plan-prompt.txt`, built from the recommendation, the code analysis, the target as deployed and the customer's scope | `artifacts/04-modernization-plan/`: plan and tasks |
 | 4. Execution | `artifacts/04-input/execute-prompt.txt`, built from the tasks of the plan | Commits and a pull request; the Deploy phase publishes it (`04-deploy.json`) |
 | 5. Go decision | `artifacts/03-evidence/prerequisite-request.json`, built by the Evidence phase from the recommendation, the evidence of the Prepare phase and of the last rehearsal, the code adapted in step 4 (the switch of the website to its managed identity) and the customer's answers | `artifacts/03-prerequisite-plan-with-evidence.json`, whose verdict is the go |
@@ -55,7 +54,7 @@ The Catalyst wave drives the cutover. Each wave step has its script, so a step c
 | Go decision | Approval | Step 3 recommends the DMS offline method, and the verdict of `generate-migration-prerequisite-plan`, run again with the evidence, is "ready" or "ready with conditions", as the current output of the chain. Freeze and Restore check it; Freeze keeps it. For a rehearsal only, `DEMO_REHEARSAL_GO=1` goes on without that verdict and says so | `03-prerequisite-plan-with-evidence.json`, `05-freeze.json` |
 | Freeze | Manual | `demo.ps1 -Phase Freeze`: maintenance page, no session left on the databases | `05-freeze.json` |
 | Backup | Manual | `demo.ps1 -Phase Backup`: backups WITH CHECKSUM, verified, sent to the private storage | `05-backup.json` |
-| Migrate the databases | Catalyst (DMS, offline) | The method step 3 selected: Azure DMS offline, run by the wave. `demo.ps1 -Phase Restore` restores with the Log Replay Service instead, for rehearsals only (`DEMO_REHEARSAL_GO=1`): the skill rules it out, since its documentation requires the FULL recovery model and both databases run in SIMPLE | `05-restore.json`, with the method used |
+| Migrate the databases | Catalyst (DMS, offline) | The method step 3 selects, run by the wave: the go requires Azure DMS. `demo.ps1 -Phase Restore` restores with the Log Replay Service instead, for rehearsals only (`DEMO_REHEARSAL_GO=1`): LRS needs the FULL recovery model (Microsoft documentation), and both databases run in SIMPLE | `05-restore.json`, with the method used |
 | Switch over | Manual | `demo.ps1 -Phase Cutover`: website identity on SQL MI, connection string, website online | `05-cutover.json` |
 | Validate | Manual | `validate-post-migration-data` skill, on the customer server | `06-validation.md` |
 | Close | Approval | The validation is OK | — |

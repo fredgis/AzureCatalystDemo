@@ -117,42 +117,36 @@ function Get-CatalystDiscovery {
     $found
 }
 
-# Step 1, continued: the latest completed SQL assessment of the Catalyst project (Assess > Azure SQL), if one was
-# run: readiness of each target for the instance and each database, with the issues Catalyst found. $null otherwise.
+# Step 1, continued: the latest completed Azure SQL assessment of the Catalyst project (Find-CatalystSqlAssessment):
+# for the instance and each database, the readiness of each Azure SQL target and the issues Catalyst found.
 function Get-CatalystSqlAssessment {
-    $api = 'api-version=2024-03-03-preview'
-    foreach ($project in @(Invoke-Az @('resource', 'list', '-g', $rg, '--subscription', $sub, '--resource-type', 'Microsoft.Migrate/assessmentProjects') -AllowFailure | Where-Object { $_ })) {
-        $base = "https://management.azure.com$($project.id)/sqlAssessments"
-        $done = @(Get-Val (Invoke-Az @('rest', '--method', 'get', '--url', "$($base)?$api") -AllowFailure) 'value' |
-            Where-Object { $_ -and "$(Get-Val $_ 'properties.details.status')" -eq 'Completed' } |
-            Sort-Object { try { [datetime](Get-Val $_ 'properties.details.updatedTimestamp') } catch { [datetime]::MinValue } } -Descending)
-        if (-not $done) { continue }
-        $a = $done[0]
-        $entities = foreach ($kind in 'assessedSqlInstances', 'assessedSqlDatabases') {
-            foreach ($e in @(Get-Val (Invoke-Az @('rest', '--method', 'get', '--url', "$base/$($a.name)/$($kind)?$api") -AllowFailure) 'value' | Where-Object { $_ })) {
-                $named = @(Get-Val $e 'properties.linkages' | Where-Object { $_ -and (Get-Val $_ 'workloadName') }) | Select-Object -First 1
-                [ordered]@{
-                    kind    = $(if ($kind -eq 'assessedSqlInstances') { 'instance' } else { 'database' })
-                    name    = "$(if ($named) { $named.workloadName } else { $e.name })"
-                    targets = @(foreach ($r in @(Get-Val $e 'properties.recommendations' | Where-Object { $_ })) {
-                            [ordered]@{
-                                target    = "$(Get-Val $r 'migrationTargetPlatform')"
-                                readiness = "$(Get-Val $r 'migrationSuitability.readiness')"
-                                issues    = @(Get-Val $r 'migrationIssues' | Where-Object { $_ } | ForEach-Object {
-                                        [ordered]@{ category = "$(Get-Val $_ 'issueCategory')"; description = "$(Get-Val $_ 'issueDescription')"; impactedObjects = @(Get-Val $_ 'impactedObjects' | Where-Object { $_ }).Count } })
-                            } })
-                }
+    $a = Find-CatalystSqlAssessment $Config
+    if (-not $a) { return $null }
+    $list = { param([string]$Kind) @(Get-Val (Invoke-Az @('rest', '--method', 'get', '--url', "$($a.url)/$($Kind)?api-version=$($a.api)") -AllowFailure) 'value' | Where-Object { $_ }) }
+    $issuesOf = { param($Items) @($Items | Where-Object { $_ } | ForEach-Object {
+                [ordered]@{ category = "$(Get-Val $_ 'issueCategory')"; description = "$(if (Get-Val $_ 'issueDescription') { Get-Val $_ 'issueDescription' } else { Get-Val $_ 'issueId' })"; impactedObjects = @(Get-Val $_ 'impactedObjects' | Where-Object { $_ }).Count } }) }
+    $entities = foreach ($kind in 'assessedSqlInstances', 'assessedSqlDatabases') {
+        foreach ($e in (& $list $kind)) {
+            $p = $e.properties
+            if ($a.contract -eq 'V3') {
+                $named = @(Get-Val $p 'linkages' | Where-Object { $_ -and (Get-Val $_ 'workloadName') }) | Select-Object -First 1
+                $name = "$(if ($named) { $named.workloadName } else { $e.name })"
+                $recommended = ''
+                $targets = @(foreach ($r in @(Get-Val $p 'recommendations' | Where-Object { $_ })) {
+                        [ordered]@{ target = "$(Get-Val $r 'migrationTargetPlatform')"; readiness = "$(Get-Val $r 'migrationSuitability.readiness')"; issues = & $issuesOf (Get-Val $r 'migrationIssues') } })
             }
-        }
-        return [ordered]@{
-            name = "$($a.name)"; updatedAt = Format-When (Get-Val $a 'properties.details.updatedTimestamp')
-            sizing = "$(Get-Val $a 'properties.settings.sizingCriterion')"; confidence = Get-Val $a 'properties.details.confidenceRatingInPercentage'
-            entities = @($entities)
+            else {
+                $name = "$(if ($kind -eq 'assessedSqlInstances') { Get-Val $p 'instanceName' } else { Get-Val $p 'databaseName' })"
+                $recommended = "$(Get-Val $p 'recommendedAzureSqlTargetType')"
+                $targets = @(foreach ($pair in @(@('Azure SQL Managed Instance', 'azureSqlMISuitabilityDetails'), @('Azure SQL Database', 'azureSqlDBSuitabilityDetails'), @('SQL Server on Azure VM', 'azureSqlVMSuitabilityDetails'))) {
+                        $s = Get-Val $p $pair[1]
+                        if ($s) { [ordered]@{ target = $pair[0]; readiness = "$(Get-Val $s 'suitability')"; issues = & $issuesOf (Get-Val $s 'migrationIssues') } } })
+            }
+            [ordered]@{ kind = $(if ($kind -eq 'assessedSqlInstances') { 'instance' } else { 'database' }); name = $name; recommended = $recommended; targets = $targets }
         }
     }
-    $null
+    [ordered]@{ name = $a.name; group = $a.group; contract = $a.contract; updatedAt = Format-When $a.updated; sizing = $a.sizing; confidence = $a.confidence; entities = @($entities) }
 }
-
 function Format-When($Value) { if ($Value -is [datetime]) { $Value.ToUniversalTime().ToString('yyyy-MM-dd HH:mm') + ' UTC' } else { "$Value" } }
 function Format-Size($Mb) { if ($null -eq $Mb -or "$Mb" -eq '') { 'size not reported' } elseif ([double]$Mb -ge 1024) { '{0:0.#} GB' -f ([double]$Mb / 1024) } else { '{0:0.#} MB' -f [double]$Mb } }
 
@@ -161,6 +155,13 @@ switch ($For) {
     'recommend' {
         Assert-ChainStep 'assess' 'Analyse the website code'
         $catalyst = Get-CatalystDiscovery
+        # Step 1 ends with the Azure SQL assessment of Catalyst: without it, nothing measured the dependencies
+        # that decide between the targets, and the skill can only return a shortlist.
+        $assessment = Get-CatalystSqlAssessment
+        if (-not $assessment) {
+            throw 'Step 1 is not finished: Azure Catalyst has discovered SQL Server but has not assessed it yet. In the Azure portal: Azure Catalyst > project > Servers, databases and web apps > Assess > Azure SQL, servers discovered by the appliance, then create the assessment for CONTOSO-SQL14. Step 3 reads it as soon as it has completed.'
+        }
+        $catalyst.sqlAssessment = $assessment
         $code = Get-CodeAnalysis
         $customer = Get-CustomerAnswers
 
@@ -188,21 +189,17 @@ switch ($For) {
         $lines += "- Databases: " + (($catalyst.databases | ForEach-Object { "``$($_.name)`` ($(Format-Size $_.sizeMb), compatibility level $($_.compatibilityLevel), $($_.status))" }) -join '; ') + '.'
         $websites = foreach ($w in $catalyst.websites) { if ($w.frameworks) { '{0} ({1})' -f $w.name, ($w.frameworks -join ', ') } else { $w.name } }
         $lines += $(if ($websites) { '- Websites on IIS: {0}.' -f ($websites -join '; ') } else { '- Websites on IIS: none reported by Catalyst yet.' })
-        # A Catalyst SQL assessment that cannot be read must not stop the chain: the profile says so instead.
-        $assessment = $null; $assessmentError = $null
-        try { $assessment = Get-CatalystSqlAssessment } catch { $assessmentError = $_.Exception.Message }
-        $catalyst.sqlAssessment = $assessment
-        if ($assessment) {
-            $lines += @('', "## Step 1: assessed by Azure Catalyst (SQL assessment ``$($assessment.name)``, sized $($assessment.sizing)$(if ($null -ne $assessment.confidence) { ", confidence $($assessment.confidence)%" }), updated $($assessment.updatedAt))", '')
-            foreach ($e in $assessment.entities) {
-                $verdicts = foreach ($t in $e.targets) {
-                    $issues = @($t.issues | Where-Object { $_.category -ne 'Internal' } | ForEach-Object { "$($_.category): $($_.description)$(if ($_.impactedObjects) { " ($($_.impactedObjects) object$(if ($_.impactedObjects -ne 1) { 's' }))" })" })
-                    "$($t.target): $($t.readiness)$(if ($issues) { ' (' + ($issues -join '; ') + ')' })"
-                }
-                $lines += "- $(if ($e.kind -eq 'instance') { 'Instance' } else { 'Database' }) ``$($e.name)``: $(if ($verdicts) { $verdicts -join '. ' } else { 'no target assessed' })."
+        $ofGroup = $(if ($assessment.group) { ' of group `{0}`' -f $assessment.group } else { '' })
+        $confidence = $(if ($null -ne $assessment.confidence) { ", confidence $($assessment.confidence)%" } else { '' })
+        $lines += @('', ('## Step 1: assessed by Azure Catalyst (Azure SQL assessment `{0}`{1}, sized {2}{3}, updated {4})' -f $assessment.name, $ofGroup, $assessment.sizing, $confidence, $assessment.updatedAt), '')
+        foreach ($e in $assessment.entities) {
+            $verdicts = foreach ($tg in $e.targets) {
+                $issues = @($tg.issues | Where-Object { $_.category -ne 'Internal' } | ForEach-Object { "$($_.category): $($_.description)$(if ($_.impactedObjects) { " ($($_.impactedObjects) object$(if ($_.impactedObjects -ne 1) { 's' }))" })" })
+                "$($tg.target): $(if ($tg.readiness) { $tg.readiness } else { 'readiness not reported' })$(if ($issues) { ' (' + ($issues -join '; ') + ')' })"
             }
+            $lines += "- $(if ($e.kind -eq 'instance') { 'Instance' } else { 'Database' }) ``$($e.name)``$(if ($e.recommended) { ", target recommended by Catalyst: $($e.recommended)" }): $(if ($verdicts) { $verdicts -join '. ' } else { 'no target assessed' })."
         }
-        elseif ($assessmentError) { $lines += "- The Catalyst SQL assessment could not be read: $assessmentError" }
+        if (-not $assessment.entities) { $lines += '- The assessment has completed but lists no SQL instance or database.' }
         $lines += @('', "## Step 2: found by the Modernize CLI in the code (analysis of $($code.analysedAt), ``$($code.file)``)", '',
             "- Application $($code.application): $($code.languages), $($code.frameworks), built with $($code.buildTools).")
         foreach ($i in $code.issues) {
@@ -212,15 +209,9 @@ switch ($For) {
         $lines += @('', "## Answered by the customer ($($customer.answeredBy))", '')
         foreach ($a in $customer.answers) { $lines += "- **$($a.topic)**: $($a.answer)" }
         $lines += @('', '## Not measured by the steps before', '')
-        $lines += $(if ($assessment) {
-                @('- Recovery model, encryption (TDE), CLR, SQL Agent jobs, linked servers, Service Broker and cross-database dependencies: only what the Catalyst SQL assessment above reports as an issue or a warning.',
-                    $(if ($assessment.sizing -eq 'PerformanceBased') { "- Performance (CPU, memory, IOPS, log rate): only through the sizing of the Catalyst SQL assessment above$(if ($null -ne $assessment.confidence) { " (confidence $($assessment.confidence)%)" })." }
-                        else { '- Performance (CPU, memory, IOPS, log rate): the Catalyst SQL assessment above is sized as on premises, not on performance data.' }))
-            }
-            else {
-                @('- Recovery model, encryption (TDE), CLR, SQL Agent jobs, linked servers, Service Broker and cross-database dependencies: Azure Catalyst reports them in its SQL assessment, which has not run yet.',
-                    '- Performance (CPU, memory, IOPS, log rate): collected by the appliance, read through the Catalyst assessment, which has not run yet.')
-            })
+        $lines += '- Recovery model, encryption (TDE), CLR, SQL Agent jobs, linked servers, Service Broker and cross-database dependencies: only what the Catalyst SQL assessment above reports as an issue or a warning.'
+        $lines += $(if ($assessment.sizing -eq 'PerformanceBased') { "- Performance (CPU, memory, IOPS, log rate): only through the sizing of the Catalyst SQL assessment above$(if ($null -ne $assessment.confidence) { " (confidence $($assessment.confidence)%)" })." }
+            else { '- Performance (CPU, memory, IOPS, log rate): the Catalyst SQL assessment above is sized as on premises, not on performance data.' })
         $lines += '- The authentication of the website to SQL Server (SQL login or Windows): the code analysis sees a connection string in Web.config, not its content.'
 
         $dir = Join-Path (Get-ArtifactsDir) '03-input'
@@ -233,11 +224,13 @@ switch ($For) {
 
     'prerequisites' {
         Assert-ChainStep 'recommend' '1. Recommend the migration path'
-        Write-Done 'The recommendation in place is the current output of the chain: artifacts/03-recommendation.json'
+        $rec = Assert-RecommendationTarget
+        Write-Done "The recommendation in place is the current output of the chain: $($rec.recommendation.target), $($rec.recommendation.method) (artifacts/03-recommendation.json)"
     }
 
     'prerequisites-evidence' {
         Assert-ChainStep 'recommend' '1. Recommend the migration path'
+        Assert-RecommendationTarget | Out-Null
         Assert-ChainStep 'prerequisites' '2. Prerequisite plan, from the recommendation'
         Assert-ChainStep 'execute' 'Execute the plan'
         Write-Done 'The recommendation, the first plan (step 3) and the adapted code (step 4) in place are the current outputs of the chain'
@@ -246,8 +239,7 @@ switch ($For) {
     'plan' {
         Assert-ChainStep 'recommend' '1. Recommend the migration path'
         Assert-ChainStep 'assess' 'Analyse the website code'
-        $rec = Read-Artifact '03-recommendation.json'
-        if (-not $rec) { throw 'Step 3 is not done: no recommendation (artifacts/03-recommendation.json). Run "1. Recommend the migration path".' }
+        $rec = Assert-RecommendationTarget
         $target = "$(Get-Val $rec 'recommendation.target')"
         $infra = Read-State 'infra'
         if ($target -notmatch 'Managed Instance') {

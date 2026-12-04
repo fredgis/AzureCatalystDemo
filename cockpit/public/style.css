@@ -175,7 +175,7 @@ main { max-width: 1560px; margin: 20px auto; padding: 0 32px; display: grid; gap
 .pill.v-blocked { background: var(--danger-tint); color: var(--danger); border-color: var(--danger-stroke); }
 .pill.v-conditions { background: var(--warning-tint); color: var(--warning); border-color: var(--warning-stroke); }
 .pill.v-ready { background: var(--success-tint); color: var(--success); border-color: var(--success-stroke); }
-.pill.is-rehearsal { margin-left: auto; border-style: dashed; font-weight: 500; font-size: 13px; color: var(--text-2); }
+.stale-note { margin: 0 0 16px; padding: 10px 12px; border: 1px dashed var(--warning); border-radius: 8px; color: var(--text-2); font-size: 14px; }
 
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; }
 .tile { display: grid; place-items: center; height: 42px; border-radius: var(--radius-control); font: 600 13px/1 var(--mono); border: 1px solid transparent; cursor: default; }
