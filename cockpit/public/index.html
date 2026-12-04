@@ -134,14 +134,26 @@
     <a href="?mode=present" id="mode-link">Presentation mode</a>
   </footer>
 
-  <dialog id="viewer" aria-label="Results">
-    <form method="dialog" class="viewer-head">
-      <select id="artifact-list" aria-label="Result file"></select>
-      <button class="btn" type="submit">Close</button>
-    </form>
-    <pre id="artifact-body"></pre>
+  <dialog id="viewer" aria-labelledby="viewer-title">
+    <div class="viewer">
+      <nav class="viewer-nav" aria-label="Results">
+        <h2>Results</h2>
+        <div id="viewer-nav"></div>
+      </nav>
+      <section class="viewer-main">
+        <header class="viewer-head">
+          <div>
+            <h2 id="viewer-title">Result</h2>
+            <p class="hint" id="viewer-path"></p>
+          </div>
+          <form method="dialog"><button class="btn" type="submit">Close</button></form>
+        </header>
+        <article class="md" id="artifact-body"></article>
+      </section>
+    </div>
   </dialog>
 
+  <script src="vendor/marked.umd.js"></script>
   <script src="architecture.js"></script>
   <script src="app.js"></script>
 </body>

@@ -167,7 +167,7 @@ function renderNow(step) {
     b.type = 'button';
     b.append(...Array.from(src.childNodes).map((n) => n.cloneNode(true)));
     if (src.getAttribute('aria-disabled') === 'true') b.disabled = true;
-    b.addEventListener('click', () => openTarget(id));
+    b.addEventListener('click', () => (id === 'open-skills' ? openResults(STEP_RESULT[step.id]) : openTarget(id)));
     actions.append(b);
   }
   now.append(badge, el('p', 'now-title', `${prefix}: step ${step.id}, ${step.title}`), actions,
@@ -182,11 +182,17 @@ let spriteRoot = null;
 async function initArchitecture() {
   try {
     const sprite = await (await fetch('azure-icons.svg')).text();
+    // Not display:none: Edge and Chrome do not paint the gradients of a symbol kept in a hidden subtree,
+    // and most Azure icons are gradients. A zero-size box keeps the sprite rendered but invisible.
     const holder = document.createElement('div');
-    holder.hidden = true;
+    holder.setAttribute('aria-hidden', 'true');
+    holder.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
     holder.innerHTML = sprite;
-    document.body.prepend(holder);
     spriteRoot = holder.querySelector('svg');
+    spriteRoot.removeAttribute('style');
+    spriteRoot.setAttribute('width', '0');
+    spriteRoot.setAttribute('height', '0');
+    document.body.prepend(holder);
   } catch (e) { /* the diagrams still draw, without icons */ }
   for (const key of Object.keys(Architecture.DIAGRAMS)) archSvgs[key] = Architecture.draw(key);
   showArchitecture(archView);
@@ -460,21 +466,114 @@ $('open-legacy').addEventListener('click', () => {
   alert('The old website is private, like at the customer.\n\nAzure portal > VM CONTOSO-SQL14 > Connect > Bastion,\nthen open http://localhost in the browser of the VM.');
 });
 
-$('open-skills').addEventListener('click', async () => {
-  const files = await (await fetch('/api/artifacts')).json();
-  const select = $('artifact-list');
-  select.replaceChildren(...files.map((f) => el('option', '', f)));
-  const preferred = files.find((f) => /03-prerequisite-plan-with-evidence\.md$/.test(f)) || files.find((f) => /03-recommendation\.md$/.test(f));
-  if (preferred) select.value = preferred;
-  const show = async () => {
-    $('artifact-body').textContent = select.value
-      ? await (await fetch(`/api/artifact?path=${encodeURIComponent(select.value)}`)).text()
-      : 'No result yet (the artifacts folder is empty).';
-  };
-  select.onchange = show;
-  await show();
-  $('viewer').showModal();
-});
+/* Results window: the outputs of the skills and tools, grouped by step and rendered like on GitHub. */
+const RESULT_NAMES = [
+  [/^artifacts\/02-code-insights\/index\.md$/, 'Step 2: read the code', 'Code analysis, summary'],
+  [/^artifacts\/02-code-insights\/repos\/[^/]+\/report\.md$/, 'Step 2: read the code', 'Code analysis, contoso-orders'],
+  [/^artifacts\/03-recommendation\.md$/, 'Step 3: decide', 'Recommendation'],
+  [/^artifacts\/03-prerequisite-plan\.md$/, 'Step 3: decide', 'Prerequisite plan, first run'],
+  [/^artifacts\/03-prerequisite-plan-with-evidence\.md$/, 'Step 3: decide', 'Prerequisite plan, with the evidence'],
+  [/^artifacts\/03-evidence\/index\.md$/, 'Step 3: decide', 'Evidence register'],
+  [/^artifacts\/04-modernization-plan\/plan\.md$/, 'Step 4: adapt the code', 'Modernization plan'],
+  [/^artifacts\/04-modernization-plan\/001[^/]*\/modernization-summary\.md$/, 'Step 4: adapt the code', 'Task 1: move to SQL Managed Instance'],
+  [/^artifacts\/04-modernization-plan\/002[^/]*\/cve-fix-summary\.md$/, 'Step 4: adapt the code', 'Task 2: security fixes'],
+  [/^artifacts\/04-modernization-plan\/002[^/]*\/modernization-summary\.md$/, 'Step 4: adapt the code', 'Task 2: summary'],
+  [/^artifacts\/06-validation\.md$/, 'Step 6: check', 'Data validation, this run'],
+  [/^artifacts\/runs\/([^/]+)\/06-validation\.md$/, 'Rehearsals', (m) => `Data validation, ${runLabel(m[1])}`],
+];
+const GROUP_ORDER = ['Step 2: read the code', 'Step 3: decide', 'Step 4: adapt the code', 'Step 6: check', 'Rehearsals', 'Other documents', 'Raw data (JSON)'];
+const STEP_RESULT = { 2: 'artifacts/02-code-insights/index.md', 3: 'artifacts/03-prerequisite-plan-with-evidence.md', 6: 'validation' };
+let resultFiles = [];
+
+function runLabel(name) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})_(\d{2})(\d{2})$/.exec(name);
+  return m ? `${new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}, ${m[4]}:${m[5]}` : name;
+}
+
+function describeResult(path) {
+  for (const [re, group, label] of RESULT_NAMES) {
+    const m = re.exec(path);
+    if (m) return { group, label: typeof label === 'function' ? label(m) : label };
+  }
+  return { group: path.endsWith('.json') ? 'Raw data (JSON)' : 'Other documents', label: path.replace(/^artifacts\//, '') };
+}
+
+const escapeHtml = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Raw HTML inside a result is shown as text, never run.
+if (window.marked) marked.use({ gfm: true, renderer: { html(token) { return escapeHtml(token.raw || token.text || ''); } } });
+
+function resolvePath(base, relative) {
+  const parts = base.split('/').slice(0, -1);
+  for (const seg of relative.split('/')) { if (seg === '..') parts.pop(); else if (seg && seg !== '.') parts.push(seg); }
+  return parts.join('/');
+}
+
+async function showResult(path) {
+  const body = $('artifact-body');
+  const d = describeResult(path);
+  $('viewer-title').textContent = d.label;
+  $('viewer-path').textContent = path;
+  for (const b of document.querySelectorAll('.nav-item')) {
+    const current = b.dataset.path === path;
+    b.setAttribute('aria-current', String(current));
+    if (current && b.closest('details')) b.closest('details').open = true;
+  }
+  const text = await (await fetch(`/api/artifact?path=${encodeURIComponent(path)}`)).text();
+  if (path.endsWith('.json')) {
+    let pretty = text;
+    try { pretty = JSON.stringify(JSON.parse(text), null, 2); } catch (e) { /* shown as is */ }
+    body.replaceChildren(el('pre', 'json', pretty));
+  } else if (path.endsWith('.md') && window.marked) {
+    // The skills write their summary cards as several "> " lines; keep them as separate lines.
+    body.innerHTML = marked.parse(text.replace(/\r\n/g, '\n').replace(/^(>[^\n]*\S)[ \t]*\n(?=>[ \t]*\S)/gm, '$1  \n'));
+    for (const t of body.querySelectorAll('table')) { const wrap = el('div', 'table-wrap'); t.replaceWith(wrap); wrap.append(t); }
+    for (const a of body.querySelectorAll('a[href]')) {
+      const href = a.getAttribute('href');
+      if (/^https?:\/\//i.test(href)) { a.target = '_blank'; a.rel = 'noopener'; continue; }
+      const target = resolvePath(path, href.split('#')[0]);
+      if (resultFiles.includes(target)) a.addEventListener('click', (e) => { e.preventDefault(); showResult(target); });
+      else a.removeAttribute('href');
+    }
+  } else body.replaceChildren(el('pre', '', text));
+  body.scrollTop = 0;
+}
+
+async function openResults(preferred) {
+  resultFiles = await (await fetch('/api/artifacts')).json();
+  const nav = $('viewer-nav');
+  nav.replaceChildren();
+  const groups = new Map(GROUP_ORDER.map((g) => [g, []]));
+  for (const f of resultFiles) {
+    const d = describeResult(f);
+    if (!groups.has(d.group)) groups.set(d.group, []);
+    groups.get(d.group).push({ path: f, ...d });
+  }
+  for (const [group, items] of groups) {
+    if (!items.length) continue;
+    if (group === 'Rehearsals') items.sort((a, b) => b.path.localeCompare(a.path));
+    const folded = group === 'Raw data (JSON)' || group === 'Other documents';
+    const box = el(folded ? 'details' : 'div', 'nav-group');
+    box.append(el(folded ? 'summary' : 'h3', '', folded ? `${group}, ${items.length} files` : group));
+    for (const it of items) {
+      const b = el('button', 'nav-item', it.label);
+      b.type = 'button';
+      b.dataset.path = it.path;
+      b.title = it.path;
+      b.addEventListener('click', () => showResult(it.path));
+      box.append(b);
+    }
+    nav.append(box);
+  }
+  const latestValidation = ['artifacts/06-validation.md', ...resultFiles.filter((f) => /runs\/[^/]+\/06-validation\.md$/.test(f)).sort().reverse()];
+  const wanted = preferred === 'validation' ? latestValidation : [preferred];
+  const first = [...wanted, 'artifacts/03-prerequisite-plan-with-evidence.md', 'artifacts/03-recommendation.md'].find((p) => p && resultFiles.includes(p))
+    || resultFiles.find((f) => f.endsWith('.md'));
+  if (first) await showResult(first);
+  else { $('viewer-title').textContent = 'No result yet'; $('artifact-body').replaceChildren(el('p', 'hint', 'The artifacts folder is empty.')); }
+  if (!$('viewer').open) $('viewer').showModal();
+}
+
+$('open-skills').addEventListener('click', () => openResults());
 
 initArchitecture().then(refresh);
 setInterval(refresh, 5000);
