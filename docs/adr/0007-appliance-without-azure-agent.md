@@ -15,7 +15,7 @@ This makes the appliance behave like an on-premises machine. As a side effect, R
 - **Keep the installer behavior**: we do not turn the agent back on.
 - **Installation**: the `Appliance` phase starts the installer through Run Command without waiting, then follows the progress from the customer server, which checks that the configuration manager listens on port 44368.
 - **Checks afterwards**: the installation is checked from the customer server, and the registration is read from Catalyst (appliance heartbeat).
-- **Manual steps**: through Bastion, which does not need the agent.
+- **Registration and discovery**: driven from the customer server through the configuration manager ([ADR 0009](0009-catalyst-by-script.md)). Bastion, which does not need the agent, stays for troubleshooting.
 - **Created once**: the `Infra` phase creates the appliance VM but never redeploys it, because any VM update would wait for the agent. Its size in `config/settings.json` only applies at creation.
 - **No Run Command cleanup**: the installation Run Command never reports back and ends on its own timeout. Deleting it would also wait for the agent.
 

@@ -26,14 +26,14 @@ Last update: December 4, 2026.
 | One-page README with before, during and after diagrams | Done | Official Azure architecture icons, exported from the cockpit to `docs/media/` |
 | Cockpit, Fluent 2 redesign | Done | 6 steps, architecture tabs (during: live), prerequisite tiles, migration run. Checked by script: no overlap in the diagrams, no horizontal overflow from 1024 to 1920 pixels, WCAG AA text contrast in light and dark mode |
 | Cockpit, automatic refresh | Done | Background refresh beside the actions (a button is never refused because of it), faster during a run, right after each action and when a result changes; age of the state shown next to the verdict; the page reloads itself when its code changes, keeping the view; the results window updates in place. Tested in Edge, including a cockpit server restart |
+| Catalyst project, appliance key, appliance registration and discovery | Done | By script, no portal and no Bastion ([ADR 0009](adr/0009-catalyst-by-script.md)): `Catalyst` then `Appliance` phases, one device-code sign-in. Registered at 13:57 on December 4, CONTOSO-SQL14 discovered with its SQL site at 14:03. Both phases run again: all `OK` |
 
 ## Next, in order
 
-1. **Done by script** (`Catalyst` phase): the Catalyst project `contoso-catalyst` and its tools. **Next**: generate the appliance key, by script if possible ([06-preparation.md](06-preparation.md), step 6).
-2. **Script**: `Appliance` phase again, then **manual, Bastion**: register the appliance and start the discovery (step 8).
-3. **Skills**: once Catalyst has assessed the server, add its assessment and baseline to the evidence, then run the prerequisite plan once more. The target verdict is `ready`, after the sign-off in the wave.
-4. **Catalyst wave**: build it with the approval and manual steps of [02-demo-flow.md](02-demo-flow.md), rehearse, then `Reset`.
-5. **Validation skill**: manual sign-ins on the customer server ([06-preparation.md](06-preparation.md)), then a rehearsal of step 6 with the skill itself.
+1. **Wait for Catalyst data**: SQL Server inventory and the website within about 30 minutes, the performance history over a few hours. Then run the Catalyst assessments (SQL, website, application).
+2. **Skills**: once Catalyst has assessed the server, add its assessment and baseline to the evidence, then run the prerequisite plan once more. The target verdict is `ready`, after the sign-off in the wave.
+3. **Catalyst wave**: build it with the approval and manual steps of [02-demo-flow.md](02-demo-flow.md), rehearse, then `Reset`.
+4. **Validation skill**: manual sign-ins on the customer server ([06-preparation.md](06-preparation.md)), then a rehearsal of step 6 with the skill itself.
 
 ## Open risks
 

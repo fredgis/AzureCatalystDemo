@@ -60,23 +60,13 @@ else {
 # Note: the installation Run Command never reports back (the agent is off). It stays "running" until its
 # own timeout; do not delete it, a deletion would also wait for the agent.
 
-Write-Step 'Azure Catalyst project'
-$projects = @(Invoke-Az @('resource', 'list', '-g', $rg, '--subscription', $sub, '--resource-type', 'Microsoft.Migrate/migrateProjects') | Where-Object { $_ })
-if ($projects.Count -eq 0) {
-    Write-Attention 'No Catalyst project in the resource group yet. Manual step (5 minutes), see docs/06-preparation.md, step 6:'
-    Write-Host "        1. Azure portal > Azure Catalyst > create a project in $rg."
-    Write-Host '        2. Discover > physical servers > appliance name "contosoappl" > Generate key.'
-    Write-Host '        3. Run again: ./scripts/demo.ps1 -Phase Appliance'
-    return
-}
-Write-Ok "Project: $($projects[0].name)"
+Write-Step 'Azure Catalyst project and appliance key'
+$cat = Read-State 'catalyst'
+if (-not $cat -or -not $cat.projectKey) { throw 'Run the Catalyst phase first: ./scripts/demo.ps1 -Phase Catalyst' }
+Write-Ok "Project $($cat.project), appliance $($cat.appliance)"
 
-# Key generation creates a Key Vault, made private by the tenant policy: give the appliance a private path.
+# The appliance Key Vault is private (tenant policy): give the appliance a private path to it.
 $vaults = @(Invoke-Az @('keyvault', 'list', '-g', $rg, '--subscription', $sub) | Where-Object { $_ })
-if ($vaults.Count -eq 0) {
-    Write-Attention 'Appliance key not generated yet (no Key Vault created by Catalyst). Generate the key in the portal, then run this phase again.'
-    return
-}
 $onpremVnetId = ($infra.applianceSubnetId -split '/subnets/')[0]
 $tags = @{}; $s.tags.PSObject.Properties | ForEach-Object { $tags[$_.Name] = $_.Value }
 $paramFile = Join-Path (Get-StateDir) 'params-catalyst-keyvault.json'
@@ -97,11 +87,47 @@ try {
 finally { Remove-Item -LiteralPath $paramFile -ErrorAction SilentlyContinue }
 Write-Ok "Catalyst Key Vault reachable privately from the appliance: $(@($vaults.name) -join ', ')"
 
-Save-State 'appliance' ([ordered]@{ project = $projects[0].name; keyVaults = @($vaults.name); checkedAt = (Get-Date).ToString('s') })
+# Registration and discovery, driven from the customer server through the configuration manager API
+# (scripts/vm/source/81-appliance-register.ps1): no Bastion, no portal. The only manual gesture is the
+# device-code sign-in, once, that Microsoft requires to register an appliance.
+Write-Step 'Appliance registration and discovery'
+$siteUrl = "https://management.azure.com$($cat.siteId)"
+function Get-Discovery {
+    $site = Invoke-Az @('rest', '--method', 'get', '--url', "$($siteUrl)?api-version=2024-07-01-preview")
+    $machines = @((Invoke-Az @('rest', '--method', 'get', '--url', "$siteUrl/machines?api-version=2024-07-01-preview") -AllowFailure).value | Where-Object { $_ })
+    [pscustomobject]@{ Heartbeat = Get-Val $site 'properties.agentDetails.lastHeartBeatUtc'; Machines = $machines }
+}
+$state = Get-Discovery
+if ($state.Heartbeat -and $state.Machines.Count -gt 0) {
+    Write-Ok "Appliance registered (last signal $($state.Heartbeat) UTC)"
+    Write-Ok "Discovered: $(@($state.Machines | ForEach-Object { $_.properties.displayName }) -join ', ')"
+}
+else {
+    $script = Join-Path $Config.Root 'scripts\vm\source\81-appliance-register.ps1'
+    $common = @{ ApplianceIp = $s.vm.appliancePrivateIp; AdminUser = "$vmName\$($s.vm.adminUser)" }
+    $secrets = @{ AdminPassword = (Get-DemoSecret 'vm-admin-password'); ProjectKey = $cat.projectKey }
+    $out = Invoke-VmScript -Config $Config -VmName $s.vm.sourceName -Name 'appliance-register' -ScriptPath $script -TimeoutSeconds 900 -PassThru `
+        -Parameters ($common + @{ Step = 'start' }) -ProtectedParameters $secrets
+    $line = @($out -split "`n" | Where-Object { $_ -like 'DEVICECODE *' }) | Select-Object -Last 1
+    if (-not $line) { throw "The appliance gave no sign-in code:`n$out" }
+    $code = ($line -split ' ')[1]; $url = ($line -split ' ')[2]
+    Save-State 'signin' ([ordered]@{ purpose = 'Azure Catalyst appliance registration'; code = $code; url = $url; expiresAt = (Get-Date).AddMinutes(15).ToUniversalTime().ToString('s') + 'Z' })
+    Write-Attention "Sign-in for the appliance, once: open $url and enter the code $code"
+    Write-Attention "Account: the demo administrator of the tenant. The app shown is Microsoft Azure PowerShell, used by the appliance."
+    Invoke-VmScript -Config $Config -VmName $s.vm.sourceName -Name 'appliance-register-finish' -ScriptPath $script -TimeoutSeconds 5400 -NoWait `
+        -Parameters ($common + @{ Step = 'finish'; Register = $(if ($state.Heartbeat) { 'false' } else { 'true' }); ServerIp = $s.vm.sourcePrivateIp; WindowsUser = "$($s.vm.sourceName)\catalystscan"; SqlUser = 'catalyst_discovery' }) `
+        -ProtectedParameters ($secrets + @{ WindowsPassword = (Get-DemoSecret 'catalystscan-password'); SqlPassword = (Get-DemoSecret 'sql2014-discovery-password') })
+    $deadline = (Get-Date).AddMinutes(40)
+    do {
+        Start-Sleep -Seconds 30
+        $state = Get-Discovery
+        Write-Host "        $(Get-Date -Format 'HH:mm') signal: $(if ($state.Heartbeat) { 'yes' } else { 'not yet' }), servers discovered: $($state.Machines.Count)"
+    } until (($state.Heartbeat -and $state.Machines.Count -gt 0) -or (Get-Date) -gt $deadline)
+    Remove-Item -LiteralPath (Join-Path (Get-StateDir) 'signin.json') -ErrorAction SilentlyContinue
+    if (-not $state.Heartbeat) { throw 'The appliance is not registered after 40 minutes. Log on the customer server: C:\ProgramData\ContosoCatalyst\appliance-register.log' }
+    if ($state.Machines.Count -eq 0) { throw 'Registered, but no server discovered yet. Log on the customer server: C:\ProgramData\ContosoCatalyst\appliance-register.log' }
+    Write-Done "Appliance registered and discovery started: $(@($state.Machines | ForEach-Object { $_.properties.displayName }) -join ', ')"
+}
+Save-State 'appliance' ([ordered]@{ project = $cat.project; keyVaults = @($vaults.name); registered = [bool]$state.Heartbeat; discovered = $state.Machines.Count; checkedAt = (Get-Date).ToString('s') })
+Write-Ok 'SQL Server inventory and web apps follow within about 30 minutes; performance history builds up over hours.'
 
-Write-Step 'Registration and discovery (manual step, 10 minutes, see docs/06-preparation.md, step 8)'
-Write-Host "        1. Portal > VM $vmName > Connect > Bastion. User $($s.vm.adminUser), password: ./scripts/secret.ps1 vm-admin-password"
-Write-Host '        2. On the desktop: Azure Migrate Appliance Configuration Manager. Paste the project key, then Login (device code).'
-Write-Host '        3. Windows server credentials: catalystscan / ./scripts/secret.ps1 catalystscan-password'
-Write-Host '        4. SQL Server credentials: catalyst_discovery / ./scripts/secret.ps1 sql2014-discovery-password'
-Write-Host "        5. Discovery source: $($s.vm.sourcePrivateIp) (Windows Server), then Start discovery."

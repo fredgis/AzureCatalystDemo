@@ -22,7 +22,8 @@ In short: a single script, `scripts/demo.ps1`, split into phases. Every phase ca
 | `Infra` | Deploys the network, the private storage, App Service, Bastion, SQL MI and the VMs |
 | `Source` | Installs SQL Server 2014, IIS, the databases, the discovery accounts and the activity generator on the customer's server |
 | `App` | Deploys the original website to IIS on the customer's server (as in 2014, IIS compiles the source code on the first visit), and publishes the code to the private GitHub repository `contoso-orders`, cloned next to this repository |
-| `Appliance` | Installs the Catalyst appliance on its VM, then gives it a private path to the Key Vault created by Catalyst. The installer turns off the Azure agent of that VM on purpose ([ADR 0007](adr/0007-appliance-without-azure-agent.md)) |
+| `Catalyst` | Creates the Catalyst project and its tools, the discovery sites, the assessment project, the appliance Key Vault and the appliance key ([ADR 0009](adr/0009-catalyst-by-script.md)) |
+| `Appliance` | Installs the Catalyst appliance on its VM, gives it a private path to its Key Vault, then registers it and starts discovery from the customer server: one device-code sign-in. The installer turns off the Azure agent of that VM on purpose ([ADR 0007](adr/0007-appliance-without-azure-agent.md)) |
 | `Status` | Checks everything and writes the state read by the cockpit. With `-Deep`, it also looks inside the VMs |
 | `Start` / `Stop` | Starts or stops the VMs and SQL MI, to pay only while in use |
 | `Deploy` | Builds the branch checked out in `contoso-orders` (normally the modernized one) with MSBuild and publishes it to App Service with a Microsoft Entra token. Keeps the "coming soon" page until the cutover |
@@ -46,7 +47,7 @@ In short: a single script, `scripts/demo.ps1`, split into phases. Every phase ca
 - **Passwords** are generated once, then reused.
 - **SQL MI** is never re-created if it already exists, and its network rules, managed by the service, are never redeployed.
 - **The website** is copied to the server only when its code changed (file fingerprint).
-- **One-time manual steps** (appliance registration) are detected and skipped.
+- **The appliance** is registered only once: a registered appliance that has discovered the server is left as it is.
 
 ## Troubleshooting
 
