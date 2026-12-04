@@ -86,6 +86,27 @@ const TILE_STATES = {
   open: { label: 'Open', color: 'var(--danger)' },
 };
 
+// Short names of the prerequisites of generate-migration-prerequisite-plan (COM: every path, P23: SQL MI through
+// DMS). The full text of the skill is shown under the name in the hover card.
+const PREREQ_NAMES = {
+  'COM-001': 'Source version, edition and OS', 'COM-002': 'Full inventory and blockers', 'COM-003': 'Target sized and in place',
+  'COM-004': 'Least-privilege roles', 'COM-005': 'Network path tested end to end', 'COM-006': 'Encryption and keys',
+  'COM-007': 'Performance baseline', 'COM-008': 'Downtime agreed', 'COM-009': 'Application connections and switch-over',
+  'COM-010': 'Validation defined', 'COM-011': 'Rollback defined', 'COM-012': 'Owners and evidence register',
+  'P23-001': 'SQL Managed Instance provisioned', 'P23-002': 'Compatibility assessment, no blocker', 'P23-003': 'Source and migration permissions',
+  'P23-004': 'Backups: one per file, with checksum', 'P23-005': 'Self-hosted integration runtime', 'P23-006': 'DMS resource provider registered',
+  'P23-007': 'TDE certificate moved first', 'P23-008': 'Outage counted from the start', 'P23-009': 'Integration runtime auto-update',
+};
+const EVIDENCE_TYPES = {
+  target_instance_state: 'Instance state', role_assignment_export: 'Role assignments', target_login_creation: 'Website login on SQL MI',
+  connectivity_test: 'Connectivity test', source_permission_check: 'Source permission check', backup_header_check: 'Backup header check',
+  change_rate_measure: 'Change rate measured', provider_registration: 'Provider registration', freeze_rehearsal: 'Freeze rehearsal',
+  final_backup_set: 'Final backups', dry_run_restore: 'Restore rehearsal', application_switch_rehearsal: 'Switch-over rehearsal',
+  data_validation_rehearsal: 'Data validation rehearsal', rollback_rehearsal: 'Rollback rehearsal', cutover_runbook: 'Cutover runbook',
+};
+let tileData = new Map();
+let evidenceIndex = null;
+
 const VERDICTS = {
   blocked: { label: 'Blocked', cls: 'v-blocked', icon: 'error' },
   ready_with_conditions: { label: 'Ready with conditions', cls: 'v-conditions', icon: 'warning' },
@@ -278,13 +299,12 @@ function renderReadiness(st) {
     counts[r.state] = (counts[r.state] || 0) + 1;
     const t = el('div', `tile s-${r.state}`, r.id);
     t.setAttribute('role', 'listitem');
-    const lines = [`${r.id}: ${r.title}`, (TILE_STATES[r.state] || {}).label];
-    if (r.evidence && r.evidence.length) lines.push(`Evidence: ${r.evidence.join(', ')}`);
-    if (r.expected) lines.push(`Still expected: ${r.expected}`);
-    t.title = lines.filter(Boolean).join('\n');
-    t.setAttribute('aria-label', lines.filter(Boolean).join('. '));
+    t.tabIndex = 0;
+    t.dataset.id = r.id;
+    t.setAttribute('aria-label', `${r.id}, ${PREREQ_NAMES[r.id] || r.title}: ${(TILE_STATES[r.state] || {}).label || r.state}`);
     tiles.append(t);
   }
+  tileData = new Map(register.map((r) => [r.id, r]));
   const settled = (counts.proven || 0) + (counts.na || 0);
   $('verdict-text').textContent = register.length
     ? `${settled} of ${register.length} prerequisites proven or not applicable.`
@@ -314,7 +334,80 @@ function renderReadiness(st) {
     li.append(ic, body);
     expected.append(li);
   }
+  if (tipFor && !document.contains(tipFor)) hideTip();
 }
+
+/* Hover card of a prerequisite tile, at once on hover or keyboard focus: its short name, the text of the
+   skill, its state, and the evidence that proves it or what is still expected. */
+async function loadEvidenceIndex() {
+  if (evidenceIndex) return evidenceIndex;
+  try {
+    const data = await (await fetch('/api/artifact?path=artifacts/03-evidence/evidence.json')).json();
+    evidenceIndex = new Map((Array.isArray(data) ? data : data.evidence || []).map((e) => [e.id, e]));
+  } catch (e) { evidenceIndex = new Map(); }
+  return evidenceIndex;
+}
+
+const tip = el('div', 'tipcard');
+tip.id = 'tipcard';
+tip.setAttribute('role', 'tooltip');
+tip.hidden = true;
+document.body.append(tip);
+let tipFor = null;
+
+function placeTip(tile) {
+  const r = tile.getBoundingClientRect();
+  const w = tip.offsetWidth;
+  const h = tip.offsetHeight;
+  const left = Math.max(8, Math.min(r.left + r.width / 2 - w / 2, innerWidth - w - 8));
+  const top = r.bottom + 8 + h > innerHeight - 8 ? r.top - h - 8 : r.bottom + 8;
+  tip.style.left = `${left + scrollX}px`;
+  tip.style.top = `${top + scrollY}px`;
+}
+
+async function showTip(tile) {
+  const r = tileData.get(tile.dataset.id);
+  if (!r) return;
+  tipFor = tile;
+  const index = await loadEvidenceIndex();
+  if (tipFor !== tile) return;
+  const state = TILE_STATES[r.state] || { label: r.state, color: 'var(--text-3)' };
+  const head = el('div', 'tip-head');
+  const st = el('span', 'tip-state', state.label);
+  st.style.color = state.color;
+  head.append(el('span', `tip-id s-${r.state}`, r.id), st);
+  if (r.blocking && r.state !== 'proven' && r.state !== 'na') head.append(el('span', 'tip-flag', 'Blocks the go decision'));
+  tip.replaceChildren(head, el('p', 'tip-name', PREREQ_NAMES[r.id] || r.id), el('p', 'tip-text', r.title));
+  const ids = r.evidence || [];
+  if (ids.length) {
+    const ul = el('ul', 'tip-evidence');
+    for (const id of ids) {
+      const e = index.get(id);
+      const li = el('li');
+      li.append(el('strong', '', e ? `${id} ${EVIDENCE_TYPES[e.type] || e.type.replace(/_/g, ' ')}` : id));
+      if (e && e.tool) li.append(el('span', '', e.tool));
+      ul.append(li);
+    }
+    tip.append(el('p', 'tip-label', r.state === 'proven' ? 'Proven by' : 'Evidence so far'), ul);
+  }
+  if (r.expected) tip.append(el('p', 'tip-label', 'Still expected'), el('p', 'tip-expected', r.expected));
+  else if (r.state === 'na') tip.append(el('p', 'tip-expected', 'Not needed on this migration path.'));
+  tip.hidden = false;
+  tile.setAttribute('aria-describedby', 'tipcard');
+  placeTip(tile);
+}
+
+function hideTip() {
+  tip.hidden = true;
+  if (tipFor) tipFor.removeAttribute('aria-describedby');
+  tipFor = null;
+}
+
+$('tiles').addEventListener('pointerover', (e) => { const t = e.target.closest('.tile'); if (t && t !== tipFor) showTip(t); });
+$('tiles').addEventListener('pointerleave', hideTip);
+$('tiles').addEventListener('focusin', (e) => { const t = e.target.closest('.tile'); if (t) showTip(t); });
+$('tiles').addEventListener('focusout', hideTip);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideTip(); });
 
 /* Migration run */
 function renderRun(st) {
@@ -481,7 +574,10 @@ function checkVersions(v) {
   if (!v) return;
   if (pageVersion === null) pageVersion = v.page;
   else if (v.page !== pageVersion) { reloadWanted = true; reloadPage(); }
-  if (artifactsVersion !== null && v.artifacts !== artifactsVersion && $('viewer').open) updateResults();
+  if (artifactsVersion !== null && v.artifacts !== artifactsVersion) {
+    evidenceIndex = null;
+    if ($('viewer').open) updateResults();
+  }
   artifactsVersion = v.artifacts;
 }
 

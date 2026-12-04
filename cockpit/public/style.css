@@ -190,6 +190,30 @@ main { max-width: 1560px; margin: 20px auto; padding: 0 32px; display: grid; gap
 .tile.s-catalyst { background: var(--catalyst-tint); color: var(--catalyst); border-color: var(--brand-stroke); }
 .tile.s-signoff { background: var(--warning-tint); color: var(--warning); border-color: var(--warning-stroke); }
 .tile.s-open { background: var(--danger-tint); color: var(--danger); border-color: var(--danger-stroke); }
+.tile { cursor: help; }
+.tile:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+/* Hover card of a prerequisite tile. */
+.tipcard { position: absolute; z-index: 30; width: min(400px, calc(100vw - 16px)); padding: 14px 16px; background: var(--surface); border: 1px solid var(--stroke); border-radius: var(--radius-card); box-shadow: var(--shadow-8); font-size: 13.5px; line-height: 1.45; color: var(--text-2); pointer-events: none; }
+.tipcard[hidden] { display: none; }
+.tip-head { display: flex; align-items: center; gap: 10px; }
+.tip-id { padding: 3px 8px; border-radius: var(--radius-control); font: 600 12.5px/1.2 var(--mono); border: 1px solid transparent; }
+.tip-id.s-proven { background: var(--success-tint); color: var(--success); border-color: var(--success-stroke); }
+.tip-id.s-na { color: var(--text-4); border: 1px dashed var(--stroke-strong); }
+.tip-id.s-catalyst { background: var(--catalyst-tint); color: var(--catalyst); border-color: var(--brand-stroke); }
+.tip-id.s-signoff { background: var(--warning-tint); color: var(--warning); border-color: var(--warning-stroke); }
+.tip-id.s-open { background: var(--danger-tint); color: var(--danger); border-color: var(--danger-stroke); }
+.tip-state { font-weight: 600; }
+.tip-flag { margin-left: auto; font-size: 12px; color: var(--text-3); padding: 2px 8px; border-radius: 999px; background: var(--surface-3); }
+.tip-name { margin-top: 10px; font: 600 15px/1.3 var(--font-display); color: var(--text); }
+.tip-text { margin-top: 4px; color: var(--text-3); }
+.tip-label { margin-top: 10px; font-size: 12.5px; font-weight: 600; color: var(--text); }
+.tip-evidence { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 4px; }
+.tip-evidence li { display: grid; }
+.tip-evidence strong { font-weight: 600; color: var(--text-2); }
+.tip-evidence span { font-size: 12.5px; color: var(--text-3); }
+.tip-expected { margin-top: 2px; color: var(--text-2); }
+
 .tile-legend { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 14px; color: var(--text-2); }
 .tile-legend li { display: flex; align-items: center; gap: 6px; }
 .tile-legend .swatch { width: 14px; height: 14px; border-radius: 3px; }
