@@ -45,6 +45,19 @@ foreach ($t in $tools) {
     Write-Done "Tool added: $($t.label)"
 }
 
+# The portal also registers the tools on the project: without it, the project menus stay greyed out.
+$registered = @((Invoke-Az @('rest', '--method', 'get', '--url', "$($project)?api-version=$api")).properties.registeredTools)
+foreach ($t in $tools) {
+    if ($registered -contains $t.tool) { Write-Ok "Tool registered on the project: $($t.label)"; continue }
+    $toolFile = New-TemporaryFile
+    try {
+        Set-Content -LiteralPath $toolFile -Value (@{ tool = $t.tool } | ConvertTo-Json) -Encoding utf8
+        Invoke-Az @('rest', '--method', 'post', '--url', "$project/registerTool?api-version=$api", '--body', "@$toolFile") | Out-Null
+    }
+    finally { Remove-Item -LiteralPath $toolFile -ErrorAction SilentlyContinue }
+    Write-Done "Tool registered on the project: $($t.label)"
+}
+
 Write-Ok "Portal: https://portal.azure.com/#@$($Config.TenantId)/resource$(([uri]$project).AbsolutePath)/overview"
 
 # Discovery prerequisites, what the portal's "Generate key" creates for physical servers: the Key Vault and
@@ -101,7 +114,7 @@ $assess = Set-ArmIfMissing "Assessment project $assessName" "$providers/Microsof
 
 # The tools record which site and assessment project the appliance works with; the appliance reads them at
 # registration, with API version 2019-06-01, and writes its own details back the same way.
-function Update-SolutionDetails([string]$Solution, [scriptblock]$Change) {
+function Update-SolutionDetails([string]$Solution, [scriptblock]$Change, [string]$Status) {
     $url = "$project/solutions/$($Solution)?api-version=2019-06-01"
     $current = Invoke-Az @('rest', '--method', 'get', '--url', $url)
     $details = [ordered]@{ extendedDetails = [ordered]@{} }
@@ -110,11 +123,13 @@ function Update-SolutionDetails([string]$Solution, [scriptblock]$Change) {
     $ext = [ordered]@{}
     if ($existing -and $existing.PSObject.Properties['extendedDetails'] -and $existing.extendedDetails) { foreach ($p in $existing.extendedDetails.PSObject.Properties) { $ext[$p.Name] = $p.Value } }
     $changed = & $Change $ext
-    if (-not $changed) { return $false }
+    $statusChanged = $Status -and "$(Get-Val $current 'properties.status')" -ne $Status
+    if (-not $changed -and -not $statusChanged) { return $false }
     $details.extendedDetails = $ext
     $props = [ordered]@{}
     foreach ($p in $current.properties.PSObject.Properties) { $props[$p.Name] = $p.Value }
     $props.details = $details
+    if ($Status) { $props.status = $Status }
     Set-Arm $url @{ properties = $props } | Out-Null
     return $true
 }
@@ -135,7 +150,7 @@ $discoveryChanged = Update-SolutionDetails 'Servers-Discovery-ServerDiscovery' {
     $ext['keyVaultUrl'] = $kvUrl
     $ext['masterSiteId'] = $master.id
     return $true
-}
+} -Status 'Active'
 if ($discoveryChanged) { Write-Done "Discovery tool: appliance $appl mapped to $siteName" } else { Write-Ok "Discovery tool knows appliance $appl" }
 $assessChanged = Update-SolutionDetails 'Servers-Assessment-ServerAssessment' {
     param($ext)

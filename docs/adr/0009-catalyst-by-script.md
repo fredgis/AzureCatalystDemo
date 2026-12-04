@@ -14,7 +14,7 @@ The demo must be replayable by script, and the presenter should not spend 15 min
 ## Decision
 
 - **`Catalyst` phase**: creates through Azure Resource Manager what the portal creates.
-  - The project and its 3 tools, as in Microsoft's quickstart template `migrate-project-create`.
+  - The project and its 3 tools, as in Microsoft's quickstart template `migrate-project-create`, then registered on the project (`registerTool`) as the portal does. Without that registration, the project menus in the portal stay greyed out.
   - The server site, the master site (needed for SQL Server and web apps discovery), the assessment project and the appliance Key Vault.
   - The appliance entry in the discovery tool (`applianceNameToSiteIdMapV3`) and the link from the assessment tool to the assessment project (`projectId`).
   - The key: `appliance;PROD;tenant;subscription;resource group;project;one-time key;master site key;discovery endpoint;region;false`. The two middle keys come from the master site action `applianceRegistrationInfo`. The discovery endpoint is the server site `serviceEndpoint`, without the trailing slash.
