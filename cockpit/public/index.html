@@ -264,20 +264,24 @@
 
   <dialog id="viewer" aria-labelledby="viewer-title">
     <div class="viewer">
-      <nav class="viewer-nav" aria-label="Results">
-        <h2>Results</h2>
-        <div id="viewer-nav"></div>
-      </nav>
-      <section class="viewer-main">
-        <header class="viewer-head">
-          <div>
-            <h2 id="viewer-title">Result</h2>
-            <p class="hint" id="viewer-path"></p>
-          </div>
-          <form method="dialog"><button class="btn" type="submit">Close</button></form>
-        </header>
-        <article class="md" id="artifact-body"></article>
-      </section>
+      <header class="viewer-bar">
+        <div class="viewer-steps" id="viewer-steps" role="tablist" aria-label="Results by step"></div>
+        <form method="dialog"><button class="btn subtle" type="submit">Close</button></form>
+      </header>
+      <div class="viewer-body">
+        <nav class="viewer-nav" aria-label="Files in this step">
+          <div id="viewer-nav"></div>
+        </nav>
+        <section class="viewer-main">
+          <header class="viewer-head">
+            <div>
+              <h2 id="viewer-title">Result</h2>
+              <p class="hint" id="viewer-path"></p>
+            </div>
+          </header>
+          <article class="md" id="artifact-body"></article>
+        </section>
+      </div>
     </div>
   </dialog>
 

@@ -657,27 +657,31 @@ $('open-legacy').addEventListener('click', () => {
   alert('The old website is private, like at the customer.\n\nAzure portal > VM CONTOSO-SQL14 > Connect > Bastion,\nthen open http://localhost in the browser of the VM.');
 });
 
-/* Results window: the outputs of the skills and tools, grouped by step and rendered like on GitHub.
-   Listed in the order they are produced: each one feeds the next (the prerequisite plan starts from the
-   recommendation, its second run from the evidence register). */
-const RESULT_NAMES = [
-  [/^artifacts\/02-code-insights\/index\.md$/, 'Step 2: read the code', 'Code analysis, summary'],
-  [/^artifacts\/02-code-insights\/repos\/[^/]+\/report\.md$/, 'Step 2: read the code', 'Code analysis, contoso-orders'],
-  [/^artifacts\/03-input\/recommend-profile\.md$/, 'Step 3: decide', 'Input: Catalyst, the code analysis, the customer'],
-  [/^artifacts\/03-recommendation\.md$/, 'Step 3: decide', '1. Recommendation'],
-  [/^artifacts\/03-prerequisite-plan\.md$/, 'Step 3: decide', '2. Prerequisite plan, from the recommendation'],
-  [/^artifacts\/03-evidence\/index\.md$/, 'Step 3: decide', '3. Evidence register'],
-  [/^artifacts\/03-prerequisite-plan-with-evidence\.md$/, 'Step 3: decide', '4. Prerequisite plan, with the evidence'],
-  [/^artifacts\/04-input\/plan-prompt\.txt$/, 'Step 4: adapt the code', 'Input of the plan, from step 3'],
-  [/^artifacts\/04-modernization-plan\/plan\.md$/, 'Step 4: adapt the code', 'Modernization plan'],
-  [/^artifacts\/04-input\/execute-prompt\.txt$/, 'Step 4: adapt the code', 'Input of the execution, from the plan'],
-  [/^artifacts\/04-modernization-plan\/001[^/]*\/modernization-summary\.md$/, 'Step 4: adapt the code', 'Task 1: move to SQL Managed Instance'],
-  [/^artifacts\/04-modernization-plan\/002[^/]*\/modernization-summary\.md$/, 'Step 4: adapt the code', 'Task 2: summary'],
-  [/^artifacts\/04-modernization-plan\/002[^/]*\/cve-fix-summary\.md$/, 'Step 4: adapt the code', 'Task 2: security fixes'],
-  [/^artifacts\/06-validation\.md$/, 'Step 6: check', 'Data validation'],
-  [/^artifacts\/runs\/([^/]+)\/06-validation\.md$/, 'Step 6: check', (m) => `Data validation (${runLabel(m[1])})`],
+/* Results window: top step ribbon (matching the 6-step journey) + sub-selection for the selected step. */
+const RESULT_STEPS = [
+  { id: 2, title: 'Read the code', tool: 't-modernize', icon: 'code' },
+  { id: 3, title: 'Decide', tool: 't-skills', icon: 'sparkle' },
+  { id: 4, title: 'Adapt the code', tool: 't-modernize', icon: 'code' },
+  { id: 5, title: 'Migrate', tool: 't-catalyst', icon: 'catalyst' },
+  { id: 6, title: 'Check', tool: 't-skills', icon: 'check' },
 ];
-const GROUP_ORDER = ['Step 2: read the code', 'Step 3: decide', 'Step 4: adapt the code', 'Step 6: check', 'Other documents', 'Raw data (JSON)'];
+const RESULT_NAMES = [
+  [/^artifacts\/02-code-insights\/index\.md$/, 2, 'Summary report', 'Report'],
+  [/^artifacts\/02-code-insights\/repos\/[^/]+\/report\.md$/, 2, 'ContosoOrders details', 'Report'],
+  [/^artifacts\/03-input\/recommend-profile\.md$/, 3, 'Inputs (Catalyst, code, customer)', 'Input'],
+  [/^artifacts\/03-recommendation\.md$/, 3, '1. Migration recommendation', 'Skill'],
+  [/^artifacts\/03-prerequisite-plan\.md$/, 3, '2. Prerequisite plan', 'Skill'],
+  [/^artifacts\/04-input\/plan-prompt\.txt$/, 4, 'Plan prompt (from step 3)', 'Input'],
+  [/^artifacts\/04-modernization-plan\/plan\.md$/, 4, 'Modernization plan', 'Plan'],
+  [/^artifacts\/04-input\/execute-prompt\.txt$/, 4, 'Execution prompt', 'Input'],
+  [/^artifacts\/04-modernization-plan\/001[^/]*\/modernization-summary\.md$/, 4, 'Task 1: SQL MI Managed Identity', 'Task'],
+  [/^artifacts\/04-modernization-plan\/002[^/]*\/modernization-summary\.md$/, 4, 'Task 2: Security summary', 'Task'],
+  [/^artifacts\/04-modernization-plan\/002[^/]*\/cve-fix-summary\.md$/, 4, 'Task 2: CVE fixes', 'Task'],
+  [/^artifacts\/03-evidence\/index\.md$/, 5, 'Evidence register', 'Evidence'],
+  [/^artifacts\/03-prerequisite-plan-with-evidence\.md$/, 5, 'Go decision (plan with evidence)', 'Skill'],
+  [/^artifacts\/06-validation\.md$/, 6, 'Post-migration validation', 'Skill'],
+  [/^artifacts\/runs\/([^/]+)\/06-validation\.md$/, 6, (m) => `Post-migration validation (${runLabel(m[1])})`, 'Skill'],
+];
 // Which step of the chain wrote each output. The Results viewer keeps only the latest current output per step
 // and drops out-of-date files and historical rehearsal runs.
 const CHAIN_OUTPUTS = [
@@ -698,31 +702,43 @@ function staleStep(path) {
   return hit && chain && chain[hit[1]] === false ? hit[1] : null;
 }
 function latestResultFiles(files) {
-  // Drop historical run folders except the single newest validation report when no live 06-validation.md exists.
   const hasLiveValidation = files.includes('artifacts/06-validation.md');
   const latestRunValidation = hasLiveValidation
     ? null
     : files.filter((f) => /^artifacts\/runs\/[^/]+\/06-validation\.md$/.test(f)).sort().reverse()[0] || null;
   return files.filter((f) => {
+    if (f === 'artifacts/chain.json') return false;
     if (f.startsWith('artifacts/runs/')) return f === latestRunValidation;
     if (staleStep(f)) return false;
     return true;
   });
 }
-const STEP_RESULT = { 2: 'artifacts/02-code-insights/index.md', 3: 'artifacts/03-recommendation.md', 6: 'validation' };
+const STEP_RESULT = { 2: 'artifacts/02-code-insights/index.md', 3: 'artifacts/03-recommendation.md', 4: 'artifacts/04-modernization-plan/plan.md', 5: 'artifacts/03-prerequisite-plan-with-evidence.md', 6: 'validation' };
 let resultFiles = [];
+let viewerStep = 3;
 
 function runLabel(name) {
   const m = /^(\d{4})-(\d{2})-(\d{2})_(\d{2})(\d{2})$/.exec(name);
   return m ? `${new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}, ${m[4]}:${m[5]}` : name;
 }
 
+function stepForJson(path) {
+  if (/^artifacts\/02-/.test(path)) return 2;
+  if (/^artifacts\/03-(input|recommendation|prerequisite-plan\.)/.test(path)) return 3;
+  if (/^artifacts\/04-/.test(path)) return 4;
+  if (/^artifacts\/(03-evidence|03-prerequisite-plan-with-evidence|05-)/.test(path)) return 5;
+  if (/^artifacts\/06-/.test(path)) return 6;
+  return 5;
+}
+
 function describeResult(path) {
-  for (const [i, [re, group, label]] of RESULT_NAMES.entries()) {
+  for (const [i, [re, step, label, kind]] of RESULT_NAMES.entries()) {
     const m = re.exec(path);
-    if (m) return { group, label: typeof label === 'function' ? label(m) : label, order: i };
+    if (m) return { step, label: typeof label === 'function' ? label(m) : label, kind, raw: false, order: i };
   }
-  return { group: path.endsWith('.json') ? 'Raw data (JSON)' : 'Other documents', label: path.replace(/^artifacts\//, ''), order: RESULT_NAMES.length };
+  const raw = path.endsWith('.json');
+  const short = path.replace(/^artifacts\/(0\d-[^/]+\/)?/, '');
+  return { step: stepForJson(path), label: short, kind: raw ? 'JSON' : 'File', raw, order: RESULT_NAMES.length };
 }
 
 const escapeHtml = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -745,6 +761,7 @@ async function showResult(path, keepPlace = false) {
   const top = body.scrollTop;
   shownText = text;
   const d = describeResult(path);
+  if (d.step !== viewerStep) { viewerStep = d.step; buildResultsNav(); }
   $('viewer-title').textContent = d.label;
   $('viewer-path').textContent = path;
   for (const b of document.querySelectorAll('.nav-item')) {
@@ -771,38 +788,82 @@ async function showResult(path, keepPlace = false) {
   body.scrollTop = keepPlace ? top : 0;
 }
 
-function buildResultsNav() {
-  const nav = $('viewer-nav');
-  const top = nav.scrollTop;
-  const unfolded = new Set([...nav.querySelectorAll('details[open]')].map((d) => d.dataset.group));
-  const current = $('viewer-path').textContent;
-  nav.replaceChildren();
-  const groups = new Map(GROUP_ORDER.map((g) => [g, []]));
+function groupResultsByStep() {
+  const byStep = new Map(RESULT_STEPS.map((s) => [s.id, { docs: [], raw: [] }]));
   for (const f of latestResultFiles(resultFiles)) {
     const d = describeResult(f);
-    if (!groups.has(d.group)) groups.set(d.group, []);
-    groups.get(d.group).push({ path: f, ...d });
+    const bucket = byStep.get(d.step);
+    if (!bucket) continue;
+    (d.raw ? bucket.raw : bucket.docs).push({ path: f, ...d });
   }
-  for (const [group, items] of groups) {
-    if (!items.length) continue;
-    items.sort((a, b) => a.order - b.order || a.path.localeCompare(b.path));
-    const folded = group === 'Raw data (JSON)' || group === 'Other documents';
-    const box = el(folded ? 'details' : 'div', 'nav-group');
-    box.dataset.group = group;
-    if (folded && unfolded.has(group)) box.open = true;
-    box.append(el(folded ? 'summary' : 'h3', '', folded ? `${group}, ${items.length} files` : group));
-    for (const it of items) {
-      const b = el('button', 'nav-item', it.label);
-      b.type = 'button';
-      b.dataset.path = it.path;
-      b.title = it.path;
-      b.setAttribute('aria-current', String(it.path === current));
-      b.addEventListener('click', () => showResult(it.path));
-      box.append(b);
-    }
-    nav.append(box);
+  for (const bucket of byStep.values()) {
+    bucket.docs.sort((a, b) => a.order - b.order || a.path.localeCompare(b.path));
+    bucket.raw.sort((a, b) => a.path.localeCompare(b.path));
   }
-  nav.scrollTop = top;
+  return byStep;
+}
+
+function buildResultsNav() {
+  const byStep = groupResultsByStep();
+  const bar = $('viewer-steps');
+  bar.replaceChildren();
+  const nav = $('viewer-nav');
+  const rawOpen = Boolean(nav.querySelector('.nav-raw[open]'));
+  const current = $('viewer-path').textContent;
+
+  const activeBucket = byStep.get(viewerStep);
+  if (!activeBucket || (!activeBucket.docs.length && !activeBucket.raw.length)) {
+    const firstNonEmpty = RESULT_STEPS.find((s) => { const b = byStep.get(s.id); return b.docs.length || b.raw.length; });
+    if (firstNonEmpty) viewerStep = firstNonEmpty.id;
+  }
+
+  for (const s of RESULT_STEPS) {
+    const b = byStep.get(s.id);
+    const count = b.docs.length;
+    const total = count + b.raw.length;
+    const btn = el('button', `vstep ${s.tool}`);
+    btn.type = 'button';
+    btn.role = 'tab';
+    btn.disabled = total === 0;
+    btn.setAttribute('aria-selected', String(s.id === viewerStep));
+    btn.append(el('span', 'vstep-num', String(s.id)), icon(s.icon), document.createTextNode(s.title));
+    if (count) btn.append(el('span', 'vstep-count', String(count)));
+    btn.addEventListener('click', () => {
+      viewerStep = s.id;
+      buildResultsNav();
+      const first = b.docs[0] || b.raw[0];
+      if (first) showResult(first.path);
+    });
+    bar.append(btn);
+  }
+
+  nav.replaceChildren();
+  const stepDef = RESULT_STEPS.find((s) => s.id === viewerStep) || RESULT_STEPS[0];
+  const bucket = byStep.get(stepDef.id) || { docs: [], raw: [] };
+  nav.className = stepDef.tool;
+  const head = el('div', 'viewer-nav-head');
+  head.append(icon(stepDef.icon), el('span', '', `Step ${stepDef.id} · ${stepDef.title}`));
+  nav.append(head);
+
+  const makeItem = (it) => {
+    const b = el('button', 'nav-item');
+    b.type = 'button';
+    b.dataset.path = it.path;
+    b.title = it.path;
+    b.setAttribute('aria-current', String(it.path === current));
+    b.append(el('span', '', it.label));
+    if (!it.raw && it.kind) b.append(el('span', 'nav-kind', it.kind));
+    b.addEventListener('click', () => showResult(it.path));
+    return b;
+  };
+  for (const it of bucket.docs) nav.append(makeItem(it));
+  if (bucket.raw.length) {
+    const details = el('details', 'nav-raw');
+    if (rawOpen || (!bucket.docs.length)) details.open = true;
+    details.append(el('summary', '', `Raw data (JSON), ${bucket.raw.length}`));
+    for (const it of bucket.raw) details.append(makeItem(it));
+    nav.append(details);
+  }
 }
 
 function firstResult(preferred) {
@@ -815,8 +876,9 @@ function firstResult(preferred) {
 
 async function openResults(preferred) {
   resultFiles = await (await fetch('/api/artifacts')).json();
-  buildResultsNav();
   const first = firstResult(preferred);
+  if (first) viewerStep = describeResult(first).step;
+  buildResultsNav();
   if (first) await showResult(first);
   else { $('viewer-title').textContent = 'No result yet'; $('artifact-body').replaceChildren(el('p', 'hint', 'The artifacts folder is empty.')); }
   if (!$('viewer').open) $('viewer').showModal();
