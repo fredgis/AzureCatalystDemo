@@ -8,14 +8,43 @@
         "artifacts/02-code-insights/aggregate-report.json": "3c390cc11aff16205ed784629f642f388e6904ec4c89d2925f0fdc8b0229b714"
       }
     },
-    "recommend": {
-      "at": "2026-12-04T19:47:38Z",
+    "execute": {
+      "at": "2026-12-04T20:36:57Z",
       "inputs": {
-        "artifacts/03-input/recommend-profile.md": "5bda4e655935de71c8e37440b1d709161f84a34d7e7c31f34e7edd36b2a721ca"
+        "artifacts/04-input/execute-prompt.txt": "ef8472c3440582bbd794975fea72e6e47299efb045dc25cdbafcac01a7da5176"
       },
       "outputs": {
-        "artifacts/03-recommendation.json": "86a212e218bfcc6bfb4f562c4719b8fb04684c80dccbb053acd3eda4aee94272",
-        "artifacts/03-recommendation.md": "75b6b053f8eac72cf91a6c0bfd0d3d9f264cfa1216db139abe0d27f9311ac5fe"
+        "artifacts/04-modernization-plan/tasks.json": "ec3bdac191f7cf19eb5991c4b5323ccd55354fb3e2c805b6deeaab77ea160f08"
+      }
+    },
+    "plan": {
+      "at": "2026-12-04T20:28:04Z",
+      "inputs": {
+        "artifacts/02-code-insights/aggregate-report.json": "3c390cc11aff16205ed784629f642f388e6904ec4c89d2925f0fdc8b0229b714",
+        "artifacts/04-input/plan-prompt.txt": "cd223386ac65b68e4cf1402322daa9974b7ece70d4c275dd81acfece7bcd0435"
+      },
+      "outputs": {
+        "artifacts/04-modernization-plan/plan.md": "c88f2357a5b10e0fa8f3d89a9259450c4f34a0cc404858a51a5e7fe3cbd40123"
+      }
+    },
+    "prerequisites": {
+      "at": "2026-12-04T20:16:29Z",
+      "inputs": {
+        "artifacts/03-recommendation.json": "502634ea43ada90d5179c23374cce48e344d93ecc2cdd730819dbdcba8af7738"
+      },
+      "outputs": {
+        "artifacts/03-prerequisite-plan.json": "a0194d24a532214c6ce11248bc7dc74a69fa3a4eac20cc813d6dd9489add28d8",
+        "artifacts/03-prerequisite-plan.md": "a4739451121a5c8fe3a21801a05cedeb603f90cc495f89bc632466499745600f"
+      }
+    },
+    "recommend": {
+      "at": "2026-12-04T20:06:41Z",
+      "inputs": {
+        "artifacts/03-input/recommend-profile.md": "b0eaac57b9a44e8cf4dde1c12f7cdae47e1ab249f64bd2b25fc10a9bfa48e8b4"
+      },
+      "outputs": {
+        "artifacts/03-recommendation.json": "502634ea43ada90d5179c23374cce48e344d93ecc2cdd730819dbdcba8af7738",
+        "artifacts/03-recommendation.md": "c59e667bc48bb5baafcafdab440c8d29851c2aa79834b63287b2287a943a5ece"
       }
     }
   }

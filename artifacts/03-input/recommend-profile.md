@@ -1,8 +1,8 @@
 # Contoso Orders: input of recommend-migration-path
 
-Built by `scripts/build-input.ps1` at 2026-12-04T19:55:33Z from the outputs of steps 1 and 2 and from the customer's answers, nothing else. Each part says where it comes from; what nobody measured is listed at the end.
+Built by `scripts/build-input.ps1` at 2026-12-04T19:59:43Z from the outputs of steps 1 and 2 and from the customer's answers, nothing else. Each part says where it comes from; what nobody measured is listed at the end.
 
-## Step 1: discovered by Azure Catalyst (project contoso-catalyst, read at 2026-12-04T19:55:33Z)
+## Step 1: discovered by Azure Catalyst (project contoso-catalyst, read at 2026-12-04T19:59:43Z)
 
 - Server CONTOSO-SQL14: Windows Server 2019 Server Datacenter (10.0.17763), 2 cores, 3.9 GB of memory.
 - SQL Server instance MSSQLSERVER on CONTOSO-SQL14: version SQL Server 2014 (build 12.3.6024.0), Express Edition (64-bit). Support status: OutOfSupport, extended security updates: Unknown. 2 user databases, 12 MB of user data, 17 logins, 2 logical CPUs, max server memory not capped (default setting), clustered: false, high availability: false.

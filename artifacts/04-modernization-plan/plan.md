@@ -1,4 +1,4 @@
-# Modernization Plan: Migrate Contoso Orders to Azure App Service with Azure SQL Managed Instance
+# Modernization Plan: Migrate ContosoOrders to Azure App Service and Azure SQL Managed Instance
 
 **Project**: ContosoOrders
 
@@ -7,58 +7,39 @@
 ## Technical Framework
 
 - **Language**: C#
-- **Framework**: ASP.NET MVC 5 on .NET Framework 4.7.2 (no runtime upgrade in this plan)
+- **Framework**: ASP.NET MVC 5 on .NET Framework 4.7.2 (kept in this wave)
 - **Build Tool**: MSBuild
-- **Database**: SQL Server (local SQL login), with a cross-database customer history view that
-  reads a separate `ContosoArchive` database
-- **Key Dependencies**: System.Data.SqlClient, ASP.NET MVC 5, System.Web.Mvc
+- **Database**: SQL Server (2014 era) accessed with ADO.NET and a SQL login in Web.config
+- **Key Dependencies**: System.Data.SqlClient, ASP.NET MVC 5
 
 ---
 
 ## Overview
 
-> This migration moves Contoso Orders from an on-premises-style deployment to Azure App Service
-> (Windows), keeping the existing ASP.NET MVC 5 / .NET Framework 4.7.2 codebase unchanged in
-> runtime terms. The database moves to Azure SQL Managed Instance rather than Azure SQL Database,
-> because the customer history view performs a cross-database query against `ContosoArchive`,
-> which Managed Instance supports and single Azure SQL Database does not. The new architecture
-> will:
+> This migration moves the ContosoOrders web application to Azure App Service (Windows) and its database to Azure SQL Managed Instance. The application currently runs on IIS and connects to SQL Server with a SQL login whose password is stored in Web.config. The target architecture will:
 >
-> - Remove the standing SQL login and its password from `Web.config`, so no database secret ever
->   lives in the repository or in configuration files.
-> - Authenticate to SQL Managed Instance using the App Service system-assigned managed identity
->   through Microsoft Entra-only authentication, removing a long-lived credential as an attack
->   surface.
-> - Continue to serve the existing pages and the `/Home/Health` JSON endpoint unchanged, with the
->   `ContosoOrders` connection string supplied by App Service at runtime instead of being
->   committed to source control.
+> - Run the website on the existing Azure App Service (Windows), so it is hosted on managed Azure infrastructure.
+> - Connect to the existing Azure SQL Managed Instance (fgicat-sqlmi-pl7gxq) with the App Service system-assigned managed identity, so no password is stored in the repository or configuration.
+> - Keep the application behavior unchanged: existing pages, cross-database queries (ContosoArchive) and the /Home/Health JSON endpoint keep working.
 >
-> The migration assumes the target Azure resources (App Service and SQL Managed Instance) already
-> exist and does not provision or modify any infrastructure.
+> The migration keeps ASP.NET MVC 5 on .NET Framework 4.7.2 (no framework upgrade). The Azure resources already exist and are not created or changed by this plan. The work follows three steps: migrate data access to managed identity, remediate dependency CVEs, then deploy to the existing App Service.
 
 ---
 
 ## Migration Impact Summary
 
-| Application   | Original Service      | New Azure Service            | Authentication                     | Comments                                                          |
-|---------------|------------------------|-------------------------------|-------------------------------------|--------------------------------------------------------------------|
-| ContosoOrders | On-prem/IIS hosting    | Azure App Service (Windows)   | N/A (App Service hosting)           | ASP.NET MVC 5 / .NET Framework 4.7.2 kept as-is, no runtime upgrade |
-| ContosoOrders | SQL Server (SQL login) | Azure SQL Managed Instance    | App Service system-assigned MI (Entra-only) | Chosen over Azure SQL Database due to cross-database query to `ContosoArchive` |
+| Application | Original Service | New Azure Service | Authentication | Comments |
+|-------------|------------------|-------------------|----------------|----------|
+| ContosoOrders | IIS with SQL Server (SQL login) | Azure App Service (Windows) | System-assigned managed identity | Existing App Service |
+| ContosoOrders | SQL Server SQL login (contoso_app) | Azure SQL Managed Instance (fgicat-sqlmi-pl7gxq) | Microsoft Entra only, managed identity | Existing instance, Entra-only auth |
 
 ---
 
 ## Open Questions & Questionnaire
 
-- [x] Q: Should the plan include environment/infrastructure provisioning? → A: No — the Azure App
-      Service and SQL Managed Instance resources already exist; this plan must not create or
-      change infrastructure.
-- [x] Q: Should the plan include a .NET runtime upgrade? → A: No — ASP.NET MVC 5 on .NET
-      Framework 4.7.2 is kept as-is.
-- [x] Q: Should the plan include a security/CVE remediation task? → A: Yes (default) — included
-      after the database migration task.
-- [x] Q: Which Azure deployment target should the plan use? → A: Azure App Service (Windows),
-      using the existing resource.
-- [ ] Integration testing was not requested and no provisioned test environment or resource
-      details (resource ID / subscription + resource group) were supplied, so no integration test
-      task was added. Revisit if real-mode integration testing against the existing SQL Managed
-      Instance / App Service becomes needed.
+- [x] Q: Target Azure database? → A: Azure SQL Managed Instance (Azure SQL Database is not suitable: cross-database view and Service Broker).
+- [x] Q: Authentication method? → A: System-assigned managed identity, Authentication=Active Directory Managed Identity, no password.
+- [x] Q: Framework upgrade in this wave? → A: No. Keep ASP.NET MVC 5 on .NET Framework 4.7.2.
+- [x] Q: Infrastructure changes? → A: None. Azure resources already exist.
+- [x] Q: Deployment target? → A: Azure App Service (Windows), existing resource.
+- [ ] Integration testing: not requested, so no integration test task is included. The clarification step could not run because the ask_user tool is not available. Default applied: skip.
