@@ -25,6 +25,7 @@ In short: a single script, `scripts/demo.ps1`, split into phases. Every phase ca
 | `Appliance` | Installs the Catalyst appliance on its VM, then gives it a private path to the Key Vault created by Catalyst. The installer turns off the Azure agent of that VM on purpose ([ADR 0007](adr/0007-appliance-without-azure-agent.md)) |
 | `Status` | Checks everything and writes the state read by the cockpit. With `-Deep`, it also looks inside the VMs |
 | `Start` / `Stop` | Starts or stops the VMs and SQL MI, to pay only while in use |
+| `Deploy` | Builds the branch checked out in `contoso-orders` (normally the modernized one) with MSBuild and publishes it to App Service with a Microsoft Entra token. Keeps the "coming soon" page until the cutover |
 | `Freeze` | Starts the planned downtime on the customer server: maintenance page, background activity stopped, no user session left on the databases |
 | `Backup` | Final backups WITH CHECKSUM, verified, sent to the private storage (one folder per database) |
 | `Restore` | Restores the backups on SQL MI with the Log Replay Service and the instance managed identity. Fallback for the Catalyst wave migration step |

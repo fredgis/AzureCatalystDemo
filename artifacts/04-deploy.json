@@ -1,0 +1,7 @@
+{
+  "deployedAt": "2026-12-04T10:19:44Z",
+  "repository": "https://github.com/fredgis/contoso-orders",
+  "branch": "modernize/to-azure",
+  "commit": "0f555cc31603ded01116b711fcb68d24897d1751",
+  "target": "Azure App Service (Windows), Microsoft Entra sign-in"
+}

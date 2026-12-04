@@ -14,6 +14,21 @@ Three windows on screen: the cockpit (the common thread), the Azure portal (Cata
 | 5. Migrate and switch over | Catalyst | The wave: go decision, website freeze, backup, then DMS restores the databases on SQL MI. The Azure website takes over, and its page shows "Azure SQL Managed Instance". | 10 min |
 | 6. Check | `validate-post-migration-data` skill | Both databases have the same tables and the same row counts. Last approval of the wave. | 3 min |
 
+## Step 4 in detail
+
+The Modernize CLI works on the `contoso-orders` repository, through `scripts/modernize.ps1` ([ADR 0005](adr/0005-modernize-on-pc.md)). The prompts are versioned in `config/`.
+
+| Action | Command | Result |
+|---|---|---|
+| Assess | `./scripts/modernize.ps1 assess --source . --format markdown --no-tty` | Report in `artifacts/02-code-insights/` |
+| Plan | `./scripts/modernize.ps1 plan create (Get-Content -Raw config/modernize-plan-prompt.txt) --plan-name to-azure --language dotnet --no-tty` | Plan in `artifacts/04-modernization-plan/`: SQL MI with managed identity, CVE check, deployment |
+| Execute | In `contoso-orders`, `git checkout -b modernize/to-azure`, then `./scripts/modernize.ps1 plan execute (Get-Content -Raw config/modernize-execute-prompt.txt) --plan-name to-azure --no-tty` | Commits on the branch, then a pull request |
+| Deploy | `./scripts/demo.ps1 -Phase Deploy` | Website on App Service, behind the "coming soon" page until the cutover |
+
+The plan prompt carries the decision of the SQL skills: without it, the Modernize CLI targets Azure SQL Database.
+
+Rehearsal result: [pull request #1](https://github.com/fredgis/contoso-orders/pull/1). The Modernize CLI changed 3 files: the SQL client, the package references and `Web.config`, which now holds no password. It also fixed 2 CVEs.
+
 ## Step 5 in detail
 
 The Catalyst wave drives the cutover. Each wave step has its script, so a step can be replayed on its own.

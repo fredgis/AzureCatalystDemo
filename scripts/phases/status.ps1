@@ -149,6 +149,7 @@ foreach ($a in @(
         @{ key = 'codeInsights'; path = '02-code-insights' },
         @{ key = 'recommendation'; path = '03-recommendation.md' },
         @{ key = 'prerequisites'; path = '03-prerequisite-plan.md' },
+        @{ key = 'deploy'; path = '04-deploy.json' },
         @{ key = 'validation'; path = '06-validation.md' })) {
     $full = Join-Path $artifactsDir $a.path
     if (Test-Path -LiteralPath $full) {
@@ -170,8 +171,8 @@ $steps = @(
         summary = $(if ($status.artifacts.Contains('codeInsights')) { 'Code analysis available in Catalyst' } else { 'Code analysis to run' }) },
     [ordered]@{ id = 3; title = 'Decide'; tool = 'SQL skills'; done = ($status.artifacts.Contains('recommendation') -and $status.artifacts.Contains('prerequisites'))
         summary = $(if ($status.artifacts.Contains('prerequisites')) { 'Target, method and prerequisite plan ready' } elseif ($status.artifacts.Contains('recommendation')) { 'Recommendation ready, prerequisite plan to do' } else { 'Recommendation to ask for' }) },
-    [ordered]@{ id = 4; title = 'Adapt the code'; tool = 'Modernize CLI'; done = $onAppService
-        summary = $(if ($onAppService) { 'Modernized website online on App Service' } else { 'Website still only on the old server' }) },
+    [ordered]@{ id = 4; title = 'Adapt the code'; tool = 'Modernize CLI'; done = ($onAppService -or $status.artifacts.Contains('deploy'))
+        summary = $(if ($onAppService) { 'Modernized website online on App Service' } elseif ($status.artifacts.Contains('deploy')) { 'Modernized website deployed, waiting for the cutover' } else { 'Website still only on the old server' }) },
     [ordered]@{ id = 5; title = 'Migrate and switch over'; tool = 'Catalyst'; done = ($migrated -and $onMi)
         summary = $(if ($migrated -and $onMi) { 'Databases on SQL MI, Azure website connected to them' } elseif ($migrated) { 'Databases on SQL MI, website switch-over to do' } else { 'Databases still on SQL Server 2014' }) },
     [ordered]@{ id = 6; title = 'Check'; tool = 'validate-post-migration-data skill'; done = $status.artifacts.Contains('validation')
