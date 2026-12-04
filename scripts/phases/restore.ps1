@@ -24,17 +24,33 @@ function Get-ManagedDb([string]$Name) {
     Invoke-Az @('sql', 'midb', 'show', '-g', $rg, '--mi', $mi, '-n', $Name, '--subscription', $sub) -AllowFailure
 }
 
+# `az sql midb log-replay start` insists on --storage-sas even with a managed identity, so the restore
+# is started through ARM directly: a managed database created in RestoreExternalBackup mode.
+$body = Join-Path (Get-StateDir) 'lrs-body.json'
 $started = @{}
-foreach ($db in $backup.databases) {
-    $existing = Get-ManagedDb $db.name
-    if ($existing -and $existing.status -eq 'Online') { Write-Ok "$($db.name) already online on $mi"; continue }
-    if ($existing) { Write-Ok "$($db.name): restore in progress ($($existing.status))"; continue }
-    $uri = "https://$($infra.storageAccountName).blob.core.windows.net/$(Split-Path $db.blob -Parent)".Replace('\', '/')
-    Invoke-Az @('sql', 'midb', 'log-replay', 'start', '-g', $rg, '--mi', $mi, '-n', $db.name, '--subscription', $sub,
-        '--storage-uri', $uri, '--storage-identity', 'ManagedIdentity', '--auto-complete', '--last-backup-name', $db.file, '--no-wait') -NoJson | Out-Null
-    $started[$db.name] = (Get-Date).ToUniversalTime()
-    Write-Done "$($db.name): restore started from $($db.file)"
+try {
+    foreach ($db in $backup.databases) {
+        $existing = Get-ManagedDb $db.name
+        if ($existing -and $existing.status -eq 'Online') { Write-Ok "$($db.name) already online on $mi"; continue }
+        if ($existing) { Write-Ok "$($db.name): restore in progress ($($existing.status))"; continue }
+        $folder = ($db.blob -replace '/[^/]+$', '')
+        [ordered]@{
+            location   = $instance.location
+            properties = [ordered]@{
+                createMode               = 'RestoreExternalBackup'
+                storageContainerUri      = "https://$($infra.storageAccountName).blob.core.windows.net/$folder"
+                storageContainerIdentity = 'ManagedIdentity'
+                autoCompleteRestore      = $true
+                lastBackupName           = $db.file
+            }
+        } | ConvertTo-Json | Set-Content -LiteralPath $body -Encoding utf8
+        $url = "https://management.azure.com/subscriptions/$sub/resourceGroups/$rg/providers/Microsoft.Sql/managedInstances/$mi/databases/$($db.name)?api-version=2023-08-01"
+        Invoke-Az @('rest', '--method', 'put', '--url', $url, '--body', "@$body", '--headers', 'Content-Type=application/json') -NoJson | Out-Null
+        $started[$db.name] = (Get-Date).ToUniversalTime()
+        Write-Done "$($db.name): restore started from $($db.file)"
+    }
 }
+finally { Remove-Item -LiteralPath $body -ErrorAction SilentlyContinue }
 
 # Follow until every database is online (a small database takes a few minutes).
 $deadline = (Get-Date).AddMinutes(60)
@@ -46,7 +62,9 @@ foreach ($db in $backup.databases) {
         if ($status -eq 'Online') { break }
         if ($status -in 'Inaccessible', 'Offline', 'Suspect') { throw "$($db.name) is $status on $mi. Details: az sql midb log-replay show -g $rg --mi $mi -n $($db.name)" }
         if (-not $state -and -not $started.ContainsKey($db.name)) { throw "$($db.name) not found on $mi." }
-        Write-Host "        $(Get-Date -Format 'HH:mm:ss') $($db.name): $status"
+        $lrs = Invoke-Az @('sql', 'midb', 'log-replay', 'show', '-g', $rg, '--mi', $mi, '-n', $db.name, '--subscription', $sub) -AllowFailure
+        $detail = if ($lrs) { "LRS $($lrs.status), $($lrs.percentCompleted)%$(if ($lrs.blockReason) { ", blocked: $($lrs.blockReason)" })" } else { '' }
+        Write-Host "        $(Get-Date -Format 'HH:mm:ss') $($db.name): $status $detail"
         Start-Sleep -Seconds 30
     } until ((Get-Date) -gt $deadline)
     if ($status -ne 'Online') { throw "$($db.name) not online after 60 minutes." }

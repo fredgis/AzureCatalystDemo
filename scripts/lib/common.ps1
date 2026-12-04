@@ -53,8 +53,20 @@ function Import-DemoConfig {
     }
 }
 
-# Runs the Azure CLI without going through string concatenation, so JSON bodies and JMESPath are never
-# re-interpreted by cmd.exe. Returns parsed JSON unless -NoJson is used.
+# On Windows, az is a batch file (az.cmd), and cmd.exe would parse ( ) & | in the arguments, such as a
+# Microsoft Graph URL. The CLI is started through its own Python instead, exactly as az.cmd does.
+function Get-AzLauncher {
+    $cmd = (Get-Command az -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+    $python = Join-Path (Split-Path $cmd) '..\python.exe'
+    if ($cmd -like '*.cmd' -and (Test-Path -LiteralPath $python)) {
+        $env:AZ_INSTALLER = 'MSI'
+        return @{ Exe = (Resolve-Path -LiteralPath $python).Path; Prefix = @('-IBm', 'azure.cli') }
+    }
+    @{ Exe = $cmd; Prefix = @() }
+}
+
+# Runs the Azure CLI with an argument array, never a concatenated string, so JSON bodies, URLs and
+# JMESPath reach it untouched. Returns parsed JSON unless -NoJson is used.
 function Invoke-Az {
     [CmdletBinding()]
     param(
@@ -66,7 +78,8 @@ function Invoke-Az {
     try {
         $azArgs = @($Arguments) + @('--only-show-errors')
         if (-not $NoJson -and ($azArgs -notcontains '-o') -and ($azArgs -notcontains '--output')) { $azArgs += @('-o', 'json') }
-        $stdout = & az @azArgs 2> $errFile.FullName
+        $launcher = Get-AzLauncher
+        $stdout = & $launcher.Exe @($launcher.Prefix + $azArgs) 2> $errFile.FullName
         $code = $LASTEXITCODE
         $stderr = (Get-Content -Raw -LiteralPath $errFile.FullName -ErrorAction SilentlyContinue)
         if ($code -ne 0) {
@@ -177,17 +190,24 @@ function Set-SiteOffline {
 # Directory Readers for a service principal (the SQL MI identity needs it to create Microsoft Entra logins).
 # Microsoft Graph, as a tenant administrator. Returns 'OK' or 'DONE'.
 function Grant-DirectoryReaders([string]$PrincipalId) {
-    $role = '88d8e3e3-8f55-4a1e-953a-9b9898b8876b'
-    $roleUrl = "https://graph.microsoft.com/v1.0/directoryRoles(roleTemplateId='$role')"
+    $template = '88d8e3e3-8f55-4a1e-953a-9b9898b8876b'
     $body = Join-Path (Get-StateDir) 'graph-body.json'
     try {
-        $members = Invoke-Az @('rest', '--method', 'get', '--url', "$roleUrl/members?`$select=id") -AllowFailure
-        if (-not $members) {
-            @{ roleTemplateId = $role } | ConvertTo-Json | Set-Content -LiteralPath $body -Encoding utf8
-            Invoke-Az @('rest', '--method', 'post', '--url', 'https://graph.microsoft.com/v1.0/directoryRoles', '--body', "@$body", '--headers', 'Content-Type=application/json') | Out-Null
-            $members = Invoke-Az @('rest', '--method', 'get', '--url', "$roleUrl/members?`$select=id")
+        # A directory role exists in the tenant only once activated: find it, activate it if needed.
+        $role = @((Invoke-Az @('rest', '--method', 'get', '--url', "https://graph.microsoft.com/v1.0/directoryRoles?`$filter=roleTemplateId eq '$template'")).value)[0]
+        if (-not $role) {
+            @{ roleTemplateId = $template } | ConvertTo-Json | Set-Content -LiteralPath $body -Encoding utf8
+            $role = Invoke-Az @('rest', '--method', 'post', '--url', 'https://graph.microsoft.com/v1.0/directoryRoles', '--body', "@$body", '--headers', 'Content-Type=application/json')
         }
-        if (@($members.value.id) -contains $PrincipalId) { return 'OK' }
+        $roleUrl = "https://graph.microsoft.com/v1.0/directoryRoles/$($role.id)"
+        $ids = @(); $page = "$roleUrl/members?`$select=id"
+        while ($page) {
+            $result = Invoke-Az @('rest', '--method', 'get', '--url', $page)
+            $ids += @($result.value | ForEach-Object { $_.id })
+            $next = $result.PSObject.Properties['@odata.nextLink']
+            $page = $(if ($next) { $next.Value } else { $null })
+        }
+        if ($ids -contains $PrincipalId) { return 'OK' }
         @{ '@odata.id' = "https://graph.microsoft.com/v1.0/directoryObjects/$PrincipalId" } | ConvertTo-Json | Set-Content -LiteralPath $body -Encoding utf8
         Invoke-Az @('rest', '--method', 'post', '--url', "$roleUrl/members/`$ref", '--body', "@$body", '--headers', 'Content-Type=application/json') -NoJson | Out-Null
         return 'DONE'

@@ -1,0 +1,17 @@
+{
+  "directoryReaders": "SQL MI identity is a member",
+  "storageRoleAssignments": [
+    {
+      "role": "Storage Blob Data Contributor",
+      "principalType": "User",
+      "isSqlMiIdentity": false
+    },
+    {
+      "role": "Storage Blob Data Reader",
+      "principalType": "ServicePrincipal",
+      "isSqlMiIdentity": true
+    }
+  ],
+  "sqlMiEntraAdmin": "set (user principal, not exported)",
+  "websiteLogin": "Microsoft Entra login for the website managed identity on SQL MI"
+}

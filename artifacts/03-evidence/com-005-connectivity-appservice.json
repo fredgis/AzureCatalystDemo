@@ -1,0 +1,7 @@
+{
+  "testedAt": "2026-12-04T10:50:07Z",
+  "from": "App Service (network integration)",
+  "command": "tcpping <instance>:1433",
+  "connected": true,
+  "output": "Connected to fgicat-sqlmi-pl7gxq.9793e8ce4a95.database.windows.net:1433, time taken: 107ms\r\nConnected to fgicat-sqlmi-pl7gxq.9793e8ce4a95.database.windows.net:1433, time taken: 13ms\r\nConnected to fgicat-sqlmi-pl7gxq.9793e8ce4a95.database.windows.net:1433, time taken: 15ms\r\nConnected to fgicat-sqlmi-pl7gxq.9793e8ce4a95.database.windows.net:1433, time taken: <1ms\r\nComplete: 4/4 successful attempts (100%). Average success time: 33.75ms"
+}

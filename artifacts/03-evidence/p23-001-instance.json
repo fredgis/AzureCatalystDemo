@@ -1,0 +1,13 @@
+{
+  "provisioningState": "Succeeded",
+  "state": "Ready",
+  "sku": "GP_Gen5",
+  "tier": "GeneralPurpose",
+  "vCores": 4,
+  "storageGb": 64,
+  "pricingModel": "Freemium",
+  "publicDataEndpointEnabled": false,
+  "subnet": "snet-sqlmi",
+  "entraOnly": true,
+  "region": "swedencentral"
+}
