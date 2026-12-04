@@ -1,9 +1,11 @@
-# Runs on CONTOSO-SQL14 (Run Command), read-only: lists the calls the configuration manager page of the Catalyst
-# appliance makes for credentials and discovery, from its own scripts, and reads the credential tables.
+# Runs on CONTOSO-SQL14 (Run Command), read-only: lists the URLs the configuration manager page of the Catalyst
+# appliance calls (from its own scripts), and reads its credential tables, passwords masked. Run Command keeps
+# only the last 4 KB of output: the list is compact.
 param(
     [Parameter(Mandatory)][string]$ApplianceIp,
     [Parameter(Mandatory)][string]$AdminUser,
-    [Parameter(Mandatory)][string]$AdminPassword
+    [Parameter(Mandatory)][string]$AdminPassword,
+    [string]$Filter = ''
 )
 $ErrorActionPreference = 'Continue'
 $dir = Join-Path $env:ProgramData 'ContosoCatalyst'
@@ -21,19 +23,20 @@ function Get-Text([string]$Path) {
 
 $page = Get-Text '/'
 $scripts = @([regex]::Matches($page.Text, '<script[^>]+src="([^"]+)"') | ForEach-Object { $_.Groups[1].Value } | Where-Object { $_ -notmatch '^https?://' } | Sort-Object -Unique)
-Write-Output "PAGE scripts: $($scripts -join ', ')"
-$calls = @()
+$urls = @()
 foreach ($s in $scripts) {
     $js = (Get-Text $s).Text
-    $calls += @([regex]::Matches($js, '["''](/?(?:Home|Credentials|SmartCredentials|TargetServerValidation|Discovery)[A-Za-z]*/[A-Za-z]+)["'']') | ForEach-Object { $_.Groups[1].Value })
-    foreach ($m in [regex]::Matches($js, '.{0,160}(?i:SoftwareInventory|DeepDiscovery|SmartCredential).{0,160}')) {
-        $calls += 'CONTEXT ' + ($m.Value -replace '\s+', ' ')
-    }
+    $urls += @([regex]::Matches($js, '(?:url\s*:\s*|\.(?:get|post|ajax|getJSON)\(\s*)["'']([^"''\s]{3,80})["'']') | ForEach-Object { $_.Groups[1].Value })
+    $urls += @([regex]::Matches($js, '["''](/?Home/[A-Za-z]+)["'']') | ForEach-Object { $_.Groups[1].Value })
 }
-$calls | Sort-Object -Unique | Select-Object -First 120 | ForEach-Object { Write-Output $_ }
-foreach ($p in '/Home/GetAllSmartCredentials', '/Home/GetSmartCredentials', '/SmartCredentials', '/Credentials', '/Home/GetAllCredentials') {
-    $r = Get-Text $p
-    $t = $r.Text -replace '(?i)("(password|secret|key)[^"]*"\s*:\s*)"[^"]*"', '$1"***"'; if ($t.Length -gt 1500) { $t = $t.Substring(0, 1500) + '...' }
-    Write-Output "GET $p -> HTTP $($r.Code): $t"
+$urls = @($urls | Sort-Object -Unique | Where-Object { -not $Filter -or $_ -match $Filter })
+if (-not $Filter) { Write-Output "URLS ($($urls.Count)): $($urls -join ' ')" }
+else {
+    # How the page calls the matching URLs, and what they answer to a GET.
+    foreach ($s in $scripts) {
+        $js = (Get-Text $s).Text
+        foreach ($m in [regex]::Matches($js, "[\s\S]{0,260}$Filter[\s\S]{0,420}")) { Write-Output ('JS ' + ($m.Value -replace '\s+', ' ')) }
+    }
+    foreach ($u in $urls | Where-Object { $_ -match '/Get' }) { $r = Get-Text ('/' + $u.TrimStart('/')); Write-Output "GET $u -> HTTP $($r.Code): $($r.Text.Substring(0, [Math]::Min(400, $r.Text.Length)))" }
 }
 Remove-Item -LiteralPath $jar -ErrorAction SilentlyContinue

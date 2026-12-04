@@ -82,11 +82,23 @@ function Get-Short($r) {
     if ($text.Length -gt 400) { $text.Substring(0, 400) + '...' } else { $text }
 }
 
-# The credential of the guest discovery (software inventory, then SQL Server, web apps, dependencies).
+# The credential of the guest discovery (software inventory, then SQL Server, web apps, dependencies), and the
+# switch of the page "Disable the slider if you don't want to perform these features": its mapping mode must be
+# Automatic, so the appliance tries the credentials on the servers itself. In Manual mode it waits for each server
+# to be mapped by hand ("Apps and roles"), and the guest discovery never starts.
+# Values (Appliance.CredentialMappingType of the page): 0 Disabled, 1 Hybrid, 2 Manual, 3 Automatic.
 function Add-InventoryCredential {
     $r = Invoke-Step 'POST' '/Home/AddOrUpdateSmartCredential' @{ credentials = @{ friendlyName = 'contosoinventory'; username = $WindowsUser; password = $WindowsPassword; targetType = 'Windows (Non-domain)'; domain = ''; status = 0 } }
     Write-Log "Software inventory credential: HTTP $($r.Code) $(Get-Short $r)"
     if (-not ($r.Json -and $r.Json.success)) { throw "The software inventory credential was not saved: $(Get-Short $r)" }
+    $mode = (Invoke-Step 'GET' '/Home/GetSmartCredentialToggle' $null).Json.credentialMappingType
+    if ("$mode" -ne '3') {
+        $set = Invoke-Step 'POST' '/Home/SetSmartCredentialToggle' @{ credentialMappingType = '3' } 600
+        Write-Log "Guest discovery mode $mode -> Automatic: HTTP $($set.Code) $(Get-Short $set)"
+        $mode = (Invoke-Step 'GET' '/Home/GetSmartCredentialToggle' $null).Json.credentialMappingType
+        if ("$mode" -ne '3') { throw "The guest discovery mode is still $mode, not Automatic (3): $(Get-Short $set)" }
+    }
+    Write-Log 'Guest discovery mode: Automatic'
 }
 
 switch ($Step) {
