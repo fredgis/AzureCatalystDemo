@@ -17,6 +17,8 @@ $sub = $Config.SubscriptionId; $rg = $Config.ResourceGroup; $mi = $infra.sqlMiNa
 
 $instance = Invoke-Az @('sql', 'mi', 'show', '-g', $rg, '-n', $mi, '--subscription', $sub)
 if ($instance.state -ne 'Ready') { throw "SQL MI $mi is $($instance.state). Wait for it, or run the Start phase." }
+$go = Get-GoDecision
+Write-Ok "Go from step 3: $($go.method); the Log Replay Service is the restore engine of DMS for SQL Managed Instance"
 $backup = Read-Artifact '05-backup.json'
 if (-not $backup) { throw 'No backup evidence (artifacts/05-backup.json): run the Backup phase first.' }
 

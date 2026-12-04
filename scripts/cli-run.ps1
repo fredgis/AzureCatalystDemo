@@ -11,6 +11,8 @@
     the repository root.
     A Copilot CLI session passes COPILOT_* variables to its child processes; they are cleared so that the
     CLI started here behaves like one started by the presenter.
+    -Before runs first, in its own process: it builds the input of the step from the outputs of the steps
+    before it (scripts/build-input.ps1). When it fails, the step does not run.
 
 .EXAMPLE
     ./scripts/cli-run.ps1 -Tool copilot -PromptFile .state/cli-prompt.txt
@@ -22,12 +24,19 @@ param(
     [string]$Command,
     [string]$Resume,
     # Copilot CLI model of the panel (config/cli-presets.json, copilotModel). Empty: the CLI default.
-    [string]$Model
+    [string]$Model,
+    [string]$Before
 )
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot -Parent)
 Get-ChildItem env: | Where-Object Name -like 'COPILOT_*' | ForEach-Object { Remove-Item -LiteralPath "env:$($_.Name)" }
 $env:NO_COLOR = '1'
+
+if ($Before) {
+    & pwsh -NoProfile -Command $Before
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    Write-Host ''
+}
 
 if ($Tool -eq 'copilot') {
     $prompt = Get-Content -Raw -LiteralPath $PromptFile

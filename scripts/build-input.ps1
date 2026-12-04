@@ -1,0 +1,227 @@
+#Requires -Version 7.2
+<#
+.SYNOPSIS
+    Builds the input of a demo step from the outputs of the steps before it. Nothing is typed in between.
+
+.DESCRIPTION
+    The demo is a chain: what a step produces is what the next one reads. This script assembles those inputs
+    and stops, naming the missing step, when an output is not there yet.
+      -For recommend  Input of recommend-migration-path (step 3): what Azure Catalyst discovered (step 1),
+                      what the Modernize CLI found in the code (step 2), and the customer's answers.
+                      Writes artifacts/03-input/recommend-profile.md, and .json with the source of each fact.
+      -For plan       Prompt of "modernize plan create" (step 4): the recommendation (step 3), the code
+                      analysis (step 2), the target as deployed, and the customer's answers.
+                      Writes artifacts/04-input/plan-prompt.txt.
+      -For execute    Prompt of "modernize plan execute" (step 4): the tasks of the modernization plan.
+                      Writes artifacts/04-input/execute-prompt.txt.
+    The customer's answers (config/customer-answers.json) are the only hand-written input of the chain: business
+    answers, never a technical fact. Read-only on Azure.
+
+.EXAMPLE
+    ./scripts/build-input.ps1 -For recommend
+#>
+param([Parameter(Mandatory)][ValidateSet('recommend', 'plan', 'execute')][string]$For)
+
+$ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'lib\common.ps1')
+$Config = Import-DemoConfig
+$sub = $Config.SubscriptionId; $rg = $Config.ResourceGroup
+$now = (Get-Date).ToUniversalTime().ToString('s') + 'Z'
+
+function Get-CustomerAnswers {
+    $path = Join-Path $Config.Root 'config\customer-answers.json'
+    if (-not (Test-Path -LiteralPath $path)) { throw 'No customer answers: config/customer-answers.json is missing.' }
+    Get-Content -Raw -LiteralPath $path | ConvertFrom-Json -Depth 10
+}
+
+# Step 2: the report of the Modernize CLI assessment (AppCAT), copied by scripts/modernize.ps1.
+function Get-CodeAnalysis {
+    $reports = @(Get-ChildItem -LiteralPath (Join-Path (Get-ArtifactsDir) '02-code-insights\repos') -Filter report.json -Recurse -ErrorAction SilentlyContinue)
+    if (-not $reports) { throw 'Step 2 is not done: no code analysis in artifacts/02-code-insights. Run "Analyse the website code" (Modernize CLI).' }
+    $report = Get-Content -Raw -LiteralPath $reports[0].FullName | ConvertFrom-Json -Depth 40
+    $project = @($report.projects)[0]
+    $issues = foreach ($group in @($project.incidents | Group-Object ruleId)) {
+        $rule = $report.rules.($group.Name)
+        $first = @($group.Group)[0]
+        [ordered]@{
+            rule        = $group.Name
+            title       = "$((("$($rule.description)" -split "`n")[0]).Trim().TrimEnd('.'))"
+            severity    = "$($first.targets.'AppService.Windows'.severity)"
+            occurrences = $group.Count
+            files       = @($group.Group | ForEach-Object { $_.location } | Sort-Object -Unique)
+        }
+    }
+    [ordered]@{
+        file        = 'artifacts/' + [IO.Path]::GetRelativePath((Get-ArtifactsDir), $reports[0].FullName).Replace('\', '/')
+        analysedAt  = Format-When (Get-Val $report 'metadata.analysisEndTime')
+        application = "$(Get-Val $project 'properties.appName')"
+        frameworks  = "$(Get-Val $project 'properties.frameworks')" -replace '^\.NETFramework,Version=v', '.NET Framework '
+        languages   = "$(Get-Val $project 'properties.languages')"
+        buildTools  = "$(Get-Val $project 'properties.tools')"
+        issues      = @($issues)
+    }
+}
+
+# Step 1: what the Catalyst appliance discovered, as Azure Catalyst holds it.
+function Get-CatalystDiscovery {
+    $api = 'api-version=2024-12-01-preview'
+    $get = { param([string]$Url) @(Get-Val (Invoke-Az @('rest', '--method', 'get', '--url', $Url) -AllowFailure) 'value' | Where-Object { $_ }) }
+    $masters = @(Invoke-Az @('resource', 'list', '-g', $rg, '--subscription', $sub, '--resource-type', 'Microsoft.OffAzure/masterSites') -AllowFailure | Where-Object { $_ })
+    if (-not $masters) { throw 'Step 1 is not done: no Azure Catalyst discovery yet (Catalyst and Appliance phases).' }
+    $base = "https://management.azure.com$($masters[0].id)"
+    $found = [ordered]@{ readAt = $now; project = $Config.Settings.catalyst.projectName; servers = @(); sqlServers = @(); databases = @(); websites = @() }
+    foreach ($site in @(Invoke-Az @('resource', 'list', '-g', $rg, '--subscription', $sub, '--resource-type', 'Microsoft.OffAzure/serverSites') -AllowFailure | Where-Object { $_ })) {
+        foreach ($m in (& $get "https://management.azure.com$($site.id)/machines?$api")) {
+            $p = $m.properties
+            $found.servers += [ordered]@{
+                name = "$($p.displayName)"; os = "$(Get-Val $p 'operatingSystemDetails.osName')"; osVersion = "$(Get-Val $p 'operatingSystemDetails.osVersion')"
+                cores = Get-Val $p 'numberOfProcessorCore'; memoryMb = Get-Val $p 'allocatedMemoryInMB'
+            }
+        }
+    }
+    foreach ($sqlSite in (& $get "$base/sqlSites?$api")) {
+        foreach ($s in (& $get "$base/sqlSites/$($sqlSite.name)/sqlServers?$api")) {
+            $p = $s.properties
+            if (Get-Val $p 'isDeleted') { continue }
+            $found.sqlServers += [ordered]@{
+                name = "$($p.sqlServerName)"; host = "$($p.hostName)"; version = "$($p.version)"; edition = "$($p.edition)"
+                supportStatus = "$(Get-Val $p 'productSupportStatus.supportStatus')"; supportEnd = "$(Get-Val $p 'productSupportStatus.supportEndDate')"
+                userDatabases = Get-Val $p 'numberOfUserDatabases'; userDatabasesMb = Get-Val $p 'sumOfUserDatabasesSizeInMb'; logins = Get-Val $p 'numOfLogins'
+                logicalCpus = Get-Val $p 'logicalCpuCount'; memoryInUseMb = Get-Val $p 'maxServerMemoryInUseInMb'
+                clustered = Get-Val $p 'isClustered'; highAvailability = Get-Val $p 'isHighAvailabilityEnabled'
+            }
+        }
+        foreach ($d in (& $get "$base/sqlSites/$($sqlSite.name)/sqlDatabases?$api")) {
+            $p = $d.properties
+            if ((Get-Val $p 'isDeleted') -or @('master', 'model', 'msdb', 'tempdb') -contains "$($p.databaseName)") { continue }
+            $found.databases += [ordered]@{ name = "$($p.databaseName)"; server = "$($p.sqlServerName)"; sizeMb = Get-Val $p 'sizeMb'; compatibilityLevel = "$($p.compatibilityLevel)"; status = "$($p.status)" }
+        }
+    }
+    foreach ($webSite in (& $get "$base/webAppSites?$api")) {
+        foreach ($w in (& $get "$base/webAppSites/$($webSite.name)/iisWebApplications?$api")) {
+            $p = $w.properties
+            $frameworks = @(Get-Val $p 'frameworks' | Where-Object { $_ } | ForEach-Object { "$($_.name) $($_.version)".Trim() })
+            $found.websites += [ordered]@{ name = "$(if (Get-Val $p 'displayName') { $p.displayName } else { $w.name })"; server = "$(Get-Val $p 'machineDisplayName')"; frameworks = $frameworks }
+        }
+    }
+    if (-not $found.sqlServers -or -not $found.databases) {
+        throw 'Step 1 is not finished: Azure Catalyst has not discovered SQL Server and its databases yet. The skill waits for what Catalyst measures.'
+    }
+    $found
+}
+
+function Format-When($Value) { if ($Value -is [datetime]) { $Value.ToUniversalTime().ToString('yyyy-MM-dd HH:mm') + ' UTC' } else { "$Value" } }
+function Format-Size($Mb) { if ($null -eq $Mb -or "$Mb" -eq '') { 'size not reported' } elseif ([double]$Mb -ge 1024) { '{0:0.#} GB' -f ([double]$Mb / 1024) } else { '{0:0.#} MB' -f [double]$Mb } }
+
+try {
+switch ($For) {
+    'recommend' {
+        $catalyst = Get-CatalystDiscovery
+        $code = Get-CodeAnalysis
+        $customer = Get-CustomerAnswers
+
+        $lines = @('# Contoso Orders: input of recommend-migration-path', '',
+            "Built by ``scripts/build-input.ps1`` at $now from the outputs of steps 1 and 2 and from the customer's answers, nothing else. Each part says where it comes from; what nobody measured is listed at the end.", '',
+            "## Step 1: discovered by Azure Catalyst (project $($catalyst.project), read at $($catalyst.readAt))", '')
+        foreach ($s in $catalyst.servers) {
+            $lines += "- Server $($s.name): $($s.os) ($($s.osVersion)), $($s.cores) cores, $(Format-Size $s.memoryMb) of memory."
+        }
+        foreach ($s in $catalyst.sqlServers) {
+            $support = $(if ($s.supportStatus) { " Support status: $($s.supportStatus)$(if ($s.supportEnd) { ", until $(([datetime]$s.supportEnd).ToString('yyyy-MM-dd'))" })." } else { '' })
+            $measures = @(
+                $(if ($null -ne $s.userDatabases) { "$($s.userDatabases) user databases" }),
+                $(if ($null -ne $s.userDatabasesMb) { "$(Format-Size $s.userDatabasesMb) of user data" }),
+                $(if ($null -ne $s.logins) { "$($s.logins) logins" }),
+                $(if ($null -ne $s.logicalCpus) { "$($s.logicalCpus) logical CPUs" }),
+                $(if ($null -ne $s.memoryInUseMb) { "$(Format-Size $s.memoryInUseMb) of memory in use" }),
+                $(if ($null -ne $s.clustered) { "clustered: $("$($s.clustered)".ToLower())" }),
+                $(if ($null -ne $s.highAvailability) { "high availability: $("$($s.highAvailability)".ToLower())" })
+            ) | Where-Object { $_ }
+            $lines += "- SQL Server instance $($s.name) on $($s.host): version $($s.version), $($s.edition).$support$(if ($measures) { ' ' + (($measures -join ', ').Substring(0, 1).ToUpper() + ($measures -join ', ').Substring(1)) + '.' })"
+        }
+        $lines += "- Databases: " + (($catalyst.databases | ForEach-Object { "``$($_.name)`` ($(Format-Size $_.sizeMb), compatibility level $($_.compatibilityLevel), $($_.status))" }) -join '; ') + '.'
+        $websites = foreach ($w in $catalyst.websites) { if ($w.frameworks) { '{0} ({1})' -f $w.name, ($w.frameworks -join ', ') } else { $w.name } }
+        $lines += $(if ($websites) { '- Websites on IIS: {0}.' -f ($websites -join '; ') } else { '- Websites on IIS: none reported by Catalyst yet.' })
+        $lines += @('', "## Step 2: found by the Modernize CLI in the code (analysis of $($code.analysedAt), ``$($code.file)``)", '',
+            "- Application $($code.application): $($code.languages), $($code.frameworks), built with $($code.buildTools).")
+        foreach ($i in $code.issues) {
+            $files = ($i.files | ForEach-Object { '`{0}`' -f $_ }) -join ', '
+            $lines += '- {0} ({1}, {2} occurrence{3}): {4}.' -f $i.title, $i.severity, $i.occurrences, $(if ($i.occurrences -ne 1) { 's' } else { '' }), $files
+        }
+        $lines += @('', "## Answered by the customer ($($customer.answeredBy))", '')
+        foreach ($a in $customer.answers) { $lines += "- **$($a.topic)**: $($a.answer)" }
+        $lines += @('', '## Not measured by the steps before', '',
+            '- Recovery model, encryption (TDE), CLR, SQL Agent jobs, linked servers, Service Broker and cross-database dependencies: Azure Catalyst reports them in its SQL assessment, which has not run yet.',
+            '- Performance (CPU, memory, IOPS, log rate): collected by the appliance, read through the Catalyst assessment, which has not run yet.',
+            '- The authentication of the website to SQL Server (SQL login or Windows): the code analysis sees a connection string in Web.config, not its content.')
+
+        $dir = Join-Path (Get-ArtifactsDir) '03-input'
+        New-Item -ItemType Directory -Force -Path $dir | Out-Null
+        $lines -join "`n" | Set-Content -LiteralPath (Join-Path $dir 'recommend-profile.md') -Encoding utf8
+        [ordered]@{ builtAt = $now; catalyst = $catalyst; codeAnalysis = $code; customer = $customer } |
+            ConvertTo-Json -Depth 20 | Set-Content -LiteralPath (Join-Path $dir 'recommend-profile.json') -Encoding utf8
+        Write-Done "Input of step 3 built from Catalyst ($($catalyst.sqlServers.Count) SQL instance, $($catalyst.databases.Count) databases, $($catalyst.websites.Count) websites), the code analysis ($($code.issues.Count) issues) and $($customer.answers.Count) customer answers: artifacts/03-input/recommend-profile.md"
+    }
+
+    'plan' {
+        $rec = Read-Artifact '03-recommendation.json'
+        if (-not $rec) { throw 'Step 3 is not done: no recommendation (artifacts/03-recommendation.json). Run "1. Recommend the migration path".' }
+        $target = "$(Get-Val $rec 'recommendation.target')"
+        $infra = Read-State 'infra'
+        if ($target -notmatch 'Managed Instance') {
+            throw "Step 3 recommends ""$target"", while the demo environment has SQL Managed Instance $($infra.sqlMiName) as its target: the code is not adapted to a target that is not there."
+        }
+        $code = Get-CodeAnalysis
+        $customer = Get-CustomerAnswers
+        $mi = Invoke-Az @('sql', 'mi', 'show', '-g', $rg, '-n', $infra.sqlMiName, '--subscription', $sub)
+        $site = Invoke-Az @('webapp', 'show', '-g', $rg, '-n', $infra.siteName, '--subscription', $sub)
+        $os = $(if ("$($site.kind)" -match 'linux') { 'Linux' } else { 'Windows' })
+        $entraOnly = [bool](Get-Val $mi 'administrators.azureAdOnlyAuthentication')
+        $connection = @($code.issues | Where-Object { $_.rule -like 'Database.*' } | ForEach-Object { $_.files } | Sort-Object -Unique)
+        $notSqlDb = "$((@($rec.eligibilityTrace) | Where-Object { $_.target -eq 'sql_db' } | Select-Object -First 1).reason)"
+        $scope = "$((@($customer.answers) | Where-Object { $_.topic -eq 'Website scope' } | Select-Object -First 1).answer)"
+        $settings = $Config.Settings.appService
+        $tier = "$(Get-Val $rec 'recommendation.tier')"
+
+        $prompt = @(
+            "Migrate $($code.application) to Azure App Service ($os) with $target as its database.",
+            "Decided in step 3 by the recommend-migration-path skill on $(Format-When (Get-Val $rec 'metadata.evaluatedAt')) (status $(Get-Val $rec 'metadata.recommendationStatus')): $target$(if ($tier -and $tier -notmatch 'unknown') { ", $tier" })$(if ($notSqlDb) { ". Not Azure SQL Database: $notSqlDb" } else { '.' })",
+            "The code analysis of step 2 found the database connection in $(if ($connection) { ($connection -join ', ') } else { 'the configuration' }); the application is $($code.languages) on $($code.frameworks)."
+            $(if ($entraOnly) { "The instance $($mi.name) accepts Microsoft Entra authentication only: replace the SQL login and its password with the App Service system-assigned managed identity, using Microsoft.Data.SqlClient and Authentication=$($settings.sqlAuthentication)." }
+              else { "Sign in to the instance $($mi.name) with the App Service system-assigned managed identity, using Microsoft.Data.SqlClient and Authentication=$($settings.sqlAuthentication): no password." }),
+            "App Service provides the connection string named $($settings.connectionStringName) at runtime: remove the password from Web.config and keep no secret in the repository."
+            $(if ($scope) { "Customer scope: $scope" }),
+            'Keep the existing pages and the /Home/Health JSON endpoint, which the demo reads to check the website. The Azure resources already exist: do not create or change infrastructure.'
+        ) | Where-Object { $_ }
+        $dir = Join-Path (Get-ArtifactsDir) '04-input'
+        New-Item -ItemType Directory -Force -Path $dir | Out-Null
+        ($prompt -join ' ') | Set-Content -LiteralPath (Join-Path $dir 'plan-prompt.txt') -Encoding utf8
+        Write-Done "Prompt of the modernization plan built from the recommendation of step 3 ($target), the code analysis of step 2, the deployed target and the customer's scope: artifacts/04-input/plan-prompt.txt"
+    }
+
+    'execute' {
+        $plan = Read-Artifact '04-modernization-plan\tasks.json'
+        if (-not $plan) { throw 'No modernization plan yet (artifacts/04-modernization-plan/tasks.json): run "Modernization plan" first.' }
+        $code = Get-CodeAnalysis
+        $tasks = @($plan.tasks)
+        $run = @($tasks | Where-Object { $_.type -ne 'deployment' } | ForEach-Object { $_.id })
+        $skip = @($tasks | Where-Object { $_.type -eq 'deployment' } | ForEach-Object { $_.id })
+        if (-not $run) { throw 'The modernization plan has no task to run besides its deployment.' }
+        $prompt = @(
+            "Run the tasks $($run -join ', ') of the plan $(Get-Val $plan 'metadata.planName')."
+            $(if ($skip) { "Skip $($skip -join ', '): the Deploy phase of the demo publishes the website to the existing App Service after the database switch-over. Do not run any Azure command." }),
+            "Build with $($code.buildTools) from the Visual Studio Build Tools: $($code.frameworks) project."
+        ) | Where-Object { $_ }
+        $dir = Join-Path (Get-ArtifactsDir) '04-input'
+        New-Item -ItemType Directory -Force -Path $dir | Out-Null
+        ($prompt -join ' ') | Set-Content -LiteralPath (Join-Path $dir 'execute-prompt.txt') -Encoding utf8
+        Write-Done "Prompt of the execution built from the $($tasks.Count) tasks of the modernization plan: artifacts/04-input/execute-prompt.txt"
+    }
+}
+}
+catch {
+    # One readable line in the live CLI panel: the step that is missing.
+    Write-Attention $_.Exception.Message
+    exit 1
+}
+exit 0

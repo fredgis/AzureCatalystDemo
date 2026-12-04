@@ -11,7 +11,8 @@
     - Installs the .NET AppCAT tool, where the Modernize CLI expects it, from the first enabled NuGet
       source when nuget.org is not reachable (corporate networks).
     - Copies each new assessment report to artifacts/02-code-insights/ (the Modernize CLI keeps its
-      outputs out of git in the application repository).
+      outputs out of git in the application repository), and the modernization plan, after "plan create"
+      or "plan execute", to artifacts/04-modernization-plan/: the next steps read them there.
 
 .EXAMPLE
     ./scripts/modernize.ps1 assess --source . --format markdown --no-tty
@@ -63,5 +64,24 @@ if ($new.Count -gt 0) {
     Copy-Item -LiteralPath $new[-1].FullName -Destination $target -Recurse
     Protect-ArtifactPaths -Path $target -LocalPath $app.clone -Placeholder '<contoso-orders>'
     Write-Done "Assessment report copied to artifacts/02-code-insights"
+}
+
+$planAt = [array]::IndexOf([string[]]$Arguments, '--plan-name')
+if ($Arguments.Count -gt 0 -and $Arguments[0] -eq 'plan' -and $planAt -ge 0 -and $planAt + 1 -lt $Arguments.Count) {
+    $planDir = Join-Path $app.clone ".github\modernize\$($Arguments[$planAt + 1])"
+    if (Test-Path -LiteralPath (Join-Path $planDir 'plan.md')) {
+        $target = Join-Path (Get-ArtifactsDir) '04-modernization-plan'
+        if (Test-Path -LiteralPath $target) { Remove-Item -LiteralPath $target -Recurse -Force }
+        New-Item -ItemType Directory -Path $target | Out-Null
+        Copy-Item -LiteralPath (Join-Path $planDir 'plan.md') -Destination $target
+        $tasks = Join-Path $planDir '.metadata\tasks.json'
+        if (Test-Path -LiteralPath $tasks) { Copy-Item -LiteralPath $tasks -Destination $target }
+        foreach ($task in Get-ChildItem -LiteralPath $planDir -Directory | Where-Object { -not $_.Name.StartsWith('.') }) {
+            $files = @(Get-ChildItem -LiteralPath $task.FullName -File | Where-Object { $_.Extension -eq '.md' -or $_.Name -eq 'final-cve-report.json' })
+            if ($files) { $dest = New-Item -ItemType Directory -Force -Path (Join-Path $target $task.Name); $files | Copy-Item -Destination $dest.FullName }
+        }
+        Protect-ArtifactPaths -Path $target -LocalPath $app.clone -Placeholder '<contoso-orders>'
+        Write-Done 'Modernization plan copied to artifacts/04-modernization-plan'
+    }
 }
 exit $code

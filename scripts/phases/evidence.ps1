@@ -110,26 +110,32 @@ if ($run) {
 Add-Evidence 'cutover_runbook' $false $null 'Document in the repository' (Join-Path $Config.Root 'docs\08-cutover-runbook.md') @('COM-008', 'COM-010', 'COM-011', 'COM-012') `
     'Acceptance criteria (offline window up to 1 hour on a Sunday, RPO 0, RTO 1 hour, go/no-go owner), validation plan, rollback with its 30-minute deadline'
 
-# Typed facts. A business value comes from the runbook; a technical one only from a verified record.
+# Typed facts. Nothing is typed here: a business value comes from the customer's answers
+# (config/customer-answers.json), a technical one from a measure of the steps before (Catalyst, the Prepare
+# phase, the rehearsal), and the method from the recommendation of step 3. What nobody measured stays out.
 $verified = { param([string]$Id) [bool]($records | Where-Object { $_.status -eq 'verified' -and $_.supports -contains $Id }) }
-$largestMb = [double]((@((Get-Val $network 'source.contosoOrdersMb'), (Get-Val $network 'source.contosoArchiveMb')) | Measure-Object -Maximum).Maximum)
-$facts = [ordered]@{
-    database_count            = 2
-    largest_database_size_gb  = [math]::Round($largestMb / 1024, 3)
-    target_region             = "$($instance.region)"
-    target_tier               = 'General Purpose'
-    downtime_tolerance        = 'Planned offline window of up to 1 hour, on a Sunday'
-    rpo                       = '0: the source is frozen before the final backup'
-    rto                       = '1 hour'
-    application_cutover_owner = 'Migration lead (the presenter)'
-    dms_migration_mode        = 'OFFLINE'
-    dms_backup_landing_zone   = 'AZURE_BLOB_STORAGE'
-    tde_status                = 'disabled'
-    # Measured by Azure Catalyst, not by these scripts: still open until its assessment is read.
-    performance_baseline_status      = 'UNKNOWN'
-    feature_inventory_status         = 'UNKNOWN'
-    instance_object_inventory_status = 'UNKNOWN'
+$facts = [ordered]@{}
+$discovered = @(Get-Val (Read-Artifact '03-input\recommend-profile.json') 'catalyst.databases' | Where-Object { $_ } | ForEach-Object { $_.name })
+$measured = @("$(Get-Val $network 'source.userDatabases')".Split(',') | Where-Object { $_ })
+$databases = $(if ($discovered) { $discovered } else { $measured })
+if ($databases) { $facts.database_count = $databases.Count }
+$sizes = @((Get-Val $network 'source.contosoOrdersMb'), (Get-Val $network 'source.contosoArchiveMb') | Where-Object { $null -ne $_ })
+if ($sizes) { $facts.largest_database_size_gb = [math]::Round([double](($sizes | Measure-Object -Maximum).Maximum) / 1024, 3) }
+$facts.target_region = "$($instance.region)"
+if ($instance.tier) { $facts.target_tier = "$($instance.tier)" -creplace '([a-z])([A-Z])', '$1 $2' }
+$customer = Get-Content -Raw -LiteralPath (Join-Path $Config.Root 'config\customer-answers.json') | ConvertFrom-Json -Depth 10
+foreach ($answer in @($customer.answers | Where-Object { $_.PSObject.Properties['facts'] })) { foreach ($f in $answer.facts.PSObject.Properties) { $facts[$f.Name] = "$($f.Value)" } }
+$method = "$(Get-Val $recommendation 'recommendation.method')"
+if ($method -match 'DMS') {
+    $facts.dms_migration_mode = $(if ($method -match 'online') { 'ONLINE' } else { 'OFFLINE' })
+    if ($run -and @(Get-Val $backup 'databases' | Where-Object { $_.blob })) { $facts.dms_backup_landing_zone = 'AZURE_BLOB_STORAGE' }
 }
+$encrypted = Get-Val $network 'source.encryptedDatabases'
+if ($null -ne $encrypted) { $facts.tde_status = $(if ([int]$encrypted -eq 0) { 'disabled' } else { 'enabled' }) }
+# Measured by Azure Catalyst, not by these scripts: still open until its assessment is read.
+$facts.performance_baseline_status = 'UNKNOWN'
+$facts.feature_inventory_status = 'UNKNOWN'
+$facts.instance_object_inventory_status = 'UNKNOWN'
 if (& $verified 'P23-003') { $facts.source_permissions = 'sysadmin on the source instance' }
 if (Get-Val $network 'source.ordersLast24h') { $facts.peak_change_rate = "$(Get-Val $network 'source.ordersLast24h') orders in 24 hours, measured" }
 $facts.network_path_status = $(if (& $verified 'COM-005') { 'CONFIRMED' } else { 'UNKNOWN' })

@@ -78,13 +78,15 @@ const RUN_STEPS = [
   { key: 'rollback', label: 'Rollback', icon: 'rollback' },
 ];
 
+// The states of generate-migration-prerequisite-plan, as it writes them in its plan.
 const TILE_STATES = {
-  proven: { label: 'Proven', color: 'var(--success)' },
-  na: { label: 'Not applicable', color: 'var(--text-4)' },
-  catalyst: { label: 'Waiting for Catalyst', color: 'var(--catalyst)' },
-  signoff: { label: 'Waiting for a sign-off', color: 'var(--warning)' },
-  open: { label: 'Open', color: 'var(--danger)' },
+  confirmed: { label: 'Confirmed', color: 'var(--success)' },
+  not_applicable: { label: 'Not applicable', color: 'var(--text-4)' },
+  reported: { label: 'Reported, not verified', color: 'var(--catalyst)' },
+  unknown: { label: 'Not established yet', color: 'var(--warning)' },
+  missing: { label: 'Missing', color: 'var(--danger)' },
 };
+const SETTLED = ['confirmed', 'not_applicable'];
 
 // Short names of the prerequisites of generate-migration-prerequisite-plan (COM: every path, P23: SQL MI through
 // DMS). The full text of the skill is shown under the name in the hover card.
@@ -318,10 +320,10 @@ function renderReadiness(st) {
     tiles.append(t);
   }
   tileData = new Map(register.map((r) => [r.id, r]));
-  const settled = (counts.proven || 0) + (counts.na || 0);
+  const settled = register.filter((r) => SETTLED.includes(r.state)).length;
   $('verdict-text').textContent = register.length
-    ? `${settled} of ${register.length} prerequisites proven or not applicable.`
-    : (p.evidence ? 'Evidence register ready: run the Evidence phase to draw it.' : 'No evidence yet: run Prepare.');
+    ? `The skill counts ${settled} of ${register.length} prerequisites confirmed or not applicable.`
+    : 'The plan lists no prerequisite.';
 
   for (const [state, def] of Object.entries(TILE_STATES)) {
     if (!counts[state]) continue;
@@ -332,17 +334,20 @@ function renderReadiness(st) {
     legend.append(li);
   }
 
+  // What is still open, by the owner the skill gave it.
   const groups = new Map();
-  for (const r of register.filter((x) => ['catalyst', 'signoff', 'open'].includes(x.state))) {
-    const k = r.expected || 'Evidence to collect';
+  for (const r of register.filter((x) => !SETTLED.includes(x.state))) {
+    const k = r.owner || 'No owner given';
     if (!groups.has(k)) groups.set(k, { state: r.state, ids: [] });
-    groups.get(k).ids.push(r.id);
+    const g = groups.get(k);
+    if (r.state === 'missing') g.state = 'missing';
+    g.ids.push(r.id);
   }
-  for (const [what, g] of groups) {
+  for (const [owner, g] of groups) {
     const li = el('li');
-    const ic = icon(g.state === 'catalyst' ? 'catalyst' : g.state === 'signoff' ? 'signoff' : 'warning');
+    const ic = icon(g.state === 'missing' ? 'error' : 'warning');
     ic.style.color = (TILE_STATES[g.state] || {}).color;
-    const body = el('div', '', what);
+    const body = el('div', '', owner);
     body.append(el('span', 'who', g.ids.join(', ')));
     li.append(ic, body);
     expected.append(li);
@@ -389,8 +394,9 @@ async function showTip(tile) {
   const st = el('span', 'tip-state', state.label);
   st.style.color = state.color;
   head.append(el('span', `tip-id s-${r.state}`, r.id), st);
-  if (r.blocking && r.state !== 'proven' && r.state !== 'na') head.append(el('span', 'tip-flag', 'Blocks the go decision'));
+  if (r.blocking && !SETTLED.includes(r.state)) head.append(el('span', 'tip-flag', 'Blocks the go decision'));
   tip.replaceChildren(head, el('p', 'tip-name', PREREQ_NAMES[r.id] || r.id), el('p', 'tip-text', r.title));
+  if (r.owner) tip.append(el('p', 'tip-label', `Owner: ${r.owner}`));
   const ids = r.evidence || [];
   if (ids.length) {
     const ul = el('ul', 'tip-evidence');
@@ -401,10 +407,10 @@ async function showTip(tile) {
       if (e && e.tool) li.append(el('span', '', e.tool));
       ul.append(li);
     }
-    tip.append(el('p', 'tip-label', r.state === 'proven' ? 'Proven by' : 'Evidence so far'), ul);
+    tip.append(el('p', 'tip-label', 'Evidence the skill accepted'), ul);
   }
   if (r.expected) tip.append(el('p', 'tip-label', 'Still expected'), el('p', 'tip-expected', r.expected));
-  else if (r.state === 'na') tip.append(el('p', 'tip-expected', 'Not needed on this migration path.'));
+  else if (r.state === 'not_applicable') tip.append(el('p', 'tip-expected', 'Not needed on this migration path.'));
   tip.hidden = false;
   tile.setAttribute('aria-describedby', 'tipcard');
   placeTip(tile);
@@ -461,7 +467,7 @@ function renderRun(st) {
 function renderDrawerHints(st, runHint) {
   const p = st.prerequisites || {};
   const register = p.register || [];
-  const settled = register.filter((r) => r.state === 'proven' || r.state === 'na').length;
+  const settled = register.filter((r) => SETTLED.includes(r.state)).length;
   const verdict = (VERDICTS[p.verdictWithEvidence || p.verdict] || {}).label;
   const parts = [];
   if (verdict) parts.push(`${planFromRehearsal(st) ? 'Rehearsal plan' : 'Plan'}: ${verdict.toLowerCase()}`);
@@ -677,11 +683,14 @@ $('open-legacy').addEventListener('click', () => {
 const RESULT_NAMES = [
   [/^artifacts\/02-code-insights\/index\.md$/, 'Step 2: read the code', 'Code analysis, summary'],
   [/^artifacts\/02-code-insights\/repos\/[^/]+\/report\.md$/, 'Step 2: read the code', 'Code analysis, contoso-orders'],
+  [/^artifacts\/03-input\/recommend-profile\.md$/, 'Step 3: decide', 'Input: Catalyst, the code analysis, the customer'],
   [/^artifacts\/03-recommendation\.md$/, 'Step 3: decide', '1. Recommendation'],
   [/^artifacts\/03-prerequisite-plan\.md$/, 'Step 3: decide', '2. Prerequisite plan, from the recommendation'],
   [/^artifacts\/03-evidence\/index\.md$/, 'Step 3: decide', '3. Evidence register'],
   [/^artifacts\/03-prerequisite-plan-with-evidence\.md$/, 'Step 3: decide', '4. Prerequisite plan, with the evidence'],
+  [/^artifacts\/04-input\/plan-prompt\.txt$/, 'Step 4: adapt the code', 'Input of the plan, from step 3'],
   [/^artifacts\/04-modernization-plan\/plan\.md$/, 'Step 4: adapt the code', 'Modernization plan'],
+  [/^artifacts\/04-input\/execute-prompt\.txt$/, 'Step 4: adapt the code', 'Input of the execution, from the plan'],
   [/^artifacts\/04-modernization-plan\/001[^/]*\/modernization-summary\.md$/, 'Step 4: adapt the code', 'Task 1: move to SQL Managed Instance'],
   [/^artifacts\/04-modernization-plan\/002[^/]*\/modernization-summary\.md$/, 'Step 4: adapt the code', 'Task 2: summary'],
   [/^artifacts\/04-modernization-plan\/002[^/]*\/cve-fix-summary\.md$/, 'Step 4: adapt the code', 'Task 2: security fixes'],
@@ -884,8 +893,11 @@ function selectCliPreset(id) {
   for (const b of document.querySelectorAll('.cli-preset')) b.setAttribute('aria-current', String(b.dataset.id === id));
   const text = $('cli-text');
   text.readOnly = p.tool !== 'copilot';
-  text.value = p.tool === 'copilot' ? (cli.edited[id] ?? p.prompt) : p.command;
-  $('cli-text-label').textContent = p.tool === 'copilot' ? 'Prompt (you can edit it before running)' : 'Command';
+  text.value = p.tool === 'copilot' ? (cli.edited[id] ?? p.prompt) : [p.before, p.command].filter(Boolean).join('\n');
+  // "before" builds the input of the step from the outputs of the steps before it.
+  $('cli-text-label').textContent = p.tool === 'copilot'
+    ? `Prompt (you can edit it)${p.before ? `, run after ${p.before}, which builds its input` : ''}`
+    : (p.before ? 'Commands: the first one builds the input from the steps before' : 'Command');
   updateCliButtons();
 }
 
@@ -901,7 +913,7 @@ function applyCliRun(run, reset) {
   if (reset || !cli.run || run.id !== cli.run.id) {
     out.replaceChildren();
     const cmd = run.tool === 'copilot' ? `copilot${run.model ? ` --model ${run.model}` : ''} -p "${shorten(run.text.replace(/\s+/g, ' '), 220)}"${run.followUp ? ' --resume' : ''}` : run.text;
-    out.append(el('span', 'cmd', `${run.mode === 'replay' ? 'Replay of the rehearsal\n' : ''}> ${cmd}`));
+    out.append(el('span', 'cmd', `${run.mode === 'replay' ? 'Replay of the rehearsal\n' : ''}${run.before ? `> ${run.before}\n` : ''}> ${cmd}`));
     cli.lineCount = 0;
   }
   if (run.lines && run.lines.length) {

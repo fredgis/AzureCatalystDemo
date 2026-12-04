@@ -24,7 +24,7 @@
 |------------|-------------|--------------|-------------|
 | SQL database connection detected | Potential | 3 | [1](#SQL_database_connection_detected) |
 | Local OS environment access detected | Potential | 1 | [1](#Local_OS_environment_access_detected) |
-| System.Data.SqlClient dependency detected | Optional | 3 | [31](#System_Data_SqlClient_dependency_detected) |
+| Synchronous API usage detected | Optional | 1 | [8](#Synchronous_API_usage_detected) |
 | Static content detected | Optional | 3 | [1](#Static_content_detected) |
 | Connection strings without configuration builders detected | Optional | 3 | [1](#Connection_strings_without_configuration_builders_detected) |
 
@@ -40,44 +40,21 @@
 <details id="Local_OS_environment_access_detected">
 <summary><b>Local OS environment access detected</b> — affected files</summary>
 
-- `ContosoOrders\App_Code\OrdersRepository.cs (line 142, col 68)`
+- `ContosoOrders\App_Code\OrdersRepository.cs (line 144, col 68)`
 
 </details>
 
-<details id="System_Data_SqlClient_dependency_detected">
-<summary><b>System.Data.SqlClient dependency detected</b> — affected files</summary>
+<details id="Synchronous_API_usage_detected">
+<summary><b>Synchronous API usage detected</b> — affected files</summary>
 
-- `ContosoOrders\Web.config`
-- `ContosoOrders\App_Code\OrdersRepository.cs (line 17, col 12)`
-- `ContosoOrders\App_Code\OrdersRepository.cs (line 17, col 35)`
-- `ContosoOrders\App_Code\OrdersRepository.cs (line 138, col 48)`
-- `ContosoOrders\App_Code\OrdersRepository.cs (line 15, col 23)`
-- `ContosoOrders\App_Code\OrdersRepository.cs (line 29, col 23)`
-- `ContosoOrders\App_Code\OrdersRepository.cs (line 29, col 44)`
-- `ContosoOrders\App_Code\OrdersRepository.cs (line 93, col 23)`
-- `ContosoOrders\App_Code\OrdersRepository.cs (line 93, col 44)`
-- `ContosoOrders\App_Code\OrdersRepository.cs (line 42, col 23)`
-- `ContosoOrders\App_Code\OrdersRepository.cs (line 42, col 44)`
-- `ContosoOrders\App_Code\OrdersRepository.cs (line 144, col 19)`
-- `ContosoOrders\App_Code\OrdersRepository.cs (line 144, col 40)`
-- `ContosoOrders\App_Code\OrdersRepository.cs (line 120, col 19)`
-- `ContosoOrders\App_Code\OrdersRepository.cs (line 120, col 40)`
-- `ContosoOrders\App_Code\OrdersRepository.cs (line 86, col 23)`
-- `ContosoOrders\App_Code\OrdersRepository.cs (line 86, col 44)`
-- `ContosoOrders\App_Code\OrdersRepository.cs (line 68, col 23)`
-- `ContosoOrders\App_Code\OrdersRepository.cs (line 68, col 44)`
-- `ContosoOrders\App_Code\OrdersRepository.cs (line 62, col 23)`
-- `ContosoOrders\App_Code\OrdersRepository.cs (line 62, col 44)`
-- `ContosoOrders\App_Code\OrdersRepository.cs (line 25, col 19)`
-- `ContosoOrders\App_Code\OrdersRepository.cs (line 82, col 19)`
-- `ContosoOrders\App_Code\OrdersRepository.cs (line 132, col 19)`
-- `ContosoOrders\App_Code\OrdersRepository.cs (line 119, col 19)`
-- `ContosoOrders\App_Code\OrdersRepository.cs (line 98, col 27)`
-- `ContosoOrders\App_Code\OrdersRepository.cs (line 33, col 23)`
-- `ContosoOrders\App_Code\OrdersRepository.cs (line 46, col 23)`
-- `ContosoOrders\App_Code\OrdersRepository.cs (line 63, col 23)`
-- `ContosoOrders\App_Code\OrdersRepository.cs (line 69, col 23)`
-- `ContosoOrders\App_Code\OrdersRepository.cs (line 147, col 19)`
+- `ContosoOrders\App_Code\OrdersRepository.cs (line 91, col 34)`
+- `ContosoOrders\App_Code\OrdersRepository.cs (line 128, col 39)`
+- `ContosoOrders\App_Code\OrdersRepository.cs (line 100, col 45)`
+- `ContosoOrders\App_Code\OrdersRepository.cs (line 35, col 41)`
+- `ContosoOrders\App_Code\OrdersRepository.cs (line 48, col 41)`
+- `ContosoOrders\App_Code\OrdersRepository.cs (line 65, col 41)`
+- `ContosoOrders\App_Code\OrdersRepository.cs (line 71, col 41)`
+- `ContosoOrders\App_Code\OrdersRepository.cs (line 149, col 37)`
 
 </details>
 

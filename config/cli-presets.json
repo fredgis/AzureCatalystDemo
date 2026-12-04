@@ -1,5 +1,5 @@
 {
-  "description": "What the live CLI panel of the cockpit runs, step by step. Copilot CLI prompts can be edited in the panel before running; Modernize CLI commands run as written. live=false: shown and replayed only.",
+  "description": "What the live CLI panel of the cockpit runs, step by step. Each step reads only the outputs of the steps before it: \"before\" builds that input first (scripts/build-input.ps1), and the step does not run when an output is missing. Copilot CLI prompts can be edited in the panel; Modernize CLI commands run as written. live=false: shown and replayed only. Copilot CLI and the Modernize CLI both run with Claude Haiku 5.5 (copilotModel, and --model in the Modernize commands).",
   "copilotModel": "claude-haiku-5.5",
   "presets": [
     {
@@ -7,8 +7,8 @@
       "step": 2,
       "tool": "modernize",
       "title": "Analyse the website code",
-      "summary": "The Modernize CLI reads contoso-orders and lists what must change for Azure.",
-      "command": "./scripts/modernize.ps1 assess --source . --format markdown --no-tty",
+      "summary": "The Modernize CLI reads contoso-orders and lists what must change for Azure. Its report is the input of steps 3 and 4.",
+      "command": "./scripts/modernize.ps1 assess --source . --format markdown --model claude-haiku-5.5 --no-tty",
       "result": "artifacts/02-code-insights/index.md",
       "live": true
     },
@@ -17,8 +17,9 @@
       "step": 3,
       "tool": "copilot",
       "title": "1. Recommend the migration path",
-      "summary": "recommend-migration-path: target and method, from what Catalyst measured and what the customer answered.",
-      "prompt": "Use the skill recommend-migration-path of the microsoft-sql-migration plugin. The estate and the customer answers are in config/skills/recommend-profile.md. Do not ask questions: keep unknowns as unknown. Write the recommendation card to artifacts/03-recommendation.md and the JSON result to artifacts/03-recommendation.json. End with three short lines: the target, the method, and why not Azure SQL Database.",
+      "summary": "recommend-migration-path: target and method, from what Catalyst discovered (step 1), what the Modernize CLI found in the code (step 2) and the customer's answers.",
+      "before": "./scripts/build-input.ps1 -For recommend",
+      "prompt": "Use the skill recommend-migration-path of the microsoft-sql-migration plugin. Its input is artifacts/03-input/recommend-profile.md: what Azure Catalyst discovered (step 1), what the Modernize CLI found in the code (step 2) and the customer's answers, each with its source. Use nothing else, and do not ask questions: what the input does not give stays unknown. Write the recommendation card to artifacts/03-recommendation.md and the JSON result to artifacts/03-recommendation.json. End with three short lines: the target, the method, and why not Azure SQL Database.",
       "result": "artifacts/03-recommendation.md",
       "live": true
     },
@@ -27,8 +28,8 @@
       "step": 3,
       "tool": "copilot",
       "title": "2. Prerequisite plan, from the recommendation",
-      "summary": "generate-migration-prerequisite-plan: what must be ready, with its owner and evidence, and a verdict.",
-      "prompt": "Use the skill generate-migration-prerequisite-plan of the microsoft-sql-migration plugin, with the recommendation in artifacts/03-recommendation.json as its input (target and method). Do not ask questions. Write the plan to artifacts/03-prerequisite-plan.md and its JSON to artifacts/03-prerequisite-plan.json. End with the verdict and the number of items missing, unknown, confirmed and not applicable.",
+      "summary": "generate-migration-prerequisite-plan, from the recommendation just made: what must be ready, with its owner and evidence, and a verdict.",
+      "prompt": "Use the skill generate-migration-prerequisite-plan of the microsoft-sql-migration plugin. Its only input is the recommendation of the previous step, artifacts/03-recommendation.json (target and method). Do not ask questions. Write the plan to artifacts/03-prerequisite-plan.md and its JSON to artifacts/03-prerequisite-plan.json. End with the verdict and the number of items missing, unknown, confirmed and not applicable.",
       "result": "artifacts/03-prerequisite-plan.md",
       "live": true
     },
@@ -37,7 +38,8 @@
       "step": 3,
       "tool": "copilot",
       "title": "3. Prerequisite plan, with the evidence",
-      "summary": "The same skill again, with the evidence collected by the scripts and by Catalyst: the verdict moves.",
+      "summary": "The same skill again, with the evidence collected since: the request is rebuilt from the current recommendation and the evidence records, and the verdict moves.",
+      "before": "./scripts/demo.ps1 -Phase Evidence",
       "prompt": "Use the skill generate-migration-prerequisite-plan of the microsoft-sql-migration plugin with the request in artifacts/03-evidence/prerequisite-request.json: the recommendation plus the evidence records collected by the demo scripts, each with its sha256. Check every hash against its file. Do not ask questions. Write the plan to artifacts/03-prerequisite-plan-with-evidence.md and its JSON to artifacts/03-prerequisite-plan-with-evidence.json. End with the verdict, what changed since artifacts/03-prerequisite-plan.json, and what remains open with who closes it.",
       "result": "artifacts/03-prerequisite-plan-with-evidence.md",
       "live": true
@@ -47,8 +49,9 @@
       "step": 4,
       "tool": "modernize",
       "title": "Modernization plan",
-      "summary": "The Modernize CLI plans the move to App Service and SQL Managed Instance, the target chosen by the SQL skills.",
-      "command": "./scripts/modernize.ps1 plan create (Get-Content -Raw config/modernize-plan-prompt.txt) --plan-name to-azure --language dotnet --no-tty",
+      "summary": "The Modernize CLI plans the move from the report of step 2 (--assess-file-path) and a prompt built from the recommendation of step 3 and the target as deployed.",
+      "before": "./scripts/build-input.ps1 -For plan",
+      "command": "./scripts/modernize.ps1 plan create (Get-Content -Raw artifacts/04-input/plan-prompt.txt) --plan-name to-azure --language dotnet --assess-file-path (Resolve-Path artifacts/02-code-insights/aggregate-report.json).Path --overwrite --model claude-haiku-5.5 --no-tty",
       "result": "artifacts/04-modernization-plan/plan.md",
       "live": true
     },
@@ -57,8 +60,9 @@
       "step": 4,
       "tool": "modernize",
       "title": "Execute the plan",
-      "summary": "About 20 minutes, and it opens a pull request: run the day before. On stage, replay it and show the pull request.",
-      "command": "./scripts/modernize.ps1 plan execute (Get-Content -Raw config/modernize-execute-prompt.txt) --plan-name to-azure --no-tty",
+      "summary": "About 20 minutes, and it opens a pull request: run it during the rehearsal. On stage, replay it and show the pull request. Its prompt comes from the tasks of the plan.",
+      "before": "./scripts/build-input.ps1 -For execute",
+      "command": "./scripts/modernize.ps1 plan execute (Get-Content -Raw artifacts/04-input/execute-prompt.txt) --plan-name to-azure --model claude-haiku-5.5 --no-tty",
       "result": "artifacts/04-modernization-plan/plan.md",
       "live": false
     }

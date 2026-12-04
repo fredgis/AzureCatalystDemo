@@ -3,5 +3,5 @@
   "login": "Microsoft Entra login (FROM EXTERNAL PROVIDER) on the instance",
   "engineEdition": 8,
   "databaseUsers": "created at the cutover, once the databases are on the instance",
-  "collectedAt": "2026-12-04T11:42:09Z"
+  "collectedAt": "2026-12-04T15:04:28Z"
 }

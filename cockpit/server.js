@@ -160,9 +160,12 @@ let copilotSession = null;
 function startCli(preset, text, followUp) {
   const started = Date.now();
   const model = preset.tool === 'copilot' ? loadPresetsFile().copilotModel || '' : '';
-  const run = { id: String(started), presetId: preset.id, tool: preset.tool, mode: 'live', text, followUp, model, startedAt: new Date(started).toISOString(), endedAt: null, exitCode: null, stopped: false, lines: [], partial: '' };
+  // A follow-up question carries on the conversation: its input is already built.
+  const before = followUp ? '' : preset.before || '';
+  const run = { id: String(started), presetId: preset.id, tool: preset.tool, mode: 'live', text, before, followUp, model, startedAt: new Date(started).toISOString(), endedAt: null, exitCode: null, stopped: false, lines: [], partial: '' };
   cli = run;
   const args = ['-NoProfile', '-File', path.join(ROOT, 'scripts', 'cli-run.ps1')];
+  if (before) args.push('-Before', before);
   if (preset.tool === 'copilot') {
     const promptFile = path.join(ROOT, '.state', 'cli-prompt.txt');
     fs.mkdirSync(path.dirname(promptFile), { recursive: true });
@@ -192,7 +195,7 @@ function startCli(preset, text, followUp) {
     }
     if (code === 0 && !run.stopped && !followUp) {
       fs.mkdirSync(CLI_RUNS, { recursive: true });
-      fs.writeFileSync(transcriptFile(preset.id), JSON.stringify({ presetId: preset.id, tool: preset.tool, text, model, startedAt: run.startedAt, durationMs: Date.now() - started, lines: run.lines }));
+      fs.writeFileSync(transcriptFile(preset.id), JSON.stringify({ presetId: preset.id, tool: preset.tool, text, before, model, startedAt: run.startedAt, durationMs: Date.now() - started, lines: run.lines }));
     }
   };
   child.stdout.on('data', collect);
@@ -205,7 +208,7 @@ function startReplay(preset) {
   let saved;
   try { saved = JSON.parse(fs.readFileSync(transcriptFile(preset.id), 'utf8')); } catch { return false; }
   const started = Date.now();
-  const run = { id: String(started), presetId: preset.id, tool: preset.tool, mode: 'replay', text: saved.text, model: saved.model || '', followUp: false, recordedAt: saved.startedAt, recordedMs: saved.durationMs, startedAt: new Date(started).toISOString(), endedAt: null, exitCode: null, stopped: false, lines: [], partial: '' };
+  const run = { id: String(started), presetId: preset.id, tool: preset.tool, mode: 'replay', text: saved.text, before: saved.before || '', model: saved.model || '', followUp: false, recordedAt: saved.startedAt, recordedMs: saved.durationMs, startedAt: new Date(started).toISOString(), endedAt: null, exitCode: null, stopped: false, lines: [], partial: '' };
   cli = run;
   const scale = Math.min(1, REPLAY_MAX_MS / Math.max(1, saved.durationMs));
   let i = 0;

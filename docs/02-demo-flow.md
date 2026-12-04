@@ -14,18 +14,34 @@ Three windows on screen: the cockpit (the common thread), the Azure portal (Cata
 | 5. Migrate | Catalyst | The wave: go decision, website freeze, backup, then DMS restores the databases on SQL MI. The Azure website takes over, and its page shows "Azure SQL Managed Instance". | 10 min |
 | 6. Check | `validate-post-migration-data` skill | Both databases have the same tables and the same row counts. Last approval of the wave. | 3 min |
 
+## The chain: each step reads what the steps before produced
+
+Nothing is typed between two steps. The only hand-written input is what the customer answered, in `config/customer-answers.json`: business answers, never a technical fact. `scripts/build-input.ps1` builds the input of a step from the outputs before it, and the live CLI panel runs it first; when an output is missing, the step does not run and says which step comes first.
+
+| Step | Reads | Produces |
+|---|---|---|
+| 1. Discover | The customer's server, through the appliance | In Catalyst: the server, SQL Server, its databases and websites, then the assessments |
+| 2. Read the code | The `contoso-orders` repository | `artifacts/02-code-insights/`, the report of the Modernize CLI |
+| 3. Recommendation | `artifacts/03-input/recommend-profile.md`, built from step 1 (read from Catalyst), step 2 and the customer's answers | `artifacts/03-recommendation.json` |
+| 3. Prerequisite plan | The recommendation | `artifacts/03-prerequisite-plan.json` |
+| 3. Plan with the evidence | `artifacts/03-evidence/prerequisite-request.json`, built by the Evidence phase from the recommendation, the evidence of the Prepare phase and of the last rehearsal, and the customer's answers | `artifacts/03-prerequisite-plan-with-evidence.json`, with the verdict |
+| 4. Modernization plan | `artifacts/04-input/plan-prompt.txt`, built from the recommendation, the code analysis, the target as deployed and the customer's scope | `artifacts/04-modernization-plan/`: plan and tasks |
+| 4. Execution | `artifacts/04-input/execute-prompt.txt`, built from the tasks of the plan | Commits and a pull request; the Deploy phase publishes it (`04-deploy.json`) |
+| 5. Migrate | The go of step 3 (recommended method and verdict of the plan), and the databases listed by step 1 | `05-freeze.json` (with the go), `05-backup.json`, `05-restore.json`, `05-cutover.json` |
+| 6. Check | The databases of step 5 | `06-validation.md` |
+
 ## Step 4 in detail
 
-The Modernize CLI works on the `contoso-orders` repository, through `scripts/modernize.ps1` ([ADR 0005](adr/0005-modernize-on-pc.md)). The prompts are versioned in `config/`.
+The Modernize CLI works on the `contoso-orders` repository, through `scripts/modernize.ps1` ([ADR 0005](adr/0005-modernize-on-pc.md)), which also copies its outputs to `artifacts/`.
 
 | Action | Command | Result |
 |---|---|---|
-| Assess | `./scripts/modernize.ps1 assess --source . --format markdown --no-tty` | Report in `artifacts/02-code-insights/` |
-| Plan | `./scripts/modernize.ps1 plan create (Get-Content -Raw config/modernize-plan-prompt.txt) --plan-name to-azure --language dotnet --no-tty` | Plan in `artifacts/04-modernization-plan/`: SQL MI with managed identity, CVE check, deployment |
-| Execute | In `contoso-orders`, `git checkout -b modernize/to-azure legacy-2014`, then `./scripts/modernize.ps1 plan execute (Get-Content -Raw config/modernize-execute-prompt.txt) --plan-name to-azure --no-tty` | Commits on the branch, then a pull request, merged |
+| Assess | `./scripts/modernize.ps1 assess --source . --format markdown --model claude-haiku-5.5 --no-tty` | Report in `artifacts/02-code-insights/` |
+| Plan | `./scripts/build-input.ps1 -For plan`, then `./scripts/modernize.ps1 plan create (Get-Content -Raw artifacts/04-input/plan-prompt.txt) --plan-name to-azure --language dotnet --assess-file-path (Resolve-Path artifacts/02-code-insights/aggregate-report.json).Path --overwrite --model claude-haiku-5.5 --no-tty` | Plan in `artifacts/04-modernization-plan/`: SQL MI with managed identity, CVE check, deployment |
+| Execute | In `contoso-orders`, `git checkout -b modernize/to-azure legacy-2014`; then `./scripts/build-input.ps1 -For execute` and `./scripts/modernize.ps1 plan execute (Get-Content -Raw artifacts/04-input/execute-prompt.txt) --plan-name to-azure --model claude-haiku-5.5 --no-tty` | Commits on the branch, then a pull request, merged |
 | Deploy | `./scripts/demo.ps1 -Phase Deploy` | Website on App Service, behind the "coming soon" page until the cutover |
 
-The plan prompt carries the decision of the SQL skills: without it, the Modernize CLI targets Azure SQL Database.
+The plan reads the report of step 2 (`--assess-file-path`) and a prompt built from the recommendation of step 3: without it, the Modernize CLI targets Azure SQL Database. When step 3 recommends a target the demo does not have, the prompt is not built.
 
 Rehearsal result: [pull request #1](https://github.com/fredgis/contoso-orders/pull/1), merged. The Modernize CLI changed 3 files: the SQL client, the package references and `Web.config`, which now holds no password. It also fixed 2 CVEs. The original code stays available under the `legacy-2014` tag. To replay the step live, start a new branch from that tag.
 
@@ -35,7 +51,7 @@ The Catalyst wave drives the cutover. Each wave step has its script, so a step c
 
 | Wave step | Type | What runs | Evidence in `artifacts/` |
 |---|---|---|---|
-| Go decision | Approval | The `generate-migration-prerequisite-plan` verdict is "ready" | `03-prerequisite-plan.md` |
+| Go decision | Approval | Step 3 recommends the DMS offline method, and the verdict of `generate-migration-prerequisite-plan` is "ready" or "ready with conditions". Freeze and Restore check it; Freeze keeps it. For a rehearsal only, `DEMO_REHEARSAL_GO=1` goes on without that verdict and says so | `03-prerequisite-plan-with-evidence.json`, `05-freeze.json` |
 | Freeze | Manual | `demo.ps1 -Phase Freeze`: maintenance page, no session left on the databases | `05-freeze.json` |
 | Backup | Manual | `demo.ps1 -Phase Backup`: backups WITH CHECKSUM, verified, sent to the private storage | `05-backup.json` |
 | Migrate the databases | Catalyst (DMS, offline) | Restore on SQL MI. Fallback: `demo.ps1 -Phase Restore` (same engine, Log Replay Service) | `05-restore.json` |

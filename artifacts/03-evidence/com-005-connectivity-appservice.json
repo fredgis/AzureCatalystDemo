@@ -1,8 +1,8 @@
 {
-  "testedAt": "2026-12-04T11:43:33Z",
+  "testedAt": "2026-12-04T15:06:53Z",
   "from": "App Service (network integration)",
   "command": "tcpping <instance>:1433",
   "connected": true,
-  "output": "Connected to fgicat-sqlmi-pl7gxq.9793e8ce4a95.database.windows.net:1433, time taken: 108ms\r\nConnected to fgicat-sqlmi-pl7gxq.9793e8ce4a95.database.windows.net:1433, time taken: <1ms\r\nConnected to fgicat-sqlmi-pl7gxq.9793e8ce4a95.database.windows.net:1433, time taken: <1ms\r\nConnected to fgicat-sqlmi-pl7gxq.9793e8ce4a95.database.windows.net:1433, time taken: <1ms\r\nComplete: 4/4 successful attempts (100%). Average success time: 27ms",
-  "collectedAt": "2026-12-04T11:43:33Z"
+  "output": "Connected to fgicat-sqlmi-pl7gxq.9793e8ce4a95.database.windows.net:1433, time taken: 92ms\r\nConnected to fgicat-sqlmi-pl7gxq.9793e8ce4a95.database.windows.net:1433, time taken: <1ms\r\nConnected to fgicat-sqlmi-pl7gxq.9793e8ce4a95.database.windows.net:1433, time taken: <1ms\r\nConnected to fgicat-sqlmi-pl7gxq.9793e8ce4a95.database.windows.net:1433, time taken: <1ms\r\nComplete: 4/4 successful attempts (100%). Average success time: 23ms",
+  "collectedAt": "2026-12-04T15:06:53Z"
 }

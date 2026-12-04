@@ -14,5 +14,5 @@
   ],
   "sqlMiEntraAdmin": "set (user principal, not exported)",
   "websiteLogin": "Microsoft Entra login for the website managed identity on SQL MI",
-  "collectedAt": "2026-12-04T11:43:42Z"
+  "collectedAt": "2026-12-04T15:07:01Z"
 }

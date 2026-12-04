@@ -25,10 +25,13 @@ try {
 SELECT IS_SRVROLEMEMBER('sysadmin'),
   (SELECT CAST(SUM(size) * 8 / 1024.0 AS decimal(10,1)) FROM sys.master_files WHERE database_id = DB_ID('ContosoOrders')),
   (SELECT CAST(SUM(size) * 8 / 1024.0 AS decimal(10,1)) FROM sys.master_files WHERE database_id = DB_ID('ContosoArchive')),
-  (SELECT COUNT(*) FROM ContosoOrders.dbo.Orders WHERE OrderDate >= DATEADD(hour, -24, SYSDATETIME()))
+  (SELECT COUNT(*) FROM ContosoOrders.dbo.Orders WHERE OrderDate >= DATEADD(hour, -24, SYSDATETIME())),
+  STUFF((SELECT ',' + name FROM sys.databases WHERE database_id > 4 ORDER BY name FOR XML PATH('')), 1, 1, ''),
+  (SELECT COUNT(*) FROM sys.databases WHERE database_id > 4 AND is_encrypted = 1)
 "@
     $r = $q.ExecuteReader(); [void]$r.Read()
-    $result.source = [ordered]@{ migrationAccountIsSysadmin = ($r.GetInt32(0) -eq 1); contosoOrdersMb = $r.GetDecimal(1); contosoArchiveMb = $r.GetDecimal(2); ordersLast24h = $r.GetInt32(3) }
+    $result.source = [ordered]@{ migrationAccountIsSysadmin = ($r.GetInt32(0) -eq 1); contosoOrdersMb = $r.GetDecimal(1); contosoArchiveMb = $r.GetDecimal(2); ordersLast24h = $r.GetInt32(3)
+        userDatabases = $r.GetString(4); encryptedDatabases = $r.GetInt32(5) }
     $r.Close()
 }
 finally { $src.Close() }

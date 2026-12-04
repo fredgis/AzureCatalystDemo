@@ -1,1 +1,0 @@
-Run tasks 1 and 2 only. Skip task 3 (deployment): the demo scripts deploy the website to the existing App Service after the database cutover, with the right Azure tenant. Do not run any Azure command. Build with MSBuild from the Visual Studio Build Tools (classic ASP.NET project, not SDK-style).

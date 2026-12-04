@@ -172,11 +172,26 @@ $status.prerequisites = [ordered]@{
     evidence        = $(if (Test-Path -LiteralPath (Join-Path (Get-ArtifactsDir) '03-evidence\index.md')) { 'artifacts/03-evidence/index.md' } else { $null })
 }
 
-# Prerequisite register built by the Evidence phase, and the verdict of the plan generated again with it.
-$register = Read-Artifact '03-evidence\register.json'
-$status.prerequisites.register = @($register | Where-Object { $_ })
+# The verdict of the plan generated again with the evidence, and the state of each prerequisite as the skill
+# judged it in its latest plan: the cockpit shows the output of the skill, never a judgement of these scripts.
 $replan = Read-Artifact '03-prerequisite-plan-with-evidence.json'
 $status.prerequisites.verdictWithEvidence = $(if (Get-Val $replan 'overallStatus') { "$($replan.overallStatus)" } else { $null })
+$skillPlan = $(if ($replan) { $replan } else { $planJson })
+$status.prerequisites.registerFrom = $(if ($replan) { 'artifacts/03-prerequisite-plan-with-evidence.json' } elseif ($planJson) { 'artifacts/03-prerequisite-plan.json' } else { $null })
+$status.prerequisites.register = @(Get-Val $skillPlan 'prerequisites' | Where-Object { $_ } | ForEach-Object {
+        $settled = @('confirmed', 'not_applicable') -contains "$($_.status)"
+        $expected = "$($_.evidenceRequired)"
+        if ($expected -match 'Still expected:\s*(.+)$') { $expected = $Matches[1] }
+        [ordered]@{
+            id       = "$($_.id)"
+            title    = "$($_.title)"
+            state    = "$($_.status)"
+            blocking = [bool]$_.blocking
+            owner    = "$($_.owner)"
+            evidence = @($_.acceptedEvidence | Where-Object { $_ })
+            expected = $(if ($settled) { $null } else { $expected })
+        }
+    })
 $latestVerdict = $(if ($status.prerequisites.verdictWithEvidence) { $status.prerequisites.verdictWithEvidence } else { $verdict })
 $verdictText = @{ blocked = 'checklist blocked'; unknown_requires_assessment = 'checklist waits for Catalyst'; ready_with_conditions = 'checklist ready with conditions'; ready = 'checklist ready' }[$latestVerdict]
 if (-not $verdictText) { $verdictText = "checklist $latestVerdict" }

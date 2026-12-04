@@ -169,6 +169,40 @@ function Read-State([string]$Name) {
     return $null
 }
 
+# The databases the migration moves, as the steps before measured them: what Azure Catalyst discovered for
+# step 3 (artifacts/03-input), otherwise the user databases the Prepare phase counted on the source.
+function Get-MigrationScope {
+    $discovered = @(Get-Val (Read-Artifact '03-input\recommend-profile.json') 'catalyst.databases' | Where-Object { $_ } | ForEach-Object { "$($_.name)" })
+    if ($discovered) { return $discovered }
+    $measured = @("$(Get-Val (Read-Artifact '03-evidence\com-005-connectivity-onprem.json') 'source.userDatabases')".Split(',') | Where-Object { $_ })
+    if ($measured) { return $measured }
+    throw 'No migration scope: neither Azure Catalyst (step 1) nor the Prepare phase has listed the databases of the source yet.'
+}
+
+# The go of step 5 comes from step 3: the method of the recommendation, and the verdict of the prerequisite plan
+# (with the evidence when it ran). DEMO_REHEARSAL_GO=1 lets a rehearsal go on without that verdict, and says so.
+function Get-GoDecision {
+    $recommendation = Read-Artifact '03-recommendation.json'
+    if (-not $recommendation) { throw 'No go: step 3 has not run (no artifacts/03-recommendation.json).' }
+    $method = "$(Get-Val $recommendation 'recommendation.method')"
+    if ($method -notmatch 'DMS') {
+        throw "No go: step 3 recommends ""$method"". This demo migrates with the Catalyst wave, which runs Azure DMS, or with the restore engine of DMS (Log Replay Service) as a fallback. Run step 3 again from the outputs of steps 1 and 2."
+    }
+    $plan = Read-Artifact '03-prerequisite-plan-with-evidence.json'
+    $source = 'artifacts/03-prerequisite-plan-with-evidence.json'
+    if (-not $plan) { $plan = Read-Artifact '03-prerequisite-plan.json'; $source = 'artifacts/03-prerequisite-plan.json' }
+    $verdict = "$(Get-Val $plan 'overallStatus')"
+    $decision = [ordered]@{ method = $method; verdict = $verdict; plan = $source; go = 'prerequisite plan' }
+    if (@('ready', 'ready_with_conditions') -notcontains $verdict) {
+        if ($env:DEMO_REHEARSAL_GO -ne '1') {
+            throw "No go: the prerequisite plan of step 3 says ""$(if ($verdict) { $verdict } else { 'no verdict' })"" ($source). Close what it lists, then run it again. For a rehearsal only: DEMO_REHEARSAL_GO=1."
+        }
+        $decision.go = 'rehearsal without a go (DEMO_REHEARSAL_GO=1)'
+        Write-Attention "Rehearsal without a go: the prerequisite plan says ""$verdict"""
+    }
+    $decision
+}
+
 # The "coming soon" page of the new website: app/pages/coming-soon.html, with the official Azure and Fluent
 # icons of the cockpit inlined, since app_offline.htm is the only file App Service serves while in place.
 function Get-ComingSoonPage {

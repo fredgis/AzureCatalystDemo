@@ -19,7 +19,7 @@ $sub = $Config.SubscriptionId; $rg = $Config.ResourceGroup; $mi = $infra.sqlMiNa
 $instance = Invoke-Az @('sql', 'mi', 'show', '-g', $rg, '-n', $mi, '--subscription', $sub)
 # The databases come from the Catalyst wave (DMS) or from the Restore phase: their creation on SQL MI
 # marks this migration, whichever tool did it.
-$created = foreach ($db in 'ContosoOrders', 'ContosoArchive') {
+$created = foreach ($db in (Get-MigrationScope)) {
     $state = Invoke-Az @('sql', 'midb', 'show', '-g', $rg, '--mi', $mi, '-n', $db, '--subscription', $sub) -AllowFailure
     if (-not $state -or $state.status -ne 'Online') { throw "$db is not online on ${mi}: migrate first (Catalyst wave, or the Restore phase)." }
     ([datetime]$state.creationDate).ToUniversalTime()

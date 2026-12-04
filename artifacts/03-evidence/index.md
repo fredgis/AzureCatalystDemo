@@ -1,6 +1,6 @@
 # Evidence register
 
-In short: 15 of 16 evidence records verified, built by `demo.ps1 -Phase Evidence` on 2026-12-04 12:11 UTC. [evidence.json](evidence.json) holds the same records in the format of the generate-migration-prerequisite-plan skill, and [prerequisite-request.json](prerequisite-request.json) the complete request for it.
+In short: 15 of 16 evidence records verified, built by `demo.ps1 -Phase Evidence` on 2026-12-04 15:08 UTC. [evidence.json](evidence.json) holds the same records in the format of the generate-migration-prerequisite-plan skill, and [prerequisite-request.json](prerequisite-request.json) the complete request for it.
 
 ## By prerequisite
 
@@ -28,15 +28,15 @@ In short: 15 of 16 evidence records verified, built by `demo.ps1 -Phase Evidence
 
 | ID | What | Status | Collected (UTC) | File |
 |---|---|---|---|---|
-| EV-001 | Instance Ready, GP_Gen5, 4 vCores, 64 GB, Freemium pricing, swedencentral, Entra-only True | verified | 2026-12-04 11:40:56 | [p23-001-instance.json](p23-001-instance.json) |
-| EV-002 | Instance identity: Directory Readers, Storage Blob Data Reader on the backup storage | verified | 2026-12-04 11:43:42 | [com-004-roles.json](com-004-roles.json) |
-| EV-003 | Microsoft Entra login of the website managed identity on the instance | verified | 2026-12-04 11:42:09 | [com-004-website-login.json](com-004-website-login.json) |
-| EV-004 | From the customer server: names resolve to private addresses, TCP 1433 open, Entra sign-in works, the instance reads a backup with its identity | verified | 2026-12-04 11:42:42 | [com-005-connectivity-onprem.json](com-005-connectivity-onprem.json) |
-| EV-005 | From the application host: the instance answers on 1433 | verified | 2026-12-04 11:43:33 | [com-005-connectivity-appservice.json](com-005-connectivity-appservice.json) |
-| EV-006 | The account used on the source is sysadmin | verified | 2026-12-04 11:42:42 | [com-005-connectivity-onprem.json](com-005-connectivity-onprem.json) |
-| EV-007 | One backup set per file, with checksums, not encrypted (no TDE: Express edition) | verified | 2026-12-04 11:42:42 | [com-005-connectivity-onprem.json](com-005-connectivity-onprem.json) |
-| EV-008 | 50 new orders in 24 hours; databases of 6.3 MB and 6 MB | verified | 2026-12-04 11:42:42 | [com-005-connectivity-onprem.json](com-005-connectivity-onprem.json) |
-| EV-009 | Microsoft.DataMigration Registered | verified | 2026-12-04 11:43:42 | [p23-006-provider.json](p23-006-provider.json) |
+| EV-001 | Instance Ready, GP_Gen5, 4 vCores, 64 GB, Freemium pricing, swedencentral, Entra-only True | verified | 2026-12-04 15:02:44 | [p23-001-instance.json](p23-001-instance.json) |
+| EV-002 | Instance identity: Directory Readers, Storage Blob Data Reader on the backup storage | verified | 2026-12-04 15:07:01 | [com-004-roles.json](com-004-roles.json) |
+| EV-003 | Microsoft Entra login of the website managed identity on the instance | verified | 2026-12-04 15:04:28 | [com-004-website-login.json](com-004-website-login.json) |
+| EV-004 | From the customer server: names resolve to private addresses, TCP 1433 open, Entra sign-in works, the instance reads a backup with its identity | verified | 2026-12-04 15:05:59 | [com-005-connectivity-onprem.json](com-005-connectivity-onprem.json) |
+| EV-005 | From the application host: the instance answers on 1433 | verified | 2026-12-04 15:06:53 | [com-005-connectivity-appservice.json](com-005-connectivity-appservice.json) |
+| EV-006 | The account used on the source is sysadmin | verified | 2026-12-04 15:05:59 | [com-005-connectivity-onprem.json](com-005-connectivity-onprem.json) |
+| EV-007 | One backup set per file, with checksums, not encrypted (no TDE: Express edition) | verified | 2026-12-04 15:05:59 | [com-005-connectivity-onprem.json](com-005-connectivity-onprem.json) |
+| EV-008 | 130 new orders in 24 hours; databases of 6.3 MB and 6 MB | verified | 2026-12-04 15:05:59 | [com-005-connectivity-onprem.json](com-005-connectivity-onprem.json) |
+| EV-009 | Microsoft.DataMigration Registered | verified | 2026-12-04 15:07:01 | [p23-006-provider.json](p23-006-provider.json) |
 | EV-010 | Freeze rehearsed: maintenance page, activity stopped, no user session left | verified | 2026-12-04 11:44:45 | [05-freeze.json](../runs/2026-12-04_1256/05-freeze.json) |
 | EV-011 | Final backups taken with checksums, verified, one file per database in its own folder | verified | 2026-12-04 11:46:36 | [05-backup.json](../runs/2026-12-04_1256/05-backup.json) |
 | EV-012 | Both databases online on the instance 5 minutes after the freeze started | verified | 2026-12-04 11:49:08 | [05-restore.json](../runs/2026-12-04_1256/05-restore.json) |

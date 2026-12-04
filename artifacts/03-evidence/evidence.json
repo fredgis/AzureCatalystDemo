@@ -3,11 +3,11 @@
     "id": "EV-001",
     "type": "target_instance_state",
     "status": "verified",
-    "collectedAt": "2026-12-04T11:40:56Z",
+    "collectedAt": "2026-12-04T15:02:44Z",
     "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
     "tool": "az sql mi show",
     "toolVersion": null,
-    "reference": "artifacts/03-evidence/p23-001-instance.json sha256:2529f13a67703cd583bd7fefa8ac40fcb4719d66840062e2bc6f3083e8ed776e",
+    "reference": "artifacts/03-evidence/p23-001-instance.json sha256:70157016405d5bb7cb11910d6b9286eb86d8916db0a86a62d68cbd470fcdc58e",
     "supports": [
       "P23-001",
       "COM-003"
@@ -17,11 +17,11 @@
     "id": "EV-002",
     "type": "role_assignment_export",
     "status": "verified",
-    "collectedAt": "2026-12-04T11:43:42Z",
+    "collectedAt": "2026-12-04T15:07:01Z",
     "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
     "tool": "az role assignment list; Microsoft Graph memberOf",
     "toolVersion": null,
-    "reference": "artifacts/03-evidence/com-004-roles.json sha256:4bfc53111f68976d3f443847ff3a87c2b726f1cf418d38cdd4c26df5c5b26256",
+    "reference": "artifacts/03-evidence/com-004-roles.json sha256:eda66162bef65670c41865ab3d2a9fa90be4d2078d5fa11c2be2facd33726abc",
     "supports": [
       "COM-004",
       "P23-004"
@@ -31,11 +31,11 @@
     "id": "EV-003",
     "type": "target_login_creation",
     "status": "verified",
-    "collectedAt": "2026-12-04T11:42:09Z",
+    "collectedAt": "2026-12-04T15:04:28Z",
     "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
     "tool": "T-SQL through the private network, Entra token",
     "toolVersion": null,
-    "reference": "artifacts/03-evidence/com-004-website-login.json sha256:0befd20c83f33f1f4bca932542a45f14ff4f5df8bae517f5fc851fcd5b4ef61c",
+    "reference": "artifacts/03-evidence/com-004-website-login.json sha256:33254b5bbb3ffb5b454086a28fcde330fda06902e0403e11527c21c19aa19261",
     "supports": [
       "COM-004",
       "COM-009"
@@ -45,11 +45,11 @@
     "id": "EV-004",
     "type": "connectivity_test",
     "status": "verified",
-    "collectedAt": "2026-12-04T11:42:42Z",
+    "collectedAt": "2026-12-04T15:05:59Z",
     "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
     "tool": "DNS query, TCP test, SqlClient with Entra token, RESTORE HEADERONLY from the instance",
     "toolVersion": null,
-    "reference": "artifacts/03-evidence/com-005-connectivity-onprem.json sha256:71980c415d36157cb0951b3d8f611dcdbd099fb1806ef697888f2d5f235abdf7",
+    "reference": "artifacts/03-evidence/com-005-connectivity-onprem.json sha256:612fb1431996a54d6bf6a16e3767a920d6bc82d60c898941b71207ddd11455e6",
     "supports": [
       "COM-005"
     ]
@@ -58,11 +58,11 @@
     "id": "EV-005",
     "type": "connectivity_test",
     "status": "verified",
-    "collectedAt": "2026-12-04T11:43:33Z",
+    "collectedAt": "2026-12-04T15:06:53Z",
     "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
     "tool": "Kudu tcpping from the App Service network integration",
     "toolVersion": null,
-    "reference": "artifacts/03-evidence/com-005-connectivity-appservice.json sha256:877a907abc496f9e64735a0fd8170efdd440a981e7229adab63e8ee531b38da5",
+    "reference": "artifacts/03-evidence/com-005-connectivity-appservice.json sha256:e4708d996583e24e9a1a57114a4cc9a490ea45c0c45e4a49b274c1430e070bb7",
     "supports": [
       "COM-005"
     ]
@@ -71,11 +71,11 @@
     "id": "EV-006",
     "type": "source_permission_check",
     "status": "verified",
-    "collectedAt": "2026-12-04T11:42:42Z",
+    "collectedAt": "2026-12-04T15:05:59Z",
     "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
     "tool": "IS_SRVROLEMEMBER('sysadmin')",
     "toolVersion": null,
-    "reference": "artifacts/03-evidence/com-005-connectivity-onprem.json sha256:71980c415d36157cb0951b3d8f611dcdbd099fb1806ef697888f2d5f235abdf7",
+    "reference": "artifacts/03-evidence/com-005-connectivity-onprem.json sha256:612fb1431996a54d6bf6a16e3767a920d6bc82d60c898941b71207ddd11455e6",
     "supports": [
       "P23-003"
     ]
@@ -84,11 +84,11 @@
     "id": "EV-007",
     "type": "backup_header_check",
     "status": "verified",
-    "collectedAt": "2026-12-04T11:42:42Z",
+    "collectedAt": "2026-12-04T15:05:59Z",
     "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
     "tool": "RESTORE HEADERONLY run by the instance",
     "toolVersion": null,
-    "reference": "artifacts/03-evidence/com-005-connectivity-onprem.json sha256:71980c415d36157cb0951b3d8f611dcdbd099fb1806ef697888f2d5f235abdf7",
+    "reference": "artifacts/03-evidence/com-005-connectivity-onprem.json sha256:612fb1431996a54d6bf6a16e3767a920d6bc82d60c898941b71207ddd11455e6",
     "supports": [
       "P23-004",
       "COM-006"
@@ -98,11 +98,11 @@
     "id": "EV-008",
     "type": "change_rate_measure",
     "status": "verified",
-    "collectedAt": "2026-12-04T11:42:42Z",
+    "collectedAt": "2026-12-04T15:05:59Z",
     "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
     "tool": "T-SQL count of the last 24 hours",
     "toolVersion": null,
-    "reference": "artifacts/03-evidence/com-005-connectivity-onprem.json sha256:71980c415d36157cb0951b3d8f611dcdbd099fb1806ef697888f2d5f235abdf7",
+    "reference": "artifacts/03-evidence/com-005-connectivity-onprem.json sha256:612fb1431996a54d6bf6a16e3767a920d6bc82d60c898941b71207ddd11455e6",
     "supports": [
       "COM-007"
     ]
@@ -111,11 +111,11 @@
     "id": "EV-009",
     "type": "provider_registration",
     "status": "verified",
-    "collectedAt": "2026-12-04T11:43:42Z",
+    "collectedAt": "2026-12-04T15:07:01Z",
     "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
     "tool": "az provider show",
     "toolVersion": null,
-    "reference": "artifacts/03-evidence/p23-006-provider.json sha256:6d6a51b64a5e3e155f54a51b489b7a346e7d41c38ff077819cea03ae4399bbb8",
+    "reference": "artifacts/03-evidence/p23-006-provider.json sha256:282306fa63c97e45895221b405b31eeca73d83451723ccff4a204fa30773142a",
     "supports": [
       "P23-006"
     ]

@@ -18,7 +18,7 @@ $sub = $Config.SubscriptionId; $rg = $Config.ResourceGroup; $mi = $infra.sqlMiNa
 
 $instance = Invoke-Az @('sql', 'mi', 'show', '-g', $rg, '-n', $mi, '--subscription', $sub)
 if ($instance.state -ne 'Ready') { throw "SQL MI $mi is $($instance.state)." }
-foreach ($db in 'ContosoOrders', 'ContosoArchive') {
+foreach ($db in (Get-MigrationScope)) {
     $state = Invoke-Az @('sql', 'midb', 'show', '-g', $rg, '--mi', $mi, '-n', $db, '--subscription', $sub) -AllowFailure
     if (-not $state -or $state.status -ne 'Online') { throw "$db is not online on ${mi}: run the Catalyst wave migration step (or the Restore phase) first." }
 }

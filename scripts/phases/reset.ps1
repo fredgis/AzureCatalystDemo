@@ -26,7 +26,10 @@ if (-not $instance -or $instance.state -ne 'Ready') {
     Write-Attention "SQL MI $mi is $(if ($instance) { $instance.state } else { 'missing' }): its databases are not checked. Run Reset again once it is Ready."
 }
 else {
-    foreach ($db in 'ContosoOrders', 'ContosoArchive') {
+    # The databases of the migration scope; without a scope yet, every database the migration put on the instance.
+    $scope = @(try { Get-MigrationScope } catch { @() })
+    if (-not $scope) { $scope = @(Invoke-Az @('sql', 'midb', 'list', '-g', $rg, '--mi', $mi, '--subscription', $sub) -AllowFailure | Where-Object { $_ } | ForEach-Object { $_.name }) }
+    foreach ($db in $scope) {
         $state = Invoke-Az @('sql', 'midb', 'show', '-g', $rg, '--mi', $mi, '-n', $db, '--subscription', $sub) -AllowFailure
         if (-not $state) { Write-Ok "$db not on $mi"; continue }
         if ($state.status -eq 'Restoring') {

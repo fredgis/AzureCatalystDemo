@@ -1,0 +1,19 @@
+{
+  "description": "What the customer, Contoso, answered. The only hand-written input of the demo chain: business answers, never a technical fact. The technical facts come from the outputs of the steps (Azure Catalyst, the Modernize CLI, the demo scripts). 'facts' gives the same answer to generate-migration-prerequisite-plan, under the names of its schema.",
+  "answeredBy": "Contoso IT manager, played by the presenter",
+  "answers": [
+    { "topic": "Why now", "answer": "SQL Server 2014 is out of support since July 2024." },
+    { "topic": "Migration platform", "answer": "We migrate with Azure Catalyst: its waves orchestrate the migration of the databases and the switch-over." },
+    { "topic": "Target", "answer": "Managed PaaS for the database and the website: no server to manage." },
+    { "topic": "Region", "answer": "An EU region: Sweden Central." },
+    { "topic": "Downtime", "answer": "A planned outage of up to 1 hour on a Sunday is accepted: an offline migration is fine.",
+      "facts": { "downtime_tolerance": "Planned offline window of up to 1 hour, on a Sunday" } },
+    { "topic": "RPO and RTO", "answer": "No order may be lost: the website is frozen before the last backup. Back in service within 1 hour.",
+      "facts": { "rpo": "0: the source is frozen before the final backup", "rto": "1 hour" } },
+    { "topic": "Preview features", "answer": "Accepted for this project." },
+    { "topic": "Compliance", "answer": "Standard commercial." },
+    { "topic": "Website scope", "answer": "Keep ASP.NET MVC 5 on .NET Framework 4.7.2 in this wave: no framework upgrade." },
+    { "topic": "Switch-over owner", "answer": "The migration lead, the presenter, decides the go and runs the switch-over.",
+      "facts": { "application_cutover_owner": "Migration lead (the presenter)" } }
+  ]
+}

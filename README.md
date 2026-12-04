@@ -30,6 +30,8 @@ An old SQL Server 2014 server and its website move to Azure, live, in front of a
 | **5. Migrate**<br>Azure Catalyst | The Catalyst wave runs: approval, the old website pauses, final backups, restore on SQL Managed Instance, switch-over. | The old website shows "maintenance", then the new one opens and reads "Azure SQL Managed Instance". |
 | **6. Check**<br>SQL skills | `validate-post-migration-data` compares the two sides. | Same tables, same row counts. |
 
+Each step reads only what the steps before it produced, and nothing is typed in between: the only hand-written input is what the customer answered ([the chain](docs/02-demo-flow.md#the-chain-each-step-reads-what-the-steps-before-produced)).
+
 ## Before and after
 
 ### Before: one server at Contoso

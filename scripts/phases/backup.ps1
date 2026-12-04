@@ -20,7 +20,7 @@ if (-not $frozen) { Write-Attention 'The customer server is not frozen: the data
 $token = (Invoke-Az @('account', 'get-access-token', '--resource', 'https://storage.azure.com/', '--subscription', $Config.SubscriptionId)).accessToken
 $out = Invoke-VmScript -Config $Config -VmName $s.vm.sourceName -Name 'contoso-20-backup' -PassThru -TimeoutSeconds 1800 `
     -ScriptPath (Join-Path $Config.Root 'scripts\vm\source\20-backup-to-blob.ps1') `
-    -Parameters @{ StorageAccount = $infra.storageAccountName } -ProtectedParameters @{ StorageToken = $token }
+    -Parameters @{ StorageAccount = $infra.storageAccountName; Databases = ((Get-MigrationScope) -join ',') } -ProtectedParameters @{ StorageToken = $token }
 $evidence = ($out -split "`n" | Where-Object { $_.Trim().StartsWith('{') } | Select-Object -Last 1) | ConvertFrom-Json
 Save-Artifact '05-backup.json' $evidence
 
