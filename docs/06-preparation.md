@@ -32,7 +32,7 @@ In short: the order of operations, from deployment to rehearsal. Manual steps ar
   - the assessment project and the appliance Key Vault;
   - the appliance entry in the discovery tool;
   - the appliance key, kept in `.state/catalyst.json` (never committed).
-- **Appliance** gives the appliance a private path to its Key Vault, then registers it from the customer server, without Bastion or the portal. It calls the configuration manager of the appliance (`https://10.10.2.10:44368`) as its web page does: key, sign-in, registration, Windows and SQL credentials, the Windows credential of the guest discovery with its mode set to Automatic, server `10.10.1.10`, validation, discovery. See [ADR 0009](adr/0009-catalyst-by-script.md).
+- **Appliance** gives the appliance a private path to its Key Vault, then registers it from the customer server, without Bastion or the portal. It calls the configuration manager of the appliance (`https://10.10.2.10:44368`) as its web page does: key, sign-in, registration, Windows and SQL credentials, the Windows credential of the guest discovery with its switch on as the page sets it on a physical appliance (Manual), server `10.10.1.10`, validation, discovery. See [ADR 0009](adr/0009-catalyst-by-script.md).
 - **The only manual gesture**: the phase prints a link and a code. Sign in with the tenant administrator account (the app shown is "Microsoft Azure PowerShell", which the appliance uses). Microsoft requires this user sign-in to register an appliance.
 
 Run again, both phases change nothing. Server discovery takes a few minutes. SQL data and the performance history need several hours, hence D-2.

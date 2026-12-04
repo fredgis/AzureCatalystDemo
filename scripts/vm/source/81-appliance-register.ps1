@@ -7,9 +7,10 @@
 # Step 'start'   : saves the project key and starts the device-code sign-in; prints the code to enter.
 # Step 'finish'  : waits for the sign-in, registers the appliance, adds the Windows and SQL credentials and
 #                  the customer server, validates it and starts discovery. Progress goes to a log file.
-# Step 'inventory': adds (or updates) the Windows credential of the guest discovery: software inventory first,
-#                  then SQL Server, web apps and dependencies. The discovery credential alone discovers the
-#                  server; without this one the appliance never looks inside it. No Azure sign-in needed.
+# Step 'inventory': adds (or updates) the Windows (Non-domain) credential of the guest discovery (Microsoft asks
+#                  for one before the SQL Server credential is used) and turns the guest discovery switch on the
+#                  way the page does on a physical appliance (Manual). The credential reaches Azure (run-as
+#                  account) only while the device-code sign-in of the configuration manager is valid.
 # Step 'status'  : prints the log, the targets and the credentials (passwords masked).
 # Idempotent: a registered appliance skips registration; existing credentials and targets are updated.
 param(
@@ -83,22 +84,27 @@ function Get-Short($r) {
 }
 
 # The credential of the guest discovery (software inventory, then SQL Server, web apps, dependencies), and the
-# switch of the page "Disable the slider if you don't want to perform these features": its mapping mode must be
-# Automatic, so the appliance tries the credentials on the servers itself. In Manual mode it waits for each server
-# to be mapped by hand ("Apps and roles"), and the guest discovery never starts.
+# switch of the page "Disable the slider if you don't want to perform any of the above features". When the switch
+# is on, the page itself sends Manual on a physical appliance (the discovery credential mapped to each server in
+# step 2 runs the software inventory) and Automatic on VMware and Hyper-V (performSwitchingModalChanges of the
+# page script). Automatic on a physical appliance breaks the guest discovery: error 952 "An invalid parameter
+# Unknown was passed" on the dependency analysis, and no software inventory. Off then on is what the page does.
 # Values (Appliance.CredentialMappingType of the page): 0 Disabled, 1 Hybrid, 2 Manual, 3 Automatic.
 function Add-InventoryCredential {
     $r = Invoke-Step 'POST' '/Home/AddOrUpdateSmartCredential' @{ credentials = @{ friendlyName = 'contosoinventory'; username = $WindowsUser; password = $WindowsPassword; targetType = 'Windows (Non-domain)'; domain = ''; status = 0 } }
     Write-Log "Software inventory credential: HTTP $($r.Code) $(Get-Short $r)"
     if (-not ($r.Json -and $r.Json.success)) { throw "The software inventory credential was not saved: $(Get-Short $r)" }
     $mode = (Invoke-Step 'GET' '/Home/GetSmartCredentialToggle' $null).Json.credentialMappingType
-    if ("$mode" -ne '3') {
-        $set = Invoke-Step 'POST' '/Home/SetSmartCredentialToggle' @{ credentialMappingType = '3' } 600
-        Write-Log "Guest discovery mode $mode -> Automatic: HTTP $($set.Code) $(Get-Short $set)"
-        $mode = (Invoke-Step 'GET' '/Home/GetSmartCredentialToggle' $null).Json.credentialMappingType
-        if ("$mode" -ne '3') { throw "The guest discovery mode is still $mode, not Automatic (3): $(Get-Short $set)" }
+    if ("$mode" -ne '2') {
+        foreach ($value in @(if ("$mode" -ne '0') { '0' }) + '2') {
+            $set = Invoke-Step 'POST' '/Home/SetSmartCredentialToggle' @{ credentialMappingType = $value } 600
+            Write-Log "Guest discovery switch $mode -> ${value}: HTTP $($set.Code) $(Get-Short $set)"
+            if (-not ($set.Json -and $set.Json.success)) { throw "The guest discovery switch was not set to ${value}: $(Get-Short $set)" }
+            $mode = (Invoke-Step 'GET' '/Home/GetSmartCredentialToggle' $null).Json.credentialMappingType
+        }
+        if ("$mode" -ne '2') { throw "The guest discovery switch is $mode, not on for a physical appliance (2, Manual)" }
     }
-    Write-Log 'Guest discovery mode: Automatic'
+    Write-Log 'Guest discovery switch: on (Manual, as the page sets it on a physical appliance)'
 }
 
 switch ($Step) {

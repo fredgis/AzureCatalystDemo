@@ -101,13 +101,17 @@ $state = Get-Discovery
 if ($state.Heartbeat -and $state.Machines.Count -gt 0) {
     Write-Ok "Appliance registered (last signal $($state.Heartbeat) UTC)"
     Write-Ok "Discovered: $(@($state.Machines | ForEach-Object { $_.properties.displayName }) -join ', ')"
-    # The guest discovery has its own Windows credential: without it the appliance discovers the server but never
-    # looks inside it (no software inventory, so no SQL Server and no website). Added or updated, every time.
+    # The guest discovery (software inventory, then SQL Server, web apps, dependencies): its Windows (Non-domain)
+    # credential and its switch, on the way the page sets it on a physical appliance. Checked or repaired, every time.
     Invoke-VmScript -Config $Config -VmName $s.vm.sourceName -Name 'appliance-register' -TimeoutSeconds 600 -PassThru `
         -ScriptPath (Join-Path $Config.Root 'scripts\vm\source\81-appliance-register.ps1') `
         -Parameters @{ Step = 'inventory'; ApplianceIp = $s.vm.appliancePrivateIp; AdminUser = "$vmName\$($s.vm.adminUser)"; WindowsUser = "$($s.vm.sourceName)\catalystscan" } `
         -ProtectedParameters @{ AdminPassword = (Get-DemoSecret 'vm-admin-password'); WindowsPassword = (Get-DemoSecret 'catalystscan-password') } | Out-Null
-    Write-Ok 'Guest discovery credential in place: software inventory, then SQL Server and web apps'
+    # A credential added while the device-code sign-in of the configuration manager has expired stays on the
+    # appliance and never reaches Azure: the guest discovery then waits.
+    $runAs = @((Invoke-Az @('rest', '--method', 'get', '--url', "$siteUrl/runasaccounts?api-version=2024-07-01-preview") -AllowFailure).value | ForEach-Object { $_.properties.displayName })
+    if ($runAs -contains 'contosoinventory') { Write-Ok 'Guest discovery: Windows credential in Azure, switch on (Manual, as the page sets it on a physical appliance)' }
+    else { Write-Attention "Guest discovery credential not in Azure yet: sign in again in the configuration manager (https://$($s.vm.appliancePrivateIp):44368, section 1, through Bastion), then run this phase again." }
 }
 else {
     $script = Join-Path $Config.Root 'scripts\vm\source\81-appliance-register.ps1'
