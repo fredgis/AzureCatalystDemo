@@ -30,6 +30,8 @@ else {
     $scope = @(try { Get-MigrationScope } catch { @() })
     if (-not $scope) { $scope = @(Invoke-Az @('sql', 'midb', 'list', '-g', $rg, '--mi', $mi, '--subscription', $sub) -AllowFailure | Where-Object { $_ } | ForEach-Object { $_.name }) }
     foreach ($db in $scope) {
+        # Clear any DMS databaseMigration tracking resource so the next offline DMS run starts fresh.
+        Invoke-Az @('rest', '--method', 'delete', '--url', "https://management.azure.com$($instance.id)/providers/Microsoft.DataMigration/databaseMigrations/${db}?api-version=2025-06-30") -NoJson -AllowFailure | Out-Null
         $state = Invoke-Az @('sql', 'midb', 'show', '-g', $rg, '--mi', $mi, '-n', $db, '--subscription', $sub) -AllowFailure
         if (-not $state) { Write-Ok "$db not on $mi"; continue }
         if ($state.status -eq 'Restoring') {

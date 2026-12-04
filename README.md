@@ -155,6 +155,6 @@ To delete everything instead: `./scripts/demo.ps1 -Phase Teardown`.
 | <sub>**Evidence**</sub> | <sub>Turns that evidence into the input of <code>generate-migration-prerequisite-plan</code>, in <code>artifacts/03-evidence/</code>. Reads files only.</sub> |
 | <sub>**Freeze**</sub> | <sub>Starts the planned downtime: maintenance page on the old website, background activity stopped.</sub> |
 | <sub>**Backup**</sub> | <sub>Final full backups of both databases, with checksum, sent to the private storage.</sub> |
-| <sub>**Restore by LRS (rehearsal)**</sub> | <sub>Restores these backups on SQL Managed Instance with the Log Replay Service, for rehearsals only (<code>DEMO_REHEARSAL_GO=1</code>): LRS needs the FULL recovery model (Microsoft documentation) and the databases run in SIMPLE. The demo migrates with the method of step 3, in the Catalyst wave.</sub> |
+| <sub>**Restore (DMS offline)**</sub> | <sub>Restores these backups on SQL Managed Instance with Azure Database Migration Service (offline) and the instance managed identity over the private keyless storage, matching the exact method recommended in step 3.</sub> |
 | <sub>**Switch over**</sub> | <sub>Connects the new website to SQL Managed Instance with its managed identity, and removes the "coming soon" page.</sub> |
 | <sub>**Validation**</sub> | <sub>Files the data check of step 6: the report of the validation skill, or the same row counts by script.</sub> |

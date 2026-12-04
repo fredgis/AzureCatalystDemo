@@ -121,7 +121,8 @@ if ($run) {
         'Freeze rehearsed: maintenance page, activity stopped, no user session left'
     Add-Evidence 'final_backup_set' ([bool]($backup -and -not ($backup.databases | Where-Object { -not ($_.hasChecksums -and $_.verified) }))) $backup.takenAt 'BACKUP WITH CHECKSUM, RESTORE VERIFYONLY, upload over HTTPS with an Entra token' (Join-Path $run.FullName '05-backup.json') @('P23-004', 'COM-007') `
         "Final backups taken with checksums, verified, one file per database in its own folder"
-    Add-Evidence 'dry_run_restore' ([bool]($restore -and -not ($restore.databases | Where-Object { $_.status -ne 'Online' }))) $restore.restoredAt 'Log Replay Service with the instance managed identity' (Join-Path $run.FullName '05-restore.json') @('P23-008', 'COM-007', 'COM-005') `
+    $restoreTool = $(if (Get-Val $restore 'method') { "$($restore.method)" } else { 'Azure DMS (offline) with the instance managed identity' })
+    Add-Evidence 'dry_run_restore' ([bool]($restore -and -not ($restore.databases | Where-Object { $_.status -ne 'Online' }))) $restore.restoredAt $restoreTool (Join-Path $run.FullName '05-restore.json') @('P23-008', 'COM-007', 'COM-005') `
         "Both databases online on the instance $minutes minutes after the freeze started"
     Add-Evidence 'application_switch_rehearsal' ([bool]$cutover.websiteOnline) $cutover.cutoverAt 'demo.ps1 -Phase Cutover, website health endpoint' (Join-Path $run.FullName '05-cutover.json') @('COM-009', 'COM-005') `
         'The website signs in to the instance with its managed identity (no password) and reports Azure SQL Managed Instance'
