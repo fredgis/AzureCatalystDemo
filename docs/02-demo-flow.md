@@ -6,7 +6,7 @@ Three windows on screen: the cockpit (the common thread), the Azure portal (Cata
 
 | Step | Tool | What the audience sees | Time |
 |---|---|---|---|
-| 0. Starting point | — | The Contoso Orders website runs on the old server, and its page shows "SQL Server 2014". | 1 min |
+| 0. Starting point | - | The Contoso Orders website runs on the old server, and its page shows "SQL Server 2014". | 1 min |
 | 1. Discover | Catalyst | What the appliance found: the server, the SQL instance, the 2 databases, the website, the performance data. Then the Azure SQL assessment (Assess > Azure SQL in the portal): the readiness of each Azure SQL target for the instance and each database, and the issues it finds, such as the view of `ContosoOrders` that reads `ContosoArchive` by a three-part name. | 6 min |
 | 2. Read the code | Modernize CLI | The Modernize CLI analyses the code of the website as it runs on the old server (tag `legacy-2014`): what must change to run on Azure. Its report feeds steps 3 and 4. Not wired yet: starting it from Catalyst (Add code insights > GitHub Copilot modernization, with the configuration file of Catalyst) so that the report also shows up in Catalyst. | 4 min |
 | 3. Decide | SQL skills | `recommend-migration-path` picks the target and the method, and says which other options it weighed: an alternative target, the methods and targets it rules out. `generate-migration-prerequisite-plan` lists what must be prepared and gives a first verdict. | 7 min |
@@ -51,13 +51,13 @@ The Catalyst wave drives the cutover. Each wave step has its script, so a step c
 
 | Wave step | Type | What runs | Evidence in `artifacts/` |
 |---|---|---|---|
-| Go decision | Approval | Step 3 recommends the DMS offline method, and the verdict of `generate-migration-prerequisite-plan`, run again with the evidence, is "ready" or "ready with conditions", as the current output of the chain. Freeze and Restore check it; Freeze keeps it. For a rehearsal only, `DEMO_REHEARSAL_GO=1` goes on without that verdict and says so | `03-prerequisite-plan-with-evidence.json`, `05-freeze.json` |
+| Go decision | Approval | Step 3 recommends Azure DMS offline, and `generate-migration-prerequisite-plan` runs again with the evidence register. Starting the migration is a human Go decision by the presenter, with the skill verdict recorded in `05-freeze.json` | `03-prerequisite-plan-with-evidence.json`, `05-freeze.json` |
 | Freeze | Manual | `demo.ps1 -Phase Freeze`: maintenance page, no session left on the databases | `05-freeze.json` |
 | Backup | Manual | `demo.ps1 -Phase Backup`: backups WITH CHECKSUM, verified, sent to the private storage | `05-backup.json` |
 | Migrate the databases | Catalyst / Azure DMS (offline) | The method step 3 selects: `demo.ps1 -Phase Restore` (and the cockpit **Restore (DMS offline)** button) runs Azure DMS offline through `ContosoDMSDemo` (`Microsoft.DataMigration/databaseMigrations`, `authType: ManagedIdentity`), so SQL Managed Instance restores directly from the private keyless storage account with no SAS, no storage key, and no SHIR | `05-restore.json`, with the DMS service and method |
 | Switch over | Manual | `demo.ps1 -Phase Cutover`: website identity on SQL MI, connection string, website online | `05-cutover.json` |
-| Validate | Manual | `validate-post-migration-data` skill, on the customer server | `06-validation.md` |
-| Close | Approval | The validation is OK | — |
+| Validate | Live CLI (SQL skill) | `validate-post-migration-data` skill via the Live CLI Step 6 preset (`before` runs `demo.ps1 -Phase Validation` inside `CONTOSO-SQL14` to collect the private-network RowCount snapshot) | `06-validation.md` |
+| Close | Approval | The validation is OK | - |
 
 **Replaying the wave**: a wave whose run completes is locked for good, with no new run and no change. In a rehearsal, stop before the final sign-off: cancel the run in Catalyst (wave, Execution runs, Cancel), then run `demo.ps1 -Phase Reset`. The next run starts from the first step. Sign off the wave only in the real demo.
 

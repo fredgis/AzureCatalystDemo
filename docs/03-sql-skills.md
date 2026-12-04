@@ -12,16 +12,14 @@ Plugin: <https://github.com/microsoft/microsoft-sql/tree/main/plugins/microsoft-
 
 ## Where the chain stands
 
-- **Modernize CLI alone** (step 2): its assessment recommends **Azure SQL Database** for the data, and App Service for the website ([artifacts/02-code-insights/index.md](../artifacts/02-code-insights/index.md)). It reads the website code, not the databases.
-- **`recommend-migration-path`** ([card](../artifacts/03-recommendation.md), [JSON](../artifacts/03-recommendation.json)), run from the live CLI panel on 4 December, from the Catalyst discovery, the code analysis and the customer's answers: **shortlist, Azure SQL Managed Instance or Azure SQL Database**, confidence low. Catalyst had discovered SQL Server and both databases but had not assessed them, so nothing measured the dependencies (linked servers, SQL Agent, CLR, cross-database queries) that separate the two. The skill never names a target whose eligibility depends on an unmeasured blocker. What it asks first: the Azure SQL assessment of Catalyst, then a new recommendation.
-- **What it settled anyway**: MI Link is unavailable (Express edition), transactional replication too (a 2014 publisher). SQL Server on Azure VM is eligible but goes against the managed PaaS the customer wants; Azure VMware Solution, Arc and containers are set aside by that preference.
-- **Since then**: step 3 starts only once Catalyst has a completed Azure SQL assessment, and the prerequisite plan only once the recommendation names a target ([the chain](02-demo-flow.md#the-chain-each-step-reads-what-the-steps-before-produced)).
-
-The earlier rehearsal plans and evidence in `artifacts/` are hidden by the cockpit until the current chain produces new ones, and "Ready to migrate?" stays empty until step 3 generates the new prerequisite plan.
+- **Modernize CLI alone** (Step 2): its assessment recommends Azure SQL Database for the data and App Service for the website ([artifacts/02-code-insights/index.md](../artifacts/02-code-insights/index.md)). It reads the website code, not the databases.
+- **`recommend-migration-path`** ([card](../artifacts/03-recommendation.md), [JSON](../artifacts/03-recommendation.json)): run live on 4 December from the Catalyst discovery and Azure SQL assessment (`contoso-orders-sql-sql`), the Step 2 code report and the customer/DBA answers. Result: **Azure SQL Managed Instance** via **Azure DMS (offline)** (`controlPlane: azure-migrate`, status `provisional`), matching Catalyst. Azure SQL Database and SQL database in Fabric are ruled out by `CrossDatabaseReferences` and `ServiceBroker`; MI Link by SQL Server 2014 Express; LRS and DMS online by the SIMPLE recovery model.
+- **`generate-migration-prerequisite-plan`** (Step 3 then Step 5): moved from `blocked` (1 missing `COM-009`, 18 unknown) to `unknown_requires_assessment` (0 missing, 9 confirmed, 4 not applicable, 8 open governance or 7-day baseline items) once `demo.ps1 -Phase Evidence` added the 19 verified sha256 records from Steps 1 to 4.
+- **`validate-post-migration-data`** (Step 6): run from the Live CLI Step 6 preset over the private-network RowCount snapshot collected inside `CONTOSO-SQL14`, comparing all 5 user tables across `ContosoOrders` and `ContosoArchive`.
 
 ## Every option the skill weighed
 
-The demo says what `recommend-migration-path` says, no less: the "Results" button of step 3 opens the current card, with every option it weighed, the rule behind each one, and the evidence that would settle what is still open. The wave and the Modernize CLI plan follow the target and method it selects; the `Restore` phase, which uses the Log Replay Service, stays a rehearsal tool ([step 5](02-demo-flow.md#step-5-in-detail)).
+The demo follows what `recommend-migration-path` selects: the Results view opens the current card with every target and method considered, the rule ID behind each verdict, and the evidence that closes what stays open. Both the Catalyst wave and the cockpit `Restore (DMS offline)` phase run Azure DMS offline with SQL MI's managed identity ([step 5](02-demo-flow.md#step-5-in-detail)).
 ## Where they run
 
 - **The first two**: in Copilot CLI, on the presenter's PC.
