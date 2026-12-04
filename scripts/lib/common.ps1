@@ -169,9 +169,27 @@ function Read-State([string]$Name) {
     return $null
 }
 
-# Puts the App Service website offline (app_offline.htm with a "moving to Azure" page) or back online,
+# The "coming soon" page of the new website: app/pages/coming-soon.html, with the official Azure and Fluent
+# icons of the cockpit inlined, since app_offline.htm is the only file App Service serves while in place.
+function Get-ComingSoonPage {
+    $page = Get-Content -Raw -LiteralPath (Join-Path $script:RepoRoot 'app\pages\coming-soon.html')
+    $sprites = (Get-Content -Raw -LiteralPath (Join-Path $script:RepoRoot 'cockpit\public\azure-icons.svg')) +
+    (Get-Content -Raw -LiteralPath (Join-Path $script:RepoRoot 'cockpit\public\icons.svg'))
+    $ids = [regex]::Matches($page, 'href="#([A-Za-z0-9-]+)"') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique
+    $symbols = foreach ($id in $ids) {
+        $m = [regex]::Match($sprites, "<symbol id=""$id""[\s\S]*?</symbol>")
+        if (-not $m.Success) { throw "Icon $id of the coming soon page is missing from the cockpit icons" }
+        $m.Value
+    }
+    # Not display:none: browsers do not paint the gradients of symbols kept in a hidden subtree.
+    $sprite = '<svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">' + ($symbols -join '') + '</svg>'
+    return $page.Replace('<!--icons-->', $sprite)
+}
+
+# Puts the App Service website offline (app_offline.htm with the "coming soon" page) or back online,
 # through the Kudu file API with a Microsoft Entra token (basic publishing credentials are disabled).
-# The SCM site follows the main site IP restrictions, which allow the presenter's IP.
+# The SCM site follows the main site IP restrictions, which allow the presenter's IP. An older version
+# of the page is replaced.
 function Set-SiteOffline {
     param([Parameter(Mandatory)]$Config, [Parameter(Mandatory)][bool]$Offline)
     $infra = Read-State 'infra'
@@ -181,13 +199,14 @@ function Set-SiteOffline {
     $url = "https://$scm/api/vfs/site/wwwroot/app_offline.htm"
     $headers = @{ Authorization = "Bearer $token"; 'If-Match' = '*' }
     $exists = $true
-    try { Invoke-WebRequest -Uri $url -Headers @{ Authorization = "Bearer $token" } -Method Get -TimeoutSec 60 | Out-Null }
+    $current = ''
+    try { $current = (Invoke-WebRequest -Uri $url -Headers @{ Authorization = "Bearer $token" } -Method Get -TimeoutSec 60).Content }
     catch { if ($_.Exception.Response -and [int]$_.Exception.Response.StatusCode -eq 404) { $exists = $false } else { throw } }
-    if ($Offline -and -not $exists) {
-        $page = '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Contoso Orders on Azure</title></head>' +
-        '<body style="font-family:Segoe UI,sans-serif;margin:60px"><h1>Contoso Orders on Azure</h1>' +
-        '<p>Coming soon: the application is being migrated.</p></body></html>'
-        Invoke-WebRequest -Uri $url -Headers $headers -Method Put -Body $page -ContentType 'text/html' -TimeoutSec 60 | Out-Null
+    if ($current -is [byte[]]) { $current = [Text.Encoding]::UTF8.GetString($current) }
+    if ($Offline) {
+        $page = Get-ComingSoonPage
+        if ($exists -and "$current".Trim() -eq $page.Trim()) { return 'OK' }
+        Invoke-WebRequest -Uri $url -Headers $headers -Method Put -Body ([Text.Encoding]::UTF8.GetBytes($page)) -ContentType 'text/html; charset=utf-8' -TimeoutSec 60 | Out-Null
         return 'DONE'
     }
     if (-not $Offline -and $exists) {
