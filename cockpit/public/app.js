@@ -295,8 +295,6 @@ function renderReadiness(st) {
   tiles.replaceChildren();
   const legend = $('tile-legend');
   legend.replaceChildren();
-  const expected = $('expected');
-  expected.replaceChildren();
   if (!p.verdict || planFromRehearsal(st)) {
     verdict.append(el('span', 'hint', p.verdict
       ? 'No prerequisite plan for the current recommendation yet: run "2. Prerequisite plan" in step 3.'
@@ -332,25 +330,6 @@ function renderReadiness(st) {
     sw.style.background = def.color;
     li.append(sw, document.createTextNode(`${def.label}: ${counts[state]}`));
     legend.append(li);
-  }
-
-  // What is still open, by the owner the skill gave it.
-  const groups = new Map();
-  for (const r of register.filter((x) => !SETTLED.includes(x.state))) {
-    const k = r.owner || 'No owner given';
-    if (!groups.has(k)) groups.set(k, { state: r.state, ids: [] });
-    const g = groups.get(k);
-    if (r.state === 'missing') g.state = 'missing';
-    g.ids.push(r.id);
-  }
-  for (const [owner, g] of groups) {
-    const li = el('li');
-    const ic = icon(g.state === 'missing' ? 'error' : 'warning');
-    ic.style.color = (TILE_STATES[g.state] || {}).color;
-    const body = el('div', '', owner);
-    body.append(el('span', 'who', g.ids.join(', ')));
-    li.append(ic, body);
-    expected.append(li);
   }
   if (tipFor && !document.contains(tipFor)) hideTip();
 }
