@@ -16,7 +16,7 @@ Status: approved on December 4, 2026.
 - No public IP address on the VMs.
 - SQL Server can only be reached from the internal network.
 - The VMs are reached through Azure Bastion.
-- On the Azure side, SQL Managed Instance stays on the private network, and the new website is only open to the presenter's PC.
+- On the Azure side, SQL Managed Instance stays on the private network, and the new website requires a Microsoft Entra sign-in.
 
 ## The demo in 6 steps
 

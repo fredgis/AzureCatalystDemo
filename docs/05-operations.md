@@ -25,7 +25,11 @@ In short: a single script, `scripts/demo.ps1`, split into phases. Every phase ca
 | `Appliance` | Installs the Catalyst appliance on its VM, then gives it a private path to the Key Vault created by Catalyst. The installer turns off the Azure agent of that VM on purpose ([ADR 0007](adr/0007-appliance-without-azure-agent.md)) |
 | `Status` | Checks everything and writes the state read by the cockpit. With `-Deep`, it also looks inside the VMs |
 | `Start` / `Stop` | Starts or stops the VMs and SQL MI, to pay only while in use |
-| `Reset` | Puts the demo back in its starting state, without redeploying everything |
+| `Freeze` | Starts the planned downtime on the customer server: maintenance page, background activity stopped, no user session left on the databases |
+| `Backup` | Final backups WITH CHECKSUM, verified, sent to the private storage (one folder per database) |
+| `Restore` | Restores the backups on SQL MI with the Log Replay Service and the instance managed identity. Fallback for the Catalyst wave migration step |
+| `Cutover` | Gives the website identity access to SQL MI, points the website to it, and puts it online once the modernized code is deployed |
+| `Reset` | Puts the demo back in its starting state: databases deleted from SQL MI, customer server online again, "coming soon" page on the new website, run evidence moved to `artifacts/runs/` |
 | `Teardown` | Deletes the resource group, after asking to type its name. Keeps the local passwords |
 
 ## Passwords

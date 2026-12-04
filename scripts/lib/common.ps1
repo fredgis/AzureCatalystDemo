@@ -95,10 +95,70 @@ function Save-State([string]$Name, $Object) {
     $Object | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $path -Encoding utf8
 }
 
+# Demo evidence (backups, restores, skill outputs) lives in artifacts/, which is committed: no secret,
+# no token, no user identity may be written there.
+function Get-ArtifactsDir {
+    $dir = Join-Path $script:RepoRoot 'artifacts'
+    if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir | Out-Null }
+    $dir
+}
+
+function Save-Artifact([string]$Name, $Content) {
+    $path = Join-Path (Get-ArtifactsDir) $Name
+    if ($Content -is [string]) { Set-Content -LiteralPath $path -Value $Content -Encoding utf8 }
+    else { $Content | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $path -Encoding utf8 }
+}
+
+function Read-Artifact([string]$Name) {
+    $path = Join-Path (Get-ArtifactsDir) $Name
+    if (-not (Test-Path -LiteralPath $path)) { return $null }
+    if ($Name.EndsWith('.json')) { return (Get-Content -Raw -LiteralPath $path | ConvertFrom-Json -Depth 20) }
+    return (Get-Content -Raw -LiteralPath $path)
+}
+
 function Read-State([string]$Name) {
     $path = Join-Path (Get-StateDir) "$Name.json"
     if (Test-Path -LiteralPath $path) { return (Get-Content -Raw -LiteralPath $path | ConvertFrom-Json -Depth 20) }
     return $null
+}
+
+# Puts the App Service website offline (app_offline.htm with a "moving to Azure" page) or back online,
+# through the Kudu file API with a Microsoft Entra token (basic publishing credentials are disabled).
+# The SCM site follows the main site IP restrictions, which allow the presenter's IP.
+function Set-SiteOffline {
+    param([Parameter(Mandatory)]$Config, [Parameter(Mandatory)][bool]$Offline)
+    $infra = Read-State 'infra'
+    $site = Invoke-Az @('webapp', 'show', '-g', $Config.ResourceGroup, '-n', $infra.siteName, '--subscription', $Config.SubscriptionId)
+    $scm = ($site.hostNameSslStates | Where-Object { $_.hostType -eq 'Repository' } | Select-Object -First 1).name
+    $token = (Invoke-Az @('account', 'get-access-token', '--resource', 'https://management.azure.com/', '--subscription', $Config.SubscriptionId)).accessToken
+    $url = "https://$scm/api/vfs/site/wwwroot/app_offline.htm"
+    $headers = @{ Authorization = "Bearer $token"; 'If-Match' = '*' }
+    $exists = $true
+    try { Invoke-WebRequest -Uri $url -Headers @{ Authorization = "Bearer $token" } -Method Get -TimeoutSec 60 | Out-Null }
+    catch { if ($_.Exception.Response -and [int]$_.Exception.Response.StatusCode -eq 404) { $exists = $false } else { throw } }
+    if ($Offline -and -not $exists) {
+        $page = '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Contoso Orders on Azure</title></head>' +
+        '<body style="font-family:Segoe UI,sans-serif;margin:60px"><h1>Contoso Orders on Azure</h1>' +
+        '<p>Coming soon: the application is being migrated.</p></body></html>'
+        Invoke-WebRequest -Uri $url -Headers $headers -Method Put -Body $page -ContentType 'text/html' -TimeoutSec 60 | Out-Null
+        return 'DONE'
+    }
+    if (-not $Offline -and $exists) {
+        Invoke-WebRequest -Uri $url -Headers $headers -Method Delete -TimeoutSec 60 | Out-Null
+        return 'DONE'
+    }
+    return 'OK'
+}
+
+# True when a file exists in the App Service website folder (Kudu file API, Microsoft Entra token).
+function Test-SiteFile {
+    param([Parameter(Mandatory)]$Config, [Parameter(Mandatory)][string]$Path)
+    $infra = Read-State 'infra'
+    $site = Invoke-Az @('webapp', 'show', '-g', $Config.ResourceGroup, '-n', $infra.siteName, '--subscription', $Config.SubscriptionId)
+    $scm = ($site.hostNameSslStates | Where-Object { $_.hostType -eq 'Repository' } | Select-Object -First 1).name
+    $token = (Invoke-Az @('account', 'get-access-token', '--resource', 'https://management.azure.com/', '--subscription', $Config.SubscriptionId)).accessToken
+    $r = Invoke-WebRequest -Uri "https://$scm/api/vfs/site/wwwroot/$Path" -Headers @{ Authorization = "Bearer $token" } -Method Get -SkipHttpErrorCheck -TimeoutSec 60
+    return ($r.StatusCode -eq 200)
 }
 
 # Strong password without characters that cmd.exe, T-SQL or connection strings would misread.

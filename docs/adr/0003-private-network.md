@@ -14,7 +14,8 @@ The demo must look like a real customer: their server and their database are not
 - **VM Internet access**: the free default outbound access, like a customer proxy, rather than a NAT gateway billed by the hour.
 - **SQL Managed Instance**: no public endpoint, Microsoft Entra authentication only.
 - **Storage**: reached through a private endpoint only.
-- **App Service**: connected to the Azure network, and open only to the presenter's IP.
+- **App Service**: connected to the Azure network. Every page requires a Microsoft Entra sign-in with a tenant account (App Service authentication), except the anonymous `/Home/Health` status read by the scripts. Before the switch-over, the website shows a "coming soon" page.
+- **No IP filtering on App Service**: the presenter's traffic to Azure can leave through a corporate VPN, with an address that changes and cannot be known in advance.
 
 ## Consequences
 

@@ -1,0 +1,64 @@
+#Requires -Version 7.2
+# Phase Restore: restores the final backups on SQL Managed Instance with the Log Replay Service (LRS),
+# the restore engine that DMS also uses for SQL MI. The instance reads the private storage through its
+# private endpoint, with its own managed identity (no SAS, no key). Autocomplete mode: each database
+# comes online once its last backup is restored.
+# Idempotent: a database already online is left as it is, a restore in progress is only followed.
+# Fallback for the Catalyst wave migration step. Evidence: artifacts/05-restore.json.
+param([Parameter(Mandatory)]$Config)
+
+. (Join-Path $PSScriptRoot '..\lib\common.ps1')
+
+Write-Step 'Restore: backups to SQL Managed Instance (Log Replay Service, managed identity)'
+Assert-AzLogin $Config | Out-Null
+$infra = Read-State 'infra'
+if (-not $infra) { throw 'Run the Infra phase first.' }
+$sub = $Config.SubscriptionId; $rg = $Config.ResourceGroup; $mi = $infra.sqlMiName
+
+$instance = Invoke-Az @('sql', 'mi', 'show', '-g', $rg, '-n', $mi, '--subscription', $sub)
+if ($instance.state -ne 'Ready') { throw "SQL MI $mi is $($instance.state). Wait for it, or run the Start phase." }
+$backup = Read-Artifact '05-backup.json'
+if (-not $backup) { throw 'No backup evidence (artifacts/05-backup.json): run the Backup phase first.' }
+
+function Get-ManagedDb([string]$Name) {
+    Invoke-Az @('sql', 'midb', 'show', '-g', $rg, '--mi', $mi, '-n', $Name, '--subscription', $sub) -AllowFailure
+}
+
+$started = @{}
+foreach ($db in $backup.databases) {
+    $existing = Get-ManagedDb $db.name
+    if ($existing -and $existing.status -eq 'Online') { Write-Ok "$($db.name) already online on $mi"; continue }
+    if ($existing) { Write-Ok "$($db.name): restore in progress ($($existing.status))"; continue }
+    $uri = "https://$($infra.storageAccountName).blob.core.windows.net/$(Split-Path $db.blob -Parent)".Replace('\', '/')
+    Invoke-Az @('sql', 'midb', 'log-replay', 'start', '-g', $rg, '--mi', $mi, '-n', $db.name, '--subscription', $sub,
+        '--storage-uri', $uri, '--storage-identity', 'ManagedIdentity', '--auto-complete', '--last-backup-name', $db.file, '--no-wait') -NoJson | Out-Null
+    $started[$db.name] = (Get-Date).ToUniversalTime()
+    Write-Done "$($db.name): restore started from $($db.file)"
+}
+
+# Follow until every database is online (a small database takes a few minutes).
+$deadline = (Get-Date).AddMinutes(60)
+$results = @()
+foreach ($db in $backup.databases) {
+    do {
+        $state = Get-ManagedDb $db.name
+        $status = if ($state) { $state.status } else { 'NotFound' }
+        if ($status -eq 'Online') { break }
+        if ($status -in 'Inaccessible', 'Offline', 'Suspect') { throw "$($db.name) is $status on $mi. Details: az sql midb log-replay show -g $rg --mi $mi -n $($db.name)" }
+        if (-not $state -and -not $started.ContainsKey($db.name)) { throw "$($db.name) not found on $mi." }
+        Write-Host "        $(Get-Date -Format 'HH:mm:ss') $($db.name): $status"
+        Start-Sleep -Seconds 30
+    } until ((Get-Date) -gt $deadline)
+    if ($status -ne 'Online') { throw "$($db.name) not online after 60 minutes." }
+    $results += [ordered]@{
+        name          = $db.name
+        backupFile    = $db.file
+        status        = $status
+        onlineAt      = (Get-Date).ToUniversalTime().ToString('s') + 'Z'
+        restoreMethod = 'Log Replay Service, autocomplete, managed identity'
+        collation     = $state.collation
+    }
+    Write-Ok "$($db.name) online on $mi"
+}
+
+Save-Artifact '05-restore.json' ([ordered]@{ instance = $mi; restoredAt = (Get-Date).ToUniversalTime().ToString('s') + 'Z'; databases = $results })

@@ -7,7 +7,7 @@ param tags object
 param network object
 param appServiceSku string
 param operatorObjectId string
-param operatorIp string
+param authClientId string = ''
 param miNetworkLocked bool = false
 
 var suffix = take(uniqueString(resourceGroup().id), 6)
@@ -52,7 +52,7 @@ module app 'modules/appservice.bicep' = {
     siteName: '${namePrefix}-orders-${suffix}'
     skuName: appServiceSku
     appSubnetId: net.outputs.appSubnetId
-    operatorIp: operatorIp
+    authClientId: authClientId
   }
 }
 

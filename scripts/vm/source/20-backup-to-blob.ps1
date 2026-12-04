@@ -1,32 +1,23 @@
 # Runs inside CONTOSO-SQL14 through a Run Command. Final backups for the offline migration:
-#   1. optional freeze: the website shows a maintenance page and the background activity stops;
-#   2. full backup of each database WITH CHECKSUM, then RESTORE VERIFYONLY WITH CHECKSUM;
-#   3. upload to the private storage, one folder per database (what DMS and the Log Replay Service expect),
+#   1. full backup of each database WITH CHECKSUM, then RESTORE VERIFYONLY WITH CHECKSUM;
+#   2. upload to the private storage, one folder per database (what DMS and the Log Replay Service expect),
 #      after removing the previous backups of that folder.
 # The storage is reached through its private endpoint, with a short-lived Microsoft Entra token given by
-# the presenter. Prints one JSON line with the evidence (file, size, SHA-256, LSNs, checksum).
+# the presenter. Prints one JSON line with the evidence (file, size, SHA-256, LSNs, checksum, row counts).
 param(
     [Parameter(Mandatory)][string]$StorageAccount,
     [Parameter(Mandatory)][string]$StorageToken,
     [string]$Container = 'backups',
-    [string]$Databases = 'ContosoOrders,ContosoArchive',
-    [string]$Freeze = 'false'
+    [string]$Databases = 'ContosoOrders,ContosoArchive'
 )
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
-$siteRoot = 'C:\inetpub\ContosoOrders'
-$evidence = [ordered]@{ takenAt = $null; frozen = $false; databases = @() }
-
-if ($Freeze -eq 'true') {
-    Set-Content -Path (Join-Path $siteRoot 'app_offline.htm') -Encoding ASCII -Value @'
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Contoso Orders - maintenance</title></head>
-<body style="font-family:Segoe UI,sans-serif;margin:60px"><h1>Contoso Orders is moving to Azure</h1>
-<p>The application is in a planned maintenance window. It will be back shortly.</p></body></html>
-'@
-    Disable-ScheduledTask -TaskName 'ContosoOrdersActivity' | Out-Null
-    $evidence.frozen = $true
+$evidence = [ordered]@{
+    takenAt = $null
+    frozen  = (Test-Path 'C:\inetpub\ContosoOrders\app_offline.htm')
+    databases = @()
 }
 
 function Invoke-Sql([string]$Sql) {
@@ -62,10 +53,13 @@ foreach ($db in $Databases.Split(',')) {
     Invoke-Sql ("BACKUP DATABASE [{0}] TO DISK = N'{1}' WITH CHECKSUM, INIT, FORMAT, NAME = N'{0} full {2}'" -f $db, $file, $stamp) | Out-Null
     Invoke-Sql ("RESTORE VERIFYONLY FROM DISK = N'{0}' WITH CHECKSUM" -f $file) | Out-Null
     $header = (Invoke-Sql ("RESTORE HEADERONLY FROM DISK = N'{0}'" -f $file)).Rows[0]
+    $rows = (Invoke-Sql ("SELECT COUNT(DISTINCT t.object_id), SUM(p.rows) FROM [{0}].sys.tables AS t JOIN [{0}].sys.partitions AS p ON p.object_id = t.object_id AND p.index_id IN (0, 1) WHERE t.is_ms_shipped = 0" -f $db)).Rows[0]
 
     # One folder per database, holding only this backup.
     $list = Invoke-Blob 'GET' ($base + "?restype=container&comp=list&prefix=$db/")
-    $xml = [xml]("$($list.Content)".TrimStart([char]0xFEFF))
+    # Windows PowerShell decodes the UTF-8 byte order mark as text: start at the first tag.
+    $text = "$($list.Content)"
+    $xml = [xml]$text.Substring($text.IndexOf('<'))
     foreach ($name in $xml.EnumerationResults.Blobs.Blob | ForEach-Object { $_.Name }) {
         if ($name) { Invoke-Blob 'DELETE' "$base/$name" | Out-Null }
     }
@@ -87,6 +81,8 @@ foreach ($db in $Databases.Split(',')) {
         backupFinishDate = ([datetime]$header.BackupFinishDate).ToUniversalTime().ToString('s') + 'Z'
         hasChecksums     = [bool]$header.HasBackupChecksums
         verified         = $true
+        userTables       = [int]$rows[0]
+        userTableRows    = [long]$rows[1]
     }
 }
 

@@ -34,7 +34,9 @@
     "freeOffer": true
   },
   "appService": {
-    "sku": "B1"
+    "sku": "B1",
+    "connectionStringName": "ContosoOrders",
+    "sqlAuthentication": "Active Directory Managed Identity"
   },
   "appRepo": {
     "owner": "fredgis",

@@ -14,6 +14,20 @@ Three windows on screen: the cockpit (the common thread), the Azure portal (Cata
 | 5. Migrate and switch over | Catalyst | The wave: go decision, website freeze, backup, then DMS restores the databases on SQL MI. The Azure website takes over, and its page shows "Azure SQL Managed Instance". | 10 min |
 | 6. Check | `validate-post-migration-data` skill | Both databases have the same tables and the same row counts. Last approval of the wave. | 3 min |
 
+## Step 5 in detail
+
+The Catalyst wave drives the cutover. Each wave step has its script, so a step can be replayed on its own.
+
+| Wave step | Type | What runs | Evidence in `artifacts/` |
+|---|---|---|---|
+| Go decision | Approval | The `generate-migration-prerequisite-plan` verdict is "ready" | `03-prerequisite-plan.md` |
+| Freeze | Manual | `demo.ps1 -Phase Freeze`: maintenance page, no session left on the databases | `05-freeze.json` |
+| Backup | Manual | `demo.ps1 -Phase Backup`: backups WITH CHECKSUM, verified, sent to the private storage | `05-backup.json` |
+| Migrate the databases | Catalyst (DMS, offline) | Restore on SQL MI. Fallback: `demo.ps1 -Phase Restore` (same engine, Log Replay Service) | `05-restore.json` |
+| Switch over | Manual | `demo.ps1 -Phase Cutover`: website identity on SQL MI, connection string, website online | `05-cutover.json` |
+| Validate | Manual | `validate-post-migration-data` skill, on the customer server | `06-validation.md` |
+| Close | Approval | The validation is OK | — |
+
 ## Before the demo
 
 - **2 days before**: deployment, appliance registration, discovery start. Catalyst needs time to collect SQL data and performance history.

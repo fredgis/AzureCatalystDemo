@@ -16,8 +16,30 @@ $s = $Config.Settings
 $infraDir = Join-Path $Config.Root 'infra'
 
 $operator = Invoke-Az @('ad', 'signed-in-user', 'show')
-$operatorIp = (Invoke-RestMethod -Uri 'https://api.ipify.org' -TimeoutSec 15).Trim()
-Write-Ok "Operator: $($operator.userPrincipalName), public IP $operatorIp"
+Write-Ok "Operator: $($operator.userPrincipalName)"
+
+# Microsoft Entra app registration for the website sign-in (single tenant, ID token, no secret).
+# Created once the website host name is known; the service principal lets tenant users sign in.
+function Get-AuthClientId([string]$SiteHostName) {
+    if (-not $SiteHostName) { return '' }
+    $displayName = "Contoso Orders ($rg)"
+    $callback = "https://$SiteHostName/.auth/login/aad/callback"
+    $app = @(Invoke-Az @('ad', 'app', 'list', '--filter', "displayName eq '$displayName'")) | Where-Object { $_ } | Select-Object -First 1
+    if (-not $app) {
+        $app = Invoke-Az @('ad', 'app', 'create', '--display-name', $displayName, '--sign-in-audience', 'AzureADMyOrg',
+            '--web-redirect-uris', $callback, '--enable-id-token-issuance', 'true')
+        Write-Done "App registration for the website sign-in: $displayName"
+    }
+    elseif (@($app.web.redirectUris) -notcontains $callback) {
+        Invoke-Az @('ad', 'app', 'update', '--id', $app.appId, '--web-redirect-uris', $callback, '--enable-id-token-issuance', 'true') -NoJson | Out-Null
+        Write-Done "App registration $displayName updated (sign-in callback)"
+    }
+    else { Write-Ok "App registration for the website sign-in: $displayName" }
+    if (-not (Invoke-Az @('ad', 'sp', 'show', '--id', $app.appId) -AllowFailure)) {
+        Invoke-Az @('ad', 'sp', 'create', '--id', $app.appId) | Out-Null
+    }
+    return $app.appId
+}
 
 function Invoke-Deployment([string]$Name, [string]$Template, [hashtable]$Parameters, [switch]$NoWait) {
     $paramFile = Join-Path (Get-StateDir) "params-$Name.json"
@@ -44,7 +66,9 @@ $net = @{}; $s.network.PSObject.Properties | ForEach-Object { $net[$_.Name] = $_
 $miSubnet = Invoke-Az @('network', 'vnet', 'subnet', 'show', '-g', $rg, '--vnet-name', $s.network.azureVnet, '-n', 'snet-sqlmi', '--subscription', $sub) -AllowFailure
 $miNetworkLocked = [bool]($miSubnet -and $miSubnet.PSObject.Properties['serviceAssociationLinks'] -and @($miSubnet.serviceAssociationLinks).Count -gt 0)
 if ($miNetworkLocked) { Write-Ok 'SQL MI subnet managed by the service: NSG and route table kept as they are' }
-$core = Invoke-Deployment -Name 'core' -Template (Join-Path $infraDir 'core.bicep') -Parameters @{
+$previous = Read-State 'infra'
+$authClientId = Get-AuthClientId $(if ($previous) { $previous.siteHostName } else { '' })
+$coreParameters = @{
     miNetworkLocked  = $miNetworkLocked
     location         = $Config.Location
     namePrefix       = $s.namePrefix
@@ -52,12 +76,19 @@ $core = Invoke-Deployment -Name 'core' -Template (Join-Path $infraDir 'core.bice
     network          = $net
     appServiceSku    = $s.appService.sku
     operatorObjectId = $operator.id
-    operatorIp       = $operatorIp
+    authClientId     = $authClientId
 }
+$core = Invoke-Deployment -Name 'core' -Template (Join-Path $infraDir 'core.bicep') -Parameters $coreParameters
 $state = [ordered]@{}
 foreach ($p in $core.PSObject.Properties) { $state[$p.Name] = $p.Value.value }
+if (-not $authClientId) {
+    # First deployment: the host name is known now, so the sign-in can be configured.
+    $coreParameters.authClientId = Get-AuthClientId $state.siteHostName
+    $core = Invoke-Deployment -Name 'core' -Template (Join-Path $infraDir 'core.bicep') -Parameters $coreParameters
+}
+$state.authClientId = $coreParameters.authClientId
 Save-State 'infra' $state
-Write-Done "Networks, private storage $($state.storageAccountName), App Service $($state.siteName), Bastion Developer"
+Write-Done "Networks, private storage $($state.storageAccountName), App Service $($state.siteName) (Microsoft Entra sign-in), Bastion Developer"
 
 # 2. SQL Managed Instance (creation can take several hours; never re-created if it exists)
 $mi = Invoke-Az @('sql', 'mi', 'show', '-g', $rg, '-n', $state.sqlMiName, '--subscription', $sub) -AllowFailure

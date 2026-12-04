@@ -15,7 +15,8 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)]
-    [ValidateSet('Bootstrap', 'Infra', 'Source', 'App', 'Appliance', 'Status', 'Start', 'Stop', 'Reset', 'Teardown')]
+    [ValidateSet('Bootstrap', 'Infra', 'Source', 'App', 'Appliance', 'Status', 'Start', 'Stop',
+        'Freeze', 'Backup', 'Restore', 'Cutover', 'Reset', 'Teardown')]
     [string]$Phase,
 
     # Status: also check inside the VMs (SQL Server, legacy site, appliance), about one minute.
