@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cockpit · Contoso SQL 2014 → Azure</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div>
+      <h1>Contoso SQL 2014 → Azure</h1>
+      <p class="sub">SQL skills × Azure Catalyst × Modernize CLI</p>
+    </div>
+    <div class="ready" id="ready" aria-live="polite">
+      <span class="dot"></span><span id="ready-text">Loading…</span>
+    </div>
+  </header>
+
+  <main>
+    <section aria-label="Demo steps">
+      <ol class="steps" id="steps"></ol>
+    </section>
+
+    <section class="links" aria-label="Open">
+      <a class="btn" id="open-catalyst" target="_blank" rel="noopener">Catalyst</a>
+      <button class="btn" id="open-skills" type="button">Skill results</button>
+      <a class="btn" id="open-site" target="_blank" rel="noopener">New website</a>
+      <button class="btn" id="open-legacy" type="button">Old website</button>
+      <a class="btn ghost" id="open-rg" target="_blank" rel="noopener">Resource group</a>
+    </section>
+
+    <section class="grid">
+      <div class="card">
+        <h2>Ready for the demo?</h2>
+        <ul class="checks" id="checks"></ul>
+        <p class="hint" id="deep-at"></p>
+      </div>
+      <div class="card">
+        <h2>What is running</h2>
+        <dl class="infra" id="infra"></dl>
+      </div>
+    </section>
+
+    <section class="card rehearsal" id="rehearsal">
+      <div class="actions">
+        <h2>Rehearsal</h2>
+        <button class="btn primary" data-phase="Status" data-deep="1" type="button">Check</button>
+        <button class="btn" data-phase="Status" type="button">Refresh</button>
+        <button class="btn" data-phase="Start" type="button">Start</button>
+        <button class="btn" data-phase="Stop" type="button">Stop</button>
+        <button class="btn danger" data-phase="Reset" type="button">Reset</button>
+      </div>
+      <p class="hint" id="job-line">No action running.</p>
+      <pre class="log" id="log" hidden></pre>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span id="updated">—</span>
+    <a href="?mode=present" id="mode-link">Presentation mode</a>
+  </footer>
+
+  <dialog id="viewer">
+    <form method="dialog" class="viewer-head">
+      <select id="artifact-list" aria-label="Result"></select>
+      <button class="btn" type="submit">Close</button>
+    </form>
+    <pre id="artifact-body"></pre>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>

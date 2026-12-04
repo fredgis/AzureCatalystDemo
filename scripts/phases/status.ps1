@@ -1,0 +1,195 @@
+#Requires -Version 7.2
+# Phase Status: checks everything and writes .state/status.json, read by the cockpit. Read-only.
+# Fast checks use Azure Resource Manager only. With -Deep (DEMO_STATUS_DEEP=1), it also looks inside the
+# VMs (SQL Server, legacy site, appliance) through Run Command, which takes about a minute.
+param([Parameter(Mandatory)]$Config)
+
+. (Join-Path $PSScriptRoot '..\lib\common.ps1')
+
+$sub = $Config.SubscriptionId; $rg = $Config.ResourceGroup; $s = $Config.Settings
+$deep = $env:DEMO_STATUS_DEEP -eq '1'
+
+# Safe navigation (strict mode): Get-Val $obj 'a.b.c' returns $null when any part is missing.
+function Get-Val($Object, [string]$Path) {
+    $cur = $Object
+    foreach ($part in $Path.Split('.')) {
+        if ($null -eq $cur) { return $null }
+        if ($cur -is [System.Collections.IDictionary]) { $cur = $cur[$part]; continue }
+        $prop = $cur.PSObject.Properties[$part]
+        if (-not $prop) { return $null }
+        $cur = $prop.Value
+    }
+    return $cur
+}
+Write-Step ("Status: demo state" + $(if ($deep) { ' (deep check)' } else { '' }))
+
+$infra = Read-State 'infra'
+$previous = Read-State 'status'
+$status = [ordered]@{
+    generatedAt = (Get-Date).ToUniversalTime().ToString('s') + 'Z'
+    deepCheckAt = $null
+    azure       = [ordered]@{ signedIn = $false; resourceGroup = $false; portalRg = "https://portal.azure.com/#@$($Config.TenantId)/resource/subscriptions/$sub/resourceGroups/$rg/overview" }
+    vms         = @()
+    sqlmi       = $null
+    appService  = $null
+    legacy      = $null
+    appliance   = $null
+    catalyst    = $null
+    artifacts   = [ordered]@{}
+    steps       = @()
+    checks      = @()
+    ready       = $false
+}
+
+$account = Invoke-Az @('account', 'show', '--subscription', $sub) -AllowFailure
+$status.azure.signedIn = [bool]($account -and $account.tenantId -eq $Config.TenantId)
+if ($status.azure.signedIn) {
+    $status.azure.resourceGroup = (Invoke-Az @('group', 'exists', '-n', $rg, '--subscription', $sub) -NoJson -AllowFailure) -eq 'true'
+}
+
+if ($status.azure.resourceGroup) {
+    # VMs
+    foreach ($vm in @(Invoke-Az @('vm', 'list', '-g', $rg, '--subscription', $sub, '-d') -AllowFailure)) {
+        if (-not $vm) { continue }
+        $status.vms += [ordered]@{
+            name  = $vm.name
+            role  = $(if ($vm.name -eq $s.vm.sourceName) { 'source' } else { 'appliance' })
+            power = "$(Get-Val $vm 'powerState')".Replace('VM ', '')
+            size  = Get-Val $vm 'hardwareProfile.vmSize'
+            ip    = Get-Val $vm 'privateIps'
+        }
+    }
+
+    # SQL Managed Instance and its databases
+    if ($infra) {
+        $mi = Invoke-Az @('sql', 'mi', 'show', '-g', $rg, '-n', $infra.sqlMiName, '--subscription', $sub) -AllowFailure
+        if ($mi) {
+            $dbs = @()
+            if ($mi.state -eq 'Ready') {
+                $dbs = @(Invoke-Az @('sql', 'midb', 'list', '-g', $rg, '--mi', $infra.sqlMiName, '--subscription', $sub) -AllowFailure |
+                        Where-Object { $_ } | ForEach-Object { [ordered]@{ name = $_.name; status = $_.status } })
+            }
+            $status.sqlmi = [ordered]@{ name = $mi.name; state = $mi.state; fqdn = $mi.fullyQualifiedDomainName; databases = $dbs }
+        }
+        else { $status.sqlmi = [ordered]@{ name = $infra.sqlMiName; state = 'Absent'; databases = @() } }
+
+        # App Service: the operator's IP is allowed, so the cockpit can call the health endpoint directly.
+        $site = Invoke-Az @('webapp', 'show', '-g', $rg, '-n', $infra.siteName, '--subscription', $sub) -AllowFailure
+        if ($site) {
+            $url = "https://$($site.defaultHostName)"
+            $health = $null; $healthError = $null
+            try { $health = Invoke-RestMethod -Uri "$url/Home/Health" -TimeoutSec 20 }
+            catch { $healthError = $_.Exception.Message }
+            $status.appService = [ordered]@{ name = $site.name; state = $site.state; url = $url; health = $health; healthError = $healthError }
+        }
+    }
+
+    # Azure Catalyst: project, appliance site, discovered servers, waves
+    $projects = @(Invoke-Az @('resource', 'list', '-g', $rg, '--subscription', $sub, '--resource-type', 'Microsoft.Migrate/migrateProjects') -AllowFailure | Where-Object { $_ })
+    if ($projects.Count -gt 0) {
+        $p = $projects[0]
+        $machines = 0
+        $heartbeat = $null
+        foreach ($site in @(Invoke-Az @('resource', 'list', '-g', $rg, '--subscription', $sub, '--resource-type', 'Microsoft.OffAzure/serverSites') -AllowFailure | Where-Object { $_ })) {
+            $siteUrl = "https://management.azure.com$($site.id)"
+            $detail = Invoke-Az @('rest', '--method', 'get', '--url', "$($siteUrl)?api-version=2024-12-01-preview") -AllowFailure
+            $hb = Get-Val $detail 'properties.agentDetails.lastHeartBeatUtc'
+            if ($hb -and (-not $heartbeat -or [datetime]$hb -gt [datetime]$heartbeat)) { $heartbeat = $hb }
+            $list = Invoke-Az @('rest', '--method', 'get', '--url', "$siteUrl/machines?api-version=2024-12-01-preview") -AllowFailure
+            if (Get-Val $list 'value') { $machines += @($list.value).Count }
+        }
+        # The appliance VM has no Azure guest agent once installed: its registration is read from Catalyst.
+        $status.appliance = [ordered]@{ registered = [bool]$heartbeat; lastHeartbeat = $heartbeat }
+        $waves = Invoke-Az @('rest', '--method', 'get', '--url', "https://management.azure.com$($p.id)/waves?api-version=2026-09-01-preview") -AllowFailure
+        $status.catalyst = [ordered]@{
+            project    = $p.name
+            portalUrl  = "https://portal.azure.com/#@$($Config.TenantId)/resource$($p.id)/overview"
+            keyVaults  = @(Invoke-Az @('keyvault', 'list', '-g', $rg, '--subscription', $sub) -AllowFailure | Where-Object { $_ }).Count
+            discovered = $machines
+            waves      = @(if (Get-Val $waves 'value') { $waves.value | ForEach-Object { [ordered]@{ name = $_.name; state = "$(Get-Val $_ 'properties.provisioningState')" } } })
+        }
+    }
+}
+
+# Deep checks inside the VMs (Run Command), otherwise the last known result is kept.
+$running = @($status.vms | Where-Object power -eq 'running' | ForEach-Object name)
+if ($deep) {
+    $status.deepCheckAt = $status.generatedAt
+    if ($running -contains $s.vm.sourceName) {
+        try {
+            $out = Invoke-VmScript -Config $Config -VmName $s.vm.sourceName -Name 'health' -PassThru -TimeoutSeconds 300 `
+                -ScriptPath (Join-Path $Config.Root 'scripts\vm\source\90-health.ps1') -Parameters @{ ApplianceIp = $s.vm.appliancePrivateIp }
+            $status.legacy = ($out -split "`n" | Where-Object { $_.Trim().StartsWith('{') } | Select-Object -Last 1) | ConvertFrom-Json
+        }
+        catch { $status.legacy = [ordered]@{ error = $_.Exception.Message } }
+    }
+}
+elseif ($previous) {
+    $status.deepCheckAt = Get-Val $previous 'deepCheckAt'
+    $status.legacy = Get-Val $previous 'legacy'
+}
+
+# Outputs of the demo steps kept in artifacts/ (skills, code insights).
+$artifactsDir = Join-Path $Config.Root 'artifacts'
+foreach ($a in @(
+        @{ key = 'codeInsights'; path = '02-code-insights' },
+        @{ key = 'recommendation'; path = '03-recommendation.md' },
+        @{ key = 'prerequisites'; path = '03-prerequisite-plan.md' },
+        @{ key = 'validation'; path = '06-validation.md' })) {
+    $full = Join-Path $artifactsDir $a.path
+    if (Test-Path -LiteralPath $full) {
+        $item = Get-Item -LiteralPath $full
+        $status.artifacts[$a.key] = [ordered]@{ path = "artifacts/$($a.path)"; updatedAt = $item.LastWriteTimeUtc.ToString('s') + 'Z' }
+    }
+}
+
+# Demo steps, as shown in the cockpit.
+$miDbs = @(Get-Val $status 'sqlmi.databases' | Where-Object { $_ } | ForEach-Object { $_.name })
+$migrated = ($miDbs -contains 'ContosoOrders') -and ($miDbs -contains 'ContosoArchive')
+$onAppService = "$(Get-Val $status 'appService.health.webHost')" -eq 'Azure App Service'
+$onMi = [bool](Get-Val $status 'appService.health.isAzure')
+$discovered = [int](Get-Val $status 'catalyst.discovered') -gt 0
+$steps = @(
+    [ordered]@{ id = 1; title = 'Discover'; tool = 'Catalyst'; done = $discovered
+        summary = $(if ($discovered) { "$($status.catalyst.discovered) server(s) discovered by the appliance" } elseif ($status.catalyst) { 'Project created, discovery pending' } else { 'Catalyst project to create' }) },
+    [ordered]@{ id = 2; title = 'Read the code'; tool = 'Catalyst + Modernize CLI'; done = $status.artifacts.Contains('codeInsights')
+        summary = $(if ($status.artifacts.Contains('codeInsights')) { 'Code analysis available in Catalyst' } else { 'Code analysis to run' }) },
+    [ordered]@{ id = 3; title = 'Decide'; tool = 'SQL skills'; done = ($status.artifacts.Contains('recommendation') -and $status.artifacts.Contains('prerequisites'))
+        summary = $(if ($status.artifacts.Contains('prerequisites')) { 'Target, method and prerequisite plan ready' } elseif ($status.artifacts.Contains('recommendation')) { 'Recommendation ready, prerequisite plan to do' } else { 'Recommendation to ask for' }) },
+    [ordered]@{ id = 4; title = 'Adapt the code'; tool = 'Modernize CLI'; done = $onAppService
+        summary = $(if ($onAppService) { 'Modernized website online on App Service' } else { 'Website still only on the old server' }) },
+    [ordered]@{ id = 5; title = 'Migrate and switch over'; tool = 'Catalyst'; done = ($migrated -and $onMi)
+        summary = $(if ($migrated -and $onMi) { 'Databases on SQL MI, Azure website connected to them' } elseif ($migrated) { 'Databases on SQL MI, website switch-over to do' } else { 'Databases still on SQL Server 2014' }) },
+    [ordered]@{ id = 6; title = 'Check'; tool = 'validate-post-migration-data skill'; done = $status.artifacts.Contains('validation')
+        summary = $(if ($status.artifacts.Contains('validation')) { 'Data validation done' } else { 'Validation to run after the migration' }) }
+)
+$current = $steps | Where-Object { -not $_.done } | Select-Object -First 1
+foreach ($st in $steps) { $st.state = $(if ($st.done) { 'done' } elseif ($current -and $st.id -eq $current.id) { 'current' } else { 'next' }) }
+$status.steps = $steps
+
+# "Ready for the demo": everything needed for the live part is up, and the target is still empty.
+function Add-Check([string]$Name, [bool]$Ok, [string]$Detail) { $script:status.checks += [ordered]@{ name = $Name; ok = $Ok; detail = $Detail } }
+$src = $status.vms | Where-Object role -eq 'source' | Select-Object -First 1
+$apl = $status.vms | Where-Object role -eq 'appliance' | Select-Object -First 1
+Add-Check 'Azure sign-in' $status.azure.signedIn $(if ($status.azure.signedIn) { $account.user.name } else { 'device code sign-in needed' })
+Add-Check 'Customer server running' ([bool]($src -and $src.power -eq 'running')) $(if ($src) { $src.power } else { 'missing' })
+$legacyOk = "$(Get-Val $status 'legacy.site.status')" -eq 'ok'
+Add-Check 'Old website online (SQL 2014)' $legacyOk $(if ($legacyOk) { "$(Get-Val $status 'legacy.site.dbEngine')" } elseif (Get-Val $status 'legacy') { 'website in error' } else { 'deep check to run' })
+Add-Check 'Appliance running' ([bool]($apl -and $apl.power -eq 'running')) $(if ($apl) { $apl.power } else { 'missing' })
+$aplInstalled = [bool](Get-Val $status 'legacy.applianceListening')
+Add-Check 'Appliance installed' $aplInstalled $(if ($aplInstalled) { 'configuration manager listening' } elseif (Get-Val $status 'legacy') { 'not reachable on port 44368' } else { 'deep check to run' })
+$aplOk = [bool](Get-Val $status 'appliance.registered')
+Add-Check 'Appliance registered' $aplOk $(if ($aplOk) { "last heartbeat $(Get-Val $status 'appliance.lastHeartbeat')" } else { 'manual registration to do' })
+Add-Check 'Server discovered by Catalyst' $discovered $(if ($status.catalyst) { "$(Get-Val $status 'catalyst.discovered') server(s)" } else { 'no project' })
+$miState = "$(Get-Val $status 'sqlmi.state')"
+Add-Check 'SQL MI ready' ($miState -eq 'Ready') $(if ($miState) { $miState } else { 'missing' })
+Add-Check 'SQL MI empty (ready for the live migration)' (-not $migrated) $(if ($migrated) { 'databases already migrated: run Reset' } else { 'no Contoso database' })
+$siteState = "$(Get-Val $status 'appService.state')"
+Add-Check 'App Service online' ($siteState -eq 'Running') $(if ($siteState) { $siteState } else { 'missing' })
+$status.ready = -not ($status.checks | Where-Object { -not $_.ok })
+
+Save-State 'status' $status
+
+foreach ($c in $status.checks) { if ($c.ok) { Write-Ok "$($c.name): $($c.detail)" } else { Write-Attention "$($c.name): $($c.detail)" } }
+foreach ($st in $status.steps) { Write-Host ("  {0}. {1,-20} {2,-9} {3}" -f $st.id, $st.title, $st.state, $st.summary) }
+if ($status.ready) { Write-Ok 'Ready for the demo' } else { Write-Attention 'Not ready for the demo yet' }

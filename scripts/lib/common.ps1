@@ -1,0 +1,178 @@
+#Requires -Version 7.2
+# Shared helpers for the demo scripts. Every phase is idempotent: it checks the current state,
+# acts only when needed and reports OK (already in place), SKIP (not applicable) or DONE (just done).
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+
+$script:RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+
+function Write-Step([string]$Message) { Write-Host "==> $Message" -ForegroundColor Cyan }
+function Write-Ok([string]$Message) { Write-Host "  OK    $Message" -ForegroundColor Green }
+function Write-Skip([string]$Message) { Write-Host "  SKIP  $Message" -ForegroundColor DarkGray }
+function Write-Done([string]$Message) { Write-Host "  DONE  $Message" -ForegroundColor Yellow }
+function Write-Attention([string]$Message) { Write-Host "  !!    $Message" -ForegroundColor Magenta }
+
+function Get-RepoRoot { $script:RepoRoot }
+
+function Import-DemoConfig {
+    $envFile = Join-Path $script:RepoRoot '.env'
+    if (Test-Path -LiteralPath $envFile) {
+        foreach ($line in Get-Content -LiteralPath $envFile) {
+            if ($line -match '^\s*([A-Za-z0-9_]+)\s*=\s*(.*?)\s*$') {
+                $value = [Environment]::ExpandEnvironmentVariables($Matches[2].Trim('"'))
+                [Environment]::SetEnvironmentVariable($Matches[1], $value, 'Process')
+            }
+        }
+    }
+    if (-not $env:AZURE_CONFIG_DIR) { $env:AZURE_CONFIG_DIR = Join-Path $env:USERPROFILE '.azure-contoso' }
+    if (-not $env:DEMO_SUBSCRIPTION_ID -or -not $env:DEMO_TENANT_ID) {
+        throw "DEMO_SUBSCRIPTION_ID and DEMO_TENANT_ID are required in .env (see .env.example)."
+    }
+    $settings = Get-Content -Raw -LiteralPath (Join-Path $script:RepoRoot 'config\settings.json') | ConvertFrom-Json
+    [pscustomobject]@{
+        Root           = $script:RepoRoot
+        SubscriptionId = $env:DEMO_SUBSCRIPTION_ID
+        TenantId       = $env:DEMO_TENANT_ID
+        Settings       = $settings
+        ResourceGroup  = $settings.resourceGroup
+        Location       = $settings.location
+    }
+}
+
+# Runs the Azure CLI without going through string concatenation, so JSON bodies and JMESPath are never
+# re-interpreted by cmd.exe. Returns parsed JSON unless -NoJson is used.
+function Invoke-Az {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory, Position = 0)][string[]]$Arguments,
+        [switch]$AllowFailure,
+        [switch]$NoJson
+    )
+    $errFile = New-TemporaryFile
+    try {
+        $azArgs = @($Arguments) + @('--only-show-errors')
+        if (-not $NoJson -and ($azArgs -notcontains '-o') -and ($azArgs -notcontains '--output')) { $azArgs += @('-o', 'json') }
+        $stdout = & az @azArgs 2> $errFile.FullName
+        $code = $LASTEXITCODE
+        $stderr = (Get-Content -Raw -LiteralPath $errFile.FullName -ErrorAction SilentlyContinue)
+        if ($code -ne 0) {
+            if ($AllowFailure) { return $null }
+            throw "az $($Arguments -join ' ') failed (code $code): $stderr"
+        }
+        $text = ($stdout | Out-String).Trim()
+        if ($NoJson -or [string]::IsNullOrWhiteSpace($text)) { return $text }
+        return ($text | ConvertFrom-Json -Depth 100)
+    }
+    finally {
+        Remove-Item -LiteralPath $errFile.FullName -ErrorAction SilentlyContinue
+    }
+}
+
+# Checks the isolated CLI profile is signed in to the right tenant. Sign-in is device code only:
+# the code is printed in the console and the token is kept in AZURE_CONFIG_DIR for later runs.
+function Assert-AzLogin($Config) {
+    $account = Invoke-Az @('account', 'show', '--subscription', $Config.SubscriptionId) -AllowFailure
+    if (-not $account -or $account.tenantId -ne $Config.TenantId) {
+        Write-Attention "Azure sign-in required. Open the link shown and enter the code (device code)."
+        $env:AZURE_CORE_LOGIN_EXPERIENCE_V2 = 'off'
+        & az login --use-device-code --tenant $Config.TenantId --allow-no-subscriptions --only-show-errors | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw 'Azure sign-in failed.' }
+        $account = Invoke-Az @('account', 'show', '--subscription', $Config.SubscriptionId)
+    }
+    Write-Ok "Azure: $($account.user.name) on $($account.name)"
+    return $account
+}
+
+function Get-StateDir {
+    $dir = Join-Path $script:RepoRoot '.state'
+    if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir | Out-Null }
+    $dir
+}
+
+function Save-State([string]$Name, $Object) {
+    $path = Join-Path (Get-StateDir) "$Name.json"
+    $Object | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $path -Encoding utf8
+}
+
+function Read-State([string]$Name) {
+    $path = Join-Path (Get-StateDir) "$Name.json"
+    if (Test-Path -LiteralPath $path) { return (Get-Content -Raw -LiteralPath $path | ConvertFrom-Json -Depth 20) }
+    return $null
+}
+
+# Strong password without characters that cmd.exe, T-SQL or connection strings would misread.
+function New-DemoPassword {
+    $chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'.ToCharArray()
+    $special = '-_.#'.ToCharArray()
+    $bytes = [byte[]]::new(24); [Security.Cryptography.RandomNumberGenerator]::Fill($bytes)
+    $body = -join ($bytes[0..19] | ForEach-Object { $chars[$_ % $chars.Length] })
+    $tail = -join ($bytes[20..23] | ForEach-Object { $special[$_ % $special.Length] })
+    return "Ct9$body$tail"
+}
+
+# Local secret store: the tenant governance makes every Key Vault private, so the demo keeps its few
+# generated passwords on the presenter's PC, encrypted with Windows DPAPI for the current user
+# (.state/secrets.json, never committed). Each secret is generated once and then reused (idempotent).
+function Get-DemoSecret([string]$Name) {
+    $file = Join-Path (Get-StateDir) 'secrets.json'
+    $store = [ordered]@{}
+    if (Test-Path -LiteralPath $file) {
+        (Get-Content -Raw -LiteralPath $file | ConvertFrom-Json).PSObject.Properties | ForEach-Object { $store[$_.Name] = $_.Value }
+    }
+    if (-not $store.Contains($Name)) {
+        $secure = ConvertTo-SecureString (New-DemoPassword) -AsPlainText -Force
+        $store[$Name] = ConvertFrom-SecureString -SecureString $secure
+        $store | ConvertTo-Json | Set-Content -LiteralPath $file -Encoding utf8
+        Write-Done "Secret $Name generated (DPAPI-encrypted for the current user)"
+    }
+    $value = ConvertTo-SecureString -String $store[$Name]
+    return [System.Net.NetworkCredential]::new('', $value).Password
+}
+
+# Runs a PowerShell script inside a private VM through a managed Run Command (no inbound access needed).
+# Secrets go through protected parameters, which Azure never returns. Re-running reuses the same name.
+function Invoke-VmScript {
+    param(
+        [Parameter(Mandatory)]$Config,
+        [Parameter(Mandatory)][string]$VmName,
+        [Parameter(Mandatory)][string]$Name,
+        [Parameter(Mandatory)][string]$ScriptPath,
+        [hashtable]$Parameters = @{},
+        [hashtable]$ProtectedParameters = @{},
+        [int]$TimeoutSeconds = 3600,
+        # Returns the script output instead of printing it.
+        [switch]$PassThru,
+        # Starts the script and returns at once, without waiting for its result.
+        [switch]$NoWait
+    )
+    $rg = $Config.ResourceGroup; $sub = $Config.SubscriptionId
+
+    # Windows PowerShell 5.1 on the VM may read the script with the ANSI code page: send plain ASCII
+    # (accents removed) so messages and data never get mangled.
+    $text = (Get-Content -Raw -LiteralPath $ScriptPath).Normalize([Text.NormalizationForm]::FormD)
+    $text = -join ($text.ToCharArray() | Where-Object { [Globalization.CharUnicodeInfo]::GetUnicodeCategory($_) -ne 'NonSpacingMark' })
+    if ($text -match '[^\x00-\x7F]') { throw "Script $ScriptPath contains non-ASCII characters other than accents." }
+    $asciiScript = Join-Path ([IO.Path]::GetTempPath()) ("run-{0}-{1}.ps1" -f $Name, [guid]::NewGuid().ToString('N'))
+    [IO.File]::WriteAllText($asciiScript, $text, [Text.Encoding]::ASCII)
+
+    $azArgs = @('vm', 'run-command', 'create', '-g', $rg, '--vm-name', $VmName, '--subscription', $sub, '--name', $Name,
+        '--location', $Config.Location, '--script', "@$asciiScript", '--timeout-in-seconds', "$TimeoutSeconds",
+        '--async-execution', $(if ($NoWait) { 'true' } else { 'false' }))
+    if ($Parameters.Count -gt 0) { $azArgs += '--parameters'; $azArgs += @($Parameters.GetEnumerator() | ForEach-Object { "$($_.Key)=$($_.Value)" }) }
+    if ($ProtectedParameters.Count -gt 0) { $azArgs += '--protected-parameters'; $azArgs += @($ProtectedParameters.GetEnumerator() | ForEach-Object { "$($_.Key)=$($_.Value)" }) }
+    if ($NoWait) { $azArgs += '--no-wait' }
+    try { Invoke-Az $azArgs -AllowFailure -NoJson:$NoWait | Out-Null }
+    finally { Remove-Item -LiteralPath $asciiScript -ErrorAction SilentlyContinue }
+    if ($NoWait) { return }
+    $view = Invoke-Az @('vm', 'run-command', 'show', '-g', $rg, '--vm-name', $VmName, '--subscription', $sub, '--name', $Name, '--instance-view')
+    $iv = $view.instanceView
+    if (-not $iv -or -not $iv.PSObject.Properties['executionState']) { throw "Script $Name on ${VmName}: no result (is the VM agent running?)" }
+    $output = $(if ($iv.PSObject.Properties['output']) { "$($iv.output)".Trim() } else { '' })
+    if ($output -and -not $PassThru) { $output -split "`n" | ForEach-Object { Write-Host "        $($_.TrimEnd())" } }
+    if ($iv.executionState -ne 'Succeeded' -or [int]$iv.exitCode -ne 0) {
+        $err = $(if ($iv.PSObject.Properties['error']) { $iv.error } else { '' })
+        throw "Script $Name on ${VmName}: state $($iv.executionState), code $($iv.exitCode). $err"
+    }
+    if ($PassThru) { return $output }
+}

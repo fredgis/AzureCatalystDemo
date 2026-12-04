@@ -1,0 +1,42 @@
+{
+  "location": "swedencentral",
+  "resourceGroup": "FGI-CATALYSTDEMO",
+  "namePrefix": "fgicat",
+  "tags": {
+    "demo": "azure-catalyst-sql2014",
+    "costControl": "stop-when-idle"
+  },
+  "network": {
+    "onpremVnet": "vnet-contoso-onprem",
+    "onpremAddressSpace": "10.10.0.0/16",
+    "serversSubnet": "10.10.1.0/24",
+    "applianceSubnet": "10.10.2.0/24",
+    "azureVnet": "vnet-contoso-azure",
+    "azureAddressSpace": "10.20.0.0/16",
+    "miSubnet": "10.20.1.0/26",
+    "appSubnet": "10.20.2.0/26",
+    "peSubnet": "10.20.3.0/27"
+  },
+  "vm": {
+    "sourceName": "CONTOSO-SQL14",
+    "sourceSize": "Standard_B2ls_v2",
+    "sourcePrivateIp": "10.10.1.10",
+    "applianceName": "CONTOSO-APPL",
+    "applianceSize": "Standard_B4s_v2",
+    "appliancePrivateIp": "10.10.2.10",
+    "adminUser": "contosoadmin",
+    "autoShutdownTime": "2000",
+    "timeZone": "Romance Standard Time"
+  },
+  "sqlmi": {
+    "vCores": 4,
+    "storageGb": 64,
+    "freeOffer": true
+  },
+  "appService": {
+    "sku": "B1"
+  },
+  "bastion": {
+    "sku": "Developer"
+  }
+}

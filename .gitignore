@@ -1,0 +1,26 @@
+# Local configuration and secrets (never commit)
+.env
+*.pfx
+*.publishsettings
+
+# Local state produced by the scripts (contains resource names and identifiers)
+.state/
+artifacts/private/
+
+# Build outputs
+app/**/bin/
+app/**/obj/
+app/**/packages/
+app/**/.vs/
+*.user
+publish/
+*.zip
+
+# Cockpit
+cockpit/node_modules/
+
+# Editors and OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

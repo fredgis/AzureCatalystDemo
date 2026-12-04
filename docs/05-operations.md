@@ -1,0 +1,42 @@
+# Operations
+
+In short: a single script, `scripts/demo.ps1`, split into phases. Every phase can be run again safely.
+
+## Prerequisites on the PC
+
+- PowerShell 7, Azure CLI, Bicep, Git, GitHub CLI, Node.js (cockpit).
+- Copilot CLI with the `microsoft-sql-migration` plugin.
+- For steps 2 and 4: the Modernize CLI and the Visual Studio Build Tools (web build tools, .NET Framework 4.7.2 targeting pack).
+- A `.env` file copied from `.env.example`.
+
+## Sign-in
+
+- **Method**: device code only. The script shows a link and a code.
+- **Token**: kept in the isolated Azure CLI profile `AZURE_CONFIG_DIR`, so re-runs ask for nothing while it is valid.
+
+## Phases
+
+| Phase | What it does |
+|---|---|
+| `Bootstrap` | Checks the sign-in, registers the resource providers, creates the resource group |
+| `Infra` | Deploys the network, the private storage, App Service, Bastion, SQL MI and the VMs |
+| `Source` | Installs SQL Server 2014, IIS, the databases, the discovery accounts and the activity generator on the customer's server |
+| `App` | Deploys the original website to IIS on the customer's server. As in 2014, IIS compiles the source code on the first visit |
+| `Appliance` | Installs the Catalyst appliance on its VM, then gives it a private path to the Key Vault created by Catalyst. The installer turns off the Azure agent of that VM on purpose ([ADR 0007](adr/0007-appliance-without-azure-agent.md)) |
+| `Status` | Checks everything and writes the state read by the cockpit. With `-Deep`, it also looks inside the VMs |
+| `Start` / `Stop` | Starts or stops the VMs and SQL MI, to pay only while in use |
+| `Reset` | Puts the demo back in its starting state, without redeploying everything |
+| `Teardown` | Deletes the resource group, after asking to type its name. Keeps the local passwords |
+
+## Passwords
+
+- **Where**: generated once, encrypted for the current Windows user (DPAPI) in `.state/secrets.json`, never committed.
+- **Use**: `./scripts/secret.ps1` lists them, `./scripts/secret.ps1 <name>` copies one to the clipboard without showing it.
+
+## What "re-runnable" means
+
+- **Every phase** checks the state before acting, acts only when needed, and prints `OK` (already in place), `SKIP` (not applicable) or `DONE` (just done).
+- **Passwords** are generated once, then reused.
+- **SQL MI** is never re-created if it already exists, and its network rules, managed by the service, are never redeployed.
+- **The website** is copied to the server only when its code changed (file fingerprint).
+- **One-time manual steps** (appliance registration) are detected and skipped.
