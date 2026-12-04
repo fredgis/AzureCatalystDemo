@@ -21,13 +21,10 @@ $sub = $Config.SubscriptionId; $rg = $Config.ResourceGroup; $mi = $infra.sqlMiNa
 $instance = Invoke-Az @('sql', 'mi', 'show', '-g', $rg, '-n', $mi, '--subscription', $sub)
 if ($instance.state -ne 'Ready') { throw "SQL MI $mi is $($instance.state). Wait for it, or run the Start phase." }
 $go = Get-GoDecision
-# The method of the skill, not ours: LRS runs only when the skill allows it, or for a rehearsal that says so.
+# Rehearsal fallback: logs clearly when LRS differs from the method selected in step 3 without blocking the presenter.
 $lrs = @(Get-Val (Read-Artifact '03-recommendation.json') 'methodCandidates' | Where-Object { $_ -and $_.method -eq 'Log Replay Service' }) | Select-Object -First 1
 if ($lrs -and $lrs.status -eq 'unavailable') {
-    if ($env:DEMO_REHEARSAL_GO -ne '1') {
-        throw "Step 3 rules the Log Replay Service out: $($lrs.reason) The demo migrates with $($go.method), run by the Catalyst wave. For a rehearsal only: DEMO_REHEARSAL_GO=1."
-    }
-    Write-Attention "Rehearsal: Log Replay Service, which step 3 rules out ($($go.method) is the method of the demo)"
+    Write-Attention "Rehearsal fallback: Log Replay Service (step 3 recommends $($go.method), run by the Catalyst wave; LRS is marked unavailable on SIMPLE recovery)"
 }
 else { Write-Ok "Go from step 3: $($go.method)" }
 $backup = Read-Artifact '05-backup.json'

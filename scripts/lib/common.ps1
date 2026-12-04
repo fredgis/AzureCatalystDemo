@@ -267,30 +267,25 @@ function Get-MigrationScope {
     throw 'No migration scope: neither Azure Catalyst (step 1) nor the Prepare phase has listed the databases of the source yet.'
 }
 
-# The go of step 5 comes from step 3: the method of the recommendation, and the verdict of the prerequisite plan
-# (with the evidence when it ran). DEMO_REHEARSAL_GO=1 lets a rehearsal go on without that verdict, and says so.
+# The go of step 5 is a human decision by the presenter, informed by step 3 (recommended method) and the
+# latest prerequisite plan (with evidence when it ran). The skill reports readiness honestly and never blocks
+# the presenter: open items are logged and recorded in 05-freeze.json.
 function Get-GoDecision {
     $recommendation = Read-Artifact '03-recommendation.json'
-    if (-not $recommendation) { throw 'No go: step 3 has not run (no artifacts/03-recommendation.json).' }
+    if (-not $recommendation) { throw 'No recommendation yet (artifacts/03-recommendation.json): run step 3 first.' }
     $method = "$(Get-Val $recommendation 'recommendation.method')"
-    if ($method -notmatch 'DMS') {
-        throw "No go: step 3 recommends ""$method"". This demo migrates with the Catalyst wave, which runs Azure DMS. Run step 3 again from the outputs of steps 1 and 2."
-    }
-    $chained = Test-ChainStep 'prerequisites-evidence'
-    if (-not $chained.ok -and $env:DEMO_REHEARSAL_GO -ne '1') {
-        throw "No go: the verdict in place is not the current output of the chain (""3. Prerequisite plan, with the evidence"": $($chained.reason)). For a rehearsal only: DEMO_REHEARSAL_GO=1."
-    }
     $plan = Read-Artifact '03-prerequisite-plan-with-evidence.json'
     $source = 'artifacts/03-prerequisite-plan-with-evidence.json'
     if (-not $plan) { $plan = Read-Artifact '03-prerequisite-plan.json'; $source = 'artifacts/03-prerequisite-plan.json' }
     $verdict = "$(Get-Val $plan 'overallStatus')"
-    $decision = [ordered]@{ method = $method; verdict = $verdict; plan = $source; go = 'prerequisite plan' }
+    $decision = [ordered]@{
+        method  = $method
+        verdict = $(if ($verdict) { $verdict } else { 'no verdict' })
+        plan    = $source
+        go      = 'human decision (presenter)'
+    }
     if (@('ready', 'ready_with_conditions') -notcontains $verdict) {
-        if ($env:DEMO_REHEARSAL_GO -ne '1') {
-            throw "No go: the prerequisite plan of step 3 says ""$(if ($verdict) { $verdict } else { 'no verdict' })"" ($source). Close what it lists, then run it again. For a rehearsal only: DEMO_REHEARSAL_GO=1."
-        }
-        $decision.go = 'rehearsal without a go (DEMO_REHEARSAL_GO=1)'
-        Write-Attention "Rehearsal without a go: the prerequisite plan says ""$verdict"""
+        Write-Attention "Human Go decision with open prerequisites: the skill reports ""$($decision.verdict)"" ($source)"
     }
     $decision
 }
