@@ -40,3 +40,12 @@ Key generation creates a Key Vault. The tenant policy turns off its public acces
 5. Add the server to discover by its private IP address (`10.10.1.10`), then start the discovery.
 
 Server discovery takes a few minutes. SQL data and the performance history need several hours, hence D-2.
+
+## Validation skill on the customer server (manual, about 5 minutes, once)
+
+The `Source` phase installs go-sqlcmd, the Copilot CLI and the Azure CLI on `CONTOSO-SQL14`. The sign-ins stay manual:
+
+1. Connect to `CONTOSO-SQL14` with **Bastion** (user `contosoadmin`, password from `scripts/secret.ps1 vm-admin-password`) and open PowerShell.
+2. GitHub: `copilot login --device-code`.
+3. Plugin: `copilot plugin marketplace add microsoft/microsoft-sql`, then `copilot plugin install microsoft-sql-migration@microsoft-sql`.
+4. Microsoft Entra, for SQL MI: `az login --use-device-code --tenant <tenant ID>`, with the SQL MI administrator account.

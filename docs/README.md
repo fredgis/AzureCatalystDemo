@@ -14,7 +14,7 @@ In short: everything you need to understand, prepare and run the "Contoso SQL 20
 | [05-operations.md](05-operations.md) | Run, re-run, stop, reset, delete |
 | [06-preparation.md](06-preparation.md) | The preparation steps, including the manual ones |
 | [07-progress.md](07-progress.md) | What is built and tested, what is left, the open risks |
-| [adr/](adr/) | Architecture decisions, one per file (0001 region, 0002 VM sizes, 0003 private network, 0004 free SQL MI, 0005 Modernize on the PC, 0006 tenant governance, 0007 appliance without the Azure agent) |
+| [adr/](adr/) | Architecture decisions, one per file (0001 region, 0002 VM sizes, 0003 private network, 0004 free SQL MI, 0005 Modernize on the PC, 0006 tenant governance, 0007 appliance without the Azure agent, 0008 website code repositories) |
 
 ## Conventions
 

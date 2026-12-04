@@ -135,11 +135,11 @@ $appState = Read-State 'app'
 if (Get-Val $appState 'repo') {
     $fullName = "$($s.appRepo.owner)/$($s.appRepo.name)"
     $prs = @()
-    $json = & gh pr list -R $fullName --state open --json number,title,url,headRefName 2>$null
+    $json = & gh pr list -R $fullName --state all --limit 5 --json number,title,url,headRefName,state 2>$null
     if ($LASTEXITCODE -eq 0 -and $json) { $prs = @($json | ConvertFrom-Json) }
     $status.github = [ordered]@{
         repoUrl      = $appState.repo
-        pullRequests = @($prs | ForEach-Object { [ordered]@{ number = $_.number; title = $_.title; url = $_.url; branch = $_.headRefName } })
+        pullRequests = @($prs | ForEach-Object { [ordered]@{ number = $_.number; title = $_.title; url = $_.url; branch = $_.headRefName; state = $_.state } })
     }
 }
 

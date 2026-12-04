@@ -22,9 +22,11 @@ $commit = (& git -C $clone rev-parse HEAD).Trim()
 if (& git -C $clone status --porcelain --untracked-files=no) { throw "The contoso-orders clone has uncommitted changes on ${branch}: commit them first, so the deployed code is traceable." }
 if ($commit -eq $app.legacyCommit) { Write-Attention "Branch $branch is the original code (SQL login): the website would not reach SQL MI. Check out the modernized branch first." }
 
+# Idempotency on the content (tree), so a merge commit with the same files is not deployed again.
+$tree = (& git -C $clone rev-parse 'HEAD^{tree}').Trim()
 $previous = Read-State 'deploy'
-if ($previous -and $previous.commit -eq $commit -and (Test-SiteFile -Config $Config -Path 'Web.config')) {
-    Write-Ok "Commit $($commit.Substring(0, 8)) ($branch) already deployed"
+if ($previous -and $previous.PSObject.Properties['tree'] -and $previous.tree -eq $tree -and (Test-SiteFile -Config $Config -Path 'Web.config')) {
+    Write-Ok "Code of $branch ($($commit.Substring(0, 8))) already deployed"
     return
 }
 
@@ -58,7 +60,7 @@ if (-not ($cutover -and $cutover.websiteOnline)) {
 }
 
 Remove-Item $work -Recurse -Force -ErrorAction SilentlyContinue
-Save-State 'deploy' ([ordered]@{ commit = $commit; branch = $branch; deployedAt = (Get-Date).ToString('s') })
+Save-State 'deploy' ([ordered]@{ commit = $commit; tree = $tree; branch = $branch; deployedAt = (Get-Date).ToString('s') })
 Save-Artifact '04-deploy.json' ([ordered]@{
         deployedAt = (Get-Date).ToUniversalTime().ToString('s') + 'Z'
         repository = $app.repo

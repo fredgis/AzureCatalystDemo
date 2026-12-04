@@ -55,7 +55,8 @@ finally { Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue }
 
 Write-Ok 'Original website online on the customer server (port 80, private network)'
 
-# The customer's code repository: main always holds the original version.
+# The customer's code repository (ADR 0008). The original code is pushed once, tagged legacy-2014; after
+# that, main belongs to the repository history (the merged modernization) and is never overwritten.
 Write-Step 'App: original code in its GitHub repository'
 $repo = $s.appRepo
 $fullName = "$($repo.owner)/$($repo.name)"
@@ -79,21 +80,27 @@ foreach ($key in 'user.name', 'user.email') {
     $value = & git -C $Config.Root config $key
     if ($value) { & git -C $clone config $key $value }
 }
-& git -C $clone fetch --quiet origin 2>$null
-& git -C $clone rev-parse --verify --quiet HEAD *> $null
-if ($LASTEXITCODE -ne 0) { & git -C $clone symbolic-ref HEAD refs/heads/main }
-else { & git -C $clone checkout --quiet main 2>$null }
-
-& robocopy.exe $appSource $clone /MIR /XD .git bin obj packages .vs /XF *.user /NFL /NDL /NJH /NJS /NP | Out-Null
-if ($LASTEXITCODE -ge 8) { throw "Copy to $clone failed (robocopy $LASTEXITCODE)." }
-& git -C $clone add -A
-if (& git -C $clone status --porcelain) {
+& git -C $clone fetch --quiet --tags origin 2>$null
+& git -C $clone rev-parse --verify --quiet 'legacy-2014^{commit}' *> $null
+if ($LASTEXITCODE -ne 0) {
+    # Empty repository: publish the original code once, and tag it.
+    & git -C $clone rev-parse --verify --quiet HEAD *> $null
+    if ($LASTEXITCODE -eq 0) { throw "$fullName has commits but no legacy-2014 tag: tag the original version by hand." }
+    & git -C $clone symbolic-ref HEAD refs/heads/main
+    & robocopy.exe $appSource $clone /MIR /XD .git bin obj packages .vs /XF *.user /NFL /NDL /NJH /NJS /NP | Out-Null
+    if ($LASTEXITCODE -ge 8) { throw "Copy to $clone failed (robocopy $LASTEXITCODE)." }
+    & git -C $clone add -A
     & git -C $clone commit --quiet -m 'Contoso Orders: original version' -m 'Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>'
-    & git -C $clone push --quiet -u origin main 2>$null
+    & git -C $clone tag -a legacy-2014 -m 'Contoso Orders as deployed in 2014 (SQL login), before the modernization'
+    & git -C $clone push --quiet -u origin main legacy-2014 2>$null
     if ($LASTEXITCODE -ne 0) { throw "Cannot push $fullName." }
-    Write-Done "Original code pushed to https://github.com/$fullName (main)"
+    Write-Done "Original code pushed to https://github.com/$fullName (main, tag legacy-2014)"
 }
-else { Write-Ok "https://github.com/$fullName main holds the original code" }
-$legacyCommit = (& git -C $clone rev-parse HEAD).Trim()
+else {
+    $current = (& git -C $clone rev-parse --abbrev-ref HEAD).Trim()
+    if ($current -eq 'main' -and -not (& git -C $clone status --porcelain --untracked-files=no)) { & git -C $clone pull --quiet --ff-only origin main 2>$null }
+    Write-Ok "https://github.com/$fullName holds the original code (tag legacy-2014); main is left as it is"
+}
+$legacyCommit = (& git -C $clone rev-parse 'legacy-2014^{commit}').Trim()
 
 Save-State 'app' ([ordered]@{ version = $version; deployedAt = (Get-Date).ToString('s'); repo = "https://github.com/$fullName"; clone = $clone; legacyCommit = $legacyCommit })

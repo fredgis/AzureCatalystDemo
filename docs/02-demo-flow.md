@@ -22,12 +22,12 @@ The Modernize CLI works on the `contoso-orders` repository, through `scripts/mod
 |---|---|---|
 | Assess | `./scripts/modernize.ps1 assess --source . --format markdown --no-tty` | Report in `artifacts/02-code-insights/` |
 | Plan | `./scripts/modernize.ps1 plan create (Get-Content -Raw config/modernize-plan-prompt.txt) --plan-name to-azure --language dotnet --no-tty` | Plan in `artifacts/04-modernization-plan/`: SQL MI with managed identity, CVE check, deployment |
-| Execute | In `contoso-orders`, `git checkout -b modernize/to-azure`, then `./scripts/modernize.ps1 plan execute (Get-Content -Raw config/modernize-execute-prompt.txt) --plan-name to-azure --no-tty` | Commits on the branch, then a pull request |
+| Execute | In `contoso-orders`, `git checkout -b modernize/to-azure legacy-2014`, then `./scripts/modernize.ps1 plan execute (Get-Content -Raw config/modernize-execute-prompt.txt) --plan-name to-azure --no-tty` | Commits on the branch, then a pull request, merged |
 | Deploy | `./scripts/demo.ps1 -Phase Deploy` | Website on App Service, behind the "coming soon" page until the cutover |
 
 The plan prompt carries the decision of the SQL skills: without it, the Modernize CLI targets Azure SQL Database.
 
-Rehearsal result: [pull request #1](https://github.com/fredgis/contoso-orders/pull/1). The Modernize CLI changed 3 files: the SQL client, the package references and `Web.config`, which now holds no password. It also fixed 2 CVEs.
+Rehearsal result: [pull request #1](https://github.com/fredgis/contoso-orders/pull/1), merged. The Modernize CLI changed 3 files: the SQL client, the package references and `Web.config`, which now holds no password. It also fixed 2 CVEs. The original code stays available under the `legacy-2014` tag. To replay the step live, start a new branch from that tag.
 
 ## Step 5 in detail
 
@@ -42,6 +42,14 @@ The Catalyst wave drives the cutover. Each wave step has its script, so a step c
 | Switch over | Manual | `demo.ps1 -Phase Cutover`: website identity on SQL MI, connection string, website online | `05-cutover.json` |
 | Validate | Manual | `validate-post-migration-data` skill, on the customer server | `06-validation.md` |
 | Close | Approval | The validation is OK | — |
+
+## Step 6 in detail
+
+On `CONTOSO-SQL14`, through Bastion, start `copilot` in PowerShell and ask:
+
+> Validate the migration with the validate-post-migration-data skill. Source: this server, SQL Server 2014, Windows authentication. Target: Azure SQL Managed Instance `<instance FQDN>`, Microsoft Entra authentication through the Azure CLI sign-in. Databases: ContosoOrders and ContosoArchive, same names on both sides. Quiesced comparison: the source is frozen since the Freeze step. RowCount profile. Save the report to `C:\ContosoOps\06-validation.md`.
+
+Then `demo.ps1 -Phase Validation` copies the report into `artifacts/06-validation.md`.
 
 ## Before the demo
 

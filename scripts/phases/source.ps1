@@ -46,5 +46,9 @@ Invoke-VmScript -Config $Config -VmName $vmName -Name 'contoso-04-discovery' -Sc
 Write-Step 'Background activity (a few orders every 5 minutes)'
 Invoke-VmScript -Config $Config -VmName $vmName -Name 'contoso-05-activity' -ScriptPath (Join-Path $vmDir '05-activity-generator.ps1')
 
+Write-Step 'Tools for the validation skill (go-sqlcmd, Copilot CLI, Azure CLI)'
+Invoke-VmScript -Config $Config -VmName $vmName -Name 'contoso-40-validation-tools' -TimeoutSeconds 2400 `
+    -ScriptPath (Join-Path $vmDir '40-validation-tools.ps1')
+
 Write-Ok "Customer server ready: $vmName ($($s.vm.sourcePrivateIp))"
 

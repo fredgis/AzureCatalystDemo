@@ -8,7 +8,7 @@ Knowledge base v3.15 (bundled, same commit as the skill) · rules v3.15
 > **Azure SQL Managed Instance — General Purpose** via **Azure DMS (offline)** · status **provisional** · confidence **low**
 > KB **v3.15** · rules **v3.15** · commit **n/a** · evaluated **2026-12-04T10:20:00Z**
 
-Azure SQL Managed Instance is the recommended assessment path because it is the only fully managed target that keeps the cross-database view working unchanged, and an offline Azure DMS wave fits both the one-hour Sunday window and the orchestration already chosen.
+Azure SQL Managed Instance is the recommended assessment path because it is the only fully managed target that keeps the cross-database view working unchanged, and an offline Azure DMS wave matches both the stated offline Sunday window and the orchestration already chosen.
 
 **Why confidence is low** — two reasons, either of which is enough: the Blob upload path (`blob_https_reachability`) was not stated, which holds two candidate methods at `unknown_requires_assessment`; and the target depends on a remediation this profile surfaces and nobody has confirmed, namely moving the application from its SQL login to Microsoft Entra authentication.
 
