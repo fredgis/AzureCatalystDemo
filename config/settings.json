@@ -36,6 +36,11 @@
   "appService": {
     "sku": "B1"
   },
+  "appRepo": {
+    "owner": "fredgis",
+    "name": "contoso-orders",
+    "localPath": "..\\contoso-orders"
+  },
   "bastion": {
     "sku": "Developer"
   }

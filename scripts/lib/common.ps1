@@ -153,6 +153,9 @@ function Invoke-VmScript {
     $text = (Get-Content -Raw -LiteralPath $ScriptPath).Normalize([Text.NormalizationForm]::FormD)
     $text = -join ($text.ToCharArray() | Where-Object { [Globalization.CharUnicodeInfo]::GetUnicodeCategory($_) -ne 'NonSpacingMark' })
     if ($text -match '[^\x00-\x7F]') { throw "Script $ScriptPath contains non-ASCII characters other than accents." }
+    # An unchanged managed Run Command is not executed again: Azure returns the previous result.
+    # A unique marker makes every call a real execution.
+    $text = $text.TrimEnd() + "`r`n# run $([guid]::NewGuid().ToString('N'))`r`n"
     $asciiScript = Join-Path ([IO.Path]::GetTempPath()) ("run-{0}-{1}.ps1" -f $Name, [guid]::NewGuid().ToString('N'))
     [IO.File]::WriteAllText($asciiScript, $text, [Text.Encoding]::ASCII)
 

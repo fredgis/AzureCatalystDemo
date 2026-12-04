@@ -92,6 +92,9 @@ function render(status) {
   setLink('open-catalyst', status.catalyst && status.catalyst.portalUrl);
   setLink('open-site', status.appService && status.appService.url);
   setLink('open-rg', status.azure && status.azure.portalRg);
+  setLink('open-repo', status.github && status.github.repoUrl);
+  const prs = (status.github && status.github.pullRequests) || [];
+  setLink('open-pr', prs.length ? prs[0].url : null);
   $('updated').textContent = `State from ${fmtTime(status.generatedAt)} (${status.ageSeconds} s ago)`;
 }
 

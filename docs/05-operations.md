@@ -21,7 +21,7 @@ In short: a single script, `scripts/demo.ps1`, split into phases. Every phase ca
 | `Bootstrap` | Checks the sign-in, registers the resource providers, creates the resource group |
 | `Infra` | Deploys the network, the private storage, App Service, Bastion, SQL MI and the VMs |
 | `Source` | Installs SQL Server 2014, IIS, the databases, the discovery accounts and the activity generator on the customer's server |
-| `App` | Deploys the original website to IIS on the customer's server. As in 2014, IIS compiles the source code on the first visit |
+| `App` | Deploys the original website to IIS on the customer's server (as in 2014, IIS compiles the source code on the first visit), and publishes the code to the private GitHub repository `contoso-orders`, cloned next to this repository |
 | `Appliance` | Installs the Catalyst appliance on its VM, then gives it a private path to the Key Vault created by Catalyst. The installer turns off the Azure agent of that VM on purpose ([ADR 0007](adr/0007-appliance-without-azure-agent.md)) |
 | `Status` | Checks everything and writes the state read by the cockpit. With `-Deep`, it also looks inside the VMs |
 | `Start` / `Stop` | Starts or stops the VMs and SQL MI, to pay only while in use |
@@ -40,3 +40,14 @@ In short: a single script, `scripts/demo.ps1`, split into phases. Every phase ca
 - **SQL MI** is never re-created if it already exists, and its network rules, managed by the service, are never redeployed.
 - **The website** is copied to the server only when its code changed (file fingerprint).
 - **One-time manual steps** (appliance registration) are detected and skipped.
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `AllocationFailed` when creating a VM | No capacity left for this size in the region | Change the size in `config/settings.json` (an equivalent of the same shape), then run `Infra` again |
+| `RequestDisallowedByPolicy` on SQL MI | The tenant requires Microsoft Entra-only authentication at creation | Already handled in `infra/modules/sqlmi.bicep` |
+| `ConflictWithNetworkIntentPolicy` on the network | SQL MI owns its subnet and manages the rules of its NSG and route table | Already handled: `Infra` detects it and no longer redeploys them |
+| A Run Command returns an old result | Azure does not run an unchanged managed Run Command again | Already handled: each call gets a unique marker |
+| The appliance VM shows "VM agent not ready", or stays "Updating" | The appliance installer turns off the Azure agent, by design | Expected ([ADR 0007](adr/0007-appliance-without-azure-agent.md)). Manage this VM through Bastion |
+| Azure sign-in requested again | The token in the isolated profile expired | Open the link shown and enter the device code |

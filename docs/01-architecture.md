@@ -37,6 +37,7 @@ flowchart LR
 | Storage account | Backups for the migration | Standard LRS, Microsoft Entra only, reached through a private endpoint |
 | Bastion Developer | Access to the VMs without a public IP address | Free |
 | Azure Catalyst project | Discovery, assessment, migration waves | Free |
+| GitHub repository `contoso-orders` | The website code, like the customer's repository. The Modernize CLI opens its pull request there | Private, free |
 
 ## What keeps the cost low
 

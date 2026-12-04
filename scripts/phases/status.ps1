@@ -35,6 +35,7 @@ $status = [ordered]@{
     legacy      = $null
     appliance   = $null
     catalyst    = $null
+    github      = $null
     artifacts   = [ordered]@{}
     steps       = @()
     checks      = @()
@@ -127,6 +128,19 @@ if ($deep) {
 elseif ($previous) {
     $status.deepCheckAt = Get-Val $previous 'deepCheckAt'
     $status.legacy = Get-Val $previous 'legacy'
+}
+
+# The customer's code repository and the pull requests opened by the modernization.
+$appState = Read-State 'app'
+if (Get-Val $appState 'repo') {
+    $fullName = "$($s.appRepo.owner)/$($s.appRepo.name)"
+    $prs = @()
+    $json = & gh pr list -R $fullName --state open --json number,title,url,headRefName 2>$null
+    if ($LASTEXITCODE -eq 0 -and $json) { $prs = @($json | ConvertFrom-Json) }
+    $status.github = [ordered]@{
+        repoUrl      = $appState.repo
+        pullRequests = @($prs | ForEach-Object { [ordered]@{ number = $_.number; title = $_.title; url = $_.url; branch = $_.headRefName } })
+    }
 }
 
 # Outputs of the demo steps kept in artifacts/ (skills, code insights).

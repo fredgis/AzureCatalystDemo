@@ -1,8 +1,10 @@
 #Requires -Version 7.2
-# Phase App: deploys the original Contoso Orders site to IIS on the customer's server.
-# No build is needed: like many 2014 deployments, the source is compiled by ASP.NET on the server.
+# Phase App: deploys the original Contoso Orders site to IIS on the customer's server, and publishes its
+# code to its own GitHub repository (the customer's repository, used by Catalyst and the Modernize CLI).
+# No build is needed on the server: like many 2014 deployments, the source is compiled by ASP.NET.
 # The package travels inside a Run Command (the server is private), so the phase works without any
-# public endpoint. Idempotent: the server skips the copy when the same version is already deployed.
+# public endpoint. Idempotent: the server skips the copy when the same version is already deployed,
+# and the repository gets a commit only when the code changed.
 param([Parameter(Mandatory)]$Config)
 
 . (Join-Path $PSScriptRoot '..\lib\common.ps1')
@@ -51,5 +53,47 @@ try {
 }
 finally { Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue }
 
-Save-State 'app' ([ordered]@{ version = $version; deployedAt = (Get-Date).ToString('s') })
 Write-Ok 'Original website online on the customer server (port 80, private network)'
+
+# The customer's code repository: main always holds the original version.
+Write-Step 'App: original code in its GitHub repository'
+$repo = $s.appRepo
+$fullName = "$($repo.owner)/$($repo.name)"
+$clone = [IO.Path]::GetFullPath((Join-Path $Config.Root $repo.localPath))
+$appSource = Join-Path $Config.Root 'app\ContosoOrders'
+
+& gh repo view $fullName --json name 2>$null | Out-Null
+if ($LASTEXITCODE -ne 0) {
+    & gh repo create $fullName --private --description 'Contoso Orders: order management website (ASP.NET MVC 5, SQL Server 2014)' | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "Cannot create the GitHub repository $fullName." }
+    Write-Done "GitHub repository $fullName created (private)"
+}
+else { Write-Ok "GitHub repository $fullName" }
+
+if (-not (Test-Path -LiteralPath (Join-Path $clone '.git'))) {
+    & git clone --quiet "https://github.com/$fullName.git" $clone 2>$null
+    if ($LASTEXITCODE -ne 0) { throw "Cannot clone $fullName into $clone." }
+    Write-Done "Local clone: $clone"
+}
+foreach ($key in 'user.name', 'user.email') {
+    $value = & git -C $Config.Root config $key
+    if ($value) { & git -C $clone config $key $value }
+}
+& git -C $clone fetch --quiet origin 2>$null
+& git -C $clone rev-parse --verify --quiet HEAD *> $null
+if ($LASTEXITCODE -ne 0) { & git -C $clone symbolic-ref HEAD refs/heads/main }
+else { & git -C $clone checkout --quiet main 2>$null }
+
+& robocopy.exe $appSource $clone /MIR /XD .git bin obj packages .vs /XF *.user /NFL /NDL /NJH /NJS /NP | Out-Null
+if ($LASTEXITCODE -ge 8) { throw "Copy to $clone failed (robocopy $LASTEXITCODE)." }
+& git -C $clone add -A
+if (& git -C $clone status --porcelain) {
+    & git -C $clone commit --quiet -m 'Contoso Orders: original version' -m 'Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>'
+    & git -C $clone push --quiet -u origin main 2>$null
+    if ($LASTEXITCODE -ne 0) { throw "Cannot push $fullName." }
+    Write-Done "Original code pushed to https://github.com/$fullName (main)"
+}
+else { Write-Ok "https://github.com/$fullName main holds the original code" }
+$legacyCommit = (& git -C $clone rev-parse HEAD).Trim()
+
+Save-State 'app' ([ordered]@{ version = $version; deployedAt = (Get-Date).ToString('s'); repo = "https://github.com/$fullName"; clone = $clone; legacyCommit = $legacyCommit })

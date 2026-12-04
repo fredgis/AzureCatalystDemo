@@ -10,7 +10,7 @@ Status: approved on December 4, 2026.
 - **An "appliance" VM**: the machine that lets Catalyst see this server. It only runs during discovery and migration.
 - **No other VM**: the Modernize CLI runs on the presenter's PC.
 - **The target in Azure**: SQL Managed Instance for the database, App Service for the website.
-- **The website code**, in this repository.
+- **The website code**: kept in `app/`, and published to its own private GitHub repository, `contoso-orders`, like a customer's repository. The Modernize CLI works on that repository and opens a pull request.
 
 **Everything is private, like at a customer:**
 - No public IP address on the VMs.
