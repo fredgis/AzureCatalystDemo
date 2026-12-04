@@ -20,7 +20,8 @@ Last update: December 4, 2026.
 | Step 4: Modernize CLI plan and execution, deployment to App Service | Done | `artifacts/04-*`; website behind the "coming soon" page |
 | Prerequisites on SQL MI and their evidence | Done | `Prepare` phase: Directory Readers, Entra login of the website, network tests from the customer server and from App Service. Register in `artifacts/03-evidence/index.md`: every prerequisite proven except the Catalyst assessment |
 | Full migration rehearsal without Catalyst | Done | `Freeze`, `Backup`, `Restore` (Log Replay Service, managed identity, 2 minutes), `Cutover` (website on SQL MI with its managed identity), `Validation` (same tables and row counts), then `Reset` twice (second run: all `OK`). Evidence in `artifacts/runs/2026-12-04_1220/`. Second rehearsal from the cockpit buttons, about 10 minutes from Freeze to Validation: `artifacts/runs/2026-12-04_1237/` |
-| Evidence register in the skill's format | Done | `Evidence` phase: 15 of 16 records verified, 14 of 21 prerequisites proven or not applicable. What is left needs Catalyst (assessment, performance history, migration identity) or the presenter's sign-off |
+| Evidence register in the skill's format | Done | `Evidence` phase: 15 of 16 records verified |
+| Prerequisite plan generated again with the evidence | Done | `blocked` (3 missing, 12 unknown) became `unknown_requires_assessment` (0 missing, 6 unknown, 11 confirmed, 4 not applicable). The 6 open items need Catalyst (assessment, baseline, migration identity) or the presenter's signed change request ([03-sql-skills.md](03-sql-skills.md)) |
 | Rollback | Done | `Reset` checks that the old website answers again and keeps `07-rollback.json` in the run folder (third rehearsal: `artifacts/runs/2026-12-04_1256/`) |
 | One-page README with before, during and after diagrams | Done | Official Azure architecture icons, exported from the cockpit to `docs/media/` |
 | Cockpit, Fluent 2 redesign | Done | 6 steps, architecture tabs (during: live), prerequisite tiles, migration run. Checked by script: no overlap in the diagrams, no horizontal overflow from 1024 to 1920 pixels, WCAG AA text contrast in light and dark mode |
@@ -29,7 +30,7 @@ Last update: December 4, 2026.
 
 1. **Manual, portal**: create the Catalyst project and generate the appliance key ([06-preparation.md](06-preparation.md), step 6).
 2. **Script**: `Appliance` phase again, then **manual, Bastion**: register the appliance and start the discovery (step 8).
-3. **Skills**: run the prerequisite plan again with the evidence register, after the Catalyst assessment. The target verdict is `ready`.
+3. **Skills**: once Catalyst has assessed the server, add its assessment and baseline to the evidence, then run the prerequisite plan once more. The target verdict is `ready`, after the sign-off in the wave.
 4. **Catalyst wave**: build it with the approval and manual steps of [02-demo-flow.md](02-demo-flow.md), rehearse, then `Reset`.
 5. **Validation skill**: manual sign-ins on the customer server ([06-preparation.md](06-preparation.md)), then a rehearsal of step 6 with the skill itself.
 

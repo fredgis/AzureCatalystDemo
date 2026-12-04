@@ -162,6 +162,9 @@ $register = Read-Artifact '03-evidence\register.json'
 $status.prerequisites.register = @($register | Where-Object { $_ })
 $replan = Read-Artifact '03-prerequisite-plan-with-evidence.json'
 $status.prerequisites.verdictWithEvidence = $(if (Get-Val $replan 'overallStatus') { "$($replan.overallStatus)" } else { $null })
+$latestVerdict = $(if ($status.prerequisites.verdictWithEvidence) { $status.prerequisites.verdictWithEvidence } else { $verdict })
+$verdictText = @{ blocked = 'checklist blocked'; unknown_requires_assessment = 'checklist waits for Catalyst'; ready_with_conditions = 'checklist ready with conditions'; ready = 'checklist ready' }[$latestVerdict]
+if (-not $verdictText) { $verdictText = "checklist $latestVerdict" }
 
 # Migration run, for the cockpit timeline: the run in progress (artifacts/05-*), otherwise the last rehearsal.
 function ConvertTo-UtcText($Value) { if ($Value) { ([datetime]$Value).ToUniversalTime().ToString('s') + 'Z' } }
@@ -209,7 +212,7 @@ $steps = @(
     [ordered]@{ id = 2; title = 'Read the code'; tool = 'Catalyst + Modernize CLI'; done = $status.artifacts.Contains('codeInsights')
         summary = $(if ($status.artifacts.Contains('codeInsights')) { 'Code analysis in Catalyst' } else { 'Code analysis to run' }) },
     [ordered]@{ id = 3; title = 'Decide'; tool = 'SQL skills'; done = ($status.artifacts.Contains('recommendation') -and $status.artifacts.Contains('prerequisites'))
-        summary = $(if ($status.artifacts.Contains('prerequisites')) { "SQL MI, offline; checklist $verdict" } elseif ($status.artifacts.Contains('recommendation')) { 'Checklist to build' } else { 'Recommendation to ask for' }) },
+        summary = $(if ($status.artifacts.Contains('prerequisites')) { "SQL MI, offline; $verdictText" } elseif ($status.artifacts.Contains('recommendation')) { 'Checklist to build' } else { 'Recommendation to ask for' }) },
     [ordered]@{ id = 4; title = 'Adapt the code'; tool = 'Modernize CLI'; done = ($onAppService -or $status.artifacts.Contains('deploy'))
         summary = $(if ($onAppService) { 'Live on App Service' } elseif ($status.artifacts.Contains('deploy')) { 'Deployed, waiting for the switch' } else { 'Code still unchanged' }) },
     [ordered]@{ id = 5; title = 'Migrate'; tool = 'Catalyst'; done = ($migrated -and $onMi)

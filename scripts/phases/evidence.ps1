@@ -163,6 +163,7 @@ $open = [ordered]@{
     'COM-004' = @{ state = 'catalyst'; text = 'Roles of the Catalyst migration identity, once the project exists' }
     'P23-003' = @{ state = 'catalyst'; text = 'Roles of the Catalyst migration identity, once the project exists' }
     'COM-008' = @{ state = 'signoff'; text = 'Presenter sign-off in the approval step of the wave' }
+    'P23-008' = @{ state = 'signoff'; text = 'Signed change request: the outage counts from the start of the migration' }
 }
 $verifiedCount = @($records | Where-Object { $_.status -eq 'verified' }).Count
 $lines = @(
@@ -188,17 +189,20 @@ foreach ($r in $records) {
 if ($rehearsal) { $lines += @('', "Rehearsal used: ``artifacts/runs/$($rehearsal.name)``, $($rehearsal.minutesFreezeToOnline) minutes from the freeze to the databases online.") }
 Set-Content -LiteralPath (Join-Path $dir 'index.md') -Value $lines -Encoding utf8
 
-# Register for the cockpit: one entry per prerequisite of the plan, with where it stands.
-$plan = Read-Artifact '03-prerequisite-plan.json'
+# Register for the cockpit: one entry per prerequisite of the plan, with where it stands. The plan the skill
+# generated with this evidence is the authority when it exists; otherwise the first plan plus the evidence.
+$replan = Read-Artifact '03-prerequisite-plan-with-evidence.json'
+$plan = $(if ($replan) { $replan } else { Read-Artifact '03-prerequisite-plan.json' })
 if ($plan) {
     $register = @(foreach ($p in @($plan.prerequisites)) {
             $ev = @($byPrerequisite[$p.id] | Where-Object { $_ })
             $state = if ($p.status -eq 'not_applicable') { 'na' }
+            elseif ($p.status -eq 'confirmed') { 'proven' }
             elseif ($open.Contains($p.id)) { $open[$p.id].state }
-            elseif ($p.status -eq 'confirmed' -or ($ev | Where-Object { $_.status -eq 'verified' })) { 'proven' }
+            elseif (-not $replan -and ($ev | Where-Object { $_.status -eq 'verified' })) { 'proven' }
             elseif ($ev.Count -gt 0) { 'signoff' }
             else { 'open' }
-            $expected = if ($open.Contains($p.id)) { $open[$p.id].text } elseif ($state -eq 'signoff') { 'Presenter sign-off in the approval step of the wave' } else { $null }
+            $expected = if ($state -eq 'proven' -or $state -eq 'na') { $null } elseif ($open.Contains($p.id)) { $open[$p.id].text } elseif ($state -eq 'signoff') { 'Presenter sign-off in the approval step of the wave' } else { $null }
             [ordered]@{ id = $p.id; title = $p.title; blocking = [bool]$p.blocking; state = $state; evidence = @($ev | ForEach-Object { $_.id }); expected = $expected }
         })
     $register | ConvertTo-Json -Depth 5 -AsArray | Set-Content -LiteralPath (Join-Path $dir 'register.json') -Encoding utf8

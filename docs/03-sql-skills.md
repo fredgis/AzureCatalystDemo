@@ -16,6 +16,18 @@ Plugin: <https://github.com/microsoft/microsoft-sql/tree/main/plugins/microsoft-
 - **`recommend-migration-path`** ([card](../artifacts/03-recommendation.md), [JSON](../artifacts/03-recommendation.json)): **SQL Managed Instance General Purpose, via Azure DMS offline in a Catalyst wave**. SQL Database is ruled out by the cross-database view, MI Link by SQL Server 2014 Express. Status `provisional`, confidence `low` until the Blob path and the move off the SQL login are proven.
 - **`generate-migration-prerequisite-plan`** ([plan](../artifacts/03-prerequisite-plan.md), [JSON](../artifacts/03-prerequisite-plan.json)): verdict **`blocked`**. Three items are known unmet: the instance is still being created, its identity lacks Directory Readers, and the application still uses a SQL login. Twelve more items wait for evidence: Catalyst assessment, connectivity tests, unencrypted backups, sign-offs, rollback.
 - **The decision then drives the other tools**: the SQL MI target goes into the Modernize CLI plan prompt, and the prerequisite verdict becomes the go decision of the Catalyst wave.
+- **`generate-migration-prerequisite-plan` again, with the evidence** ([plan](../artifacts/03-prerequisite-plan-with-evidence.md), [JSON](../artifacts/03-prerequisite-plan-with-evidence.json)): the input is [prerequisite-request.json](../artifacts/03-evidence/prerequisite-request.json), built by the `Evidence` phase from the scripts and three rehearsals. The skill checked the sha256 of all 16 evidence files, and only accepted what a record fully proves. Verdict **`unknown_requires_assessment`**: nothing is missing any more (it was 3), 11 items are confirmed, 4 do not apply, and 6 are still open:
+
+  | Still open | What closes it | Who |
+  |---|---|---|
+  | COM-002, P23-002 | The Azure SQL assessment, with no blocking finding | Azure Catalyst |
+  | COM-007 | The performance baseline of the source | Azure Catalyst |
+  | COM-004, P23-003 | The roles of the identity that runs the migration | The Catalyst project, once created |
+  | P23-008 | The signed change request: the outage counts from the start of the migration | The presenter, in the approval step of the wave |
+
+  This is the point of scene 4: the scripts proved everything they can reach, and what is left is exactly what Catalyst measures and what a person signs.
+
+To generate the plan again from the same evidence, run `demo.ps1 -Phase Evidence`, then give `artifacts/03-evidence/prerequisite-request.json` to the skill in Copilot CLI and save its output as `artifacts/03-prerequisite-plan-with-evidence.md` and `.json`. The cockpit then shows the new verdict and colours the tiles from it.
 
 ## Why not the other options
 

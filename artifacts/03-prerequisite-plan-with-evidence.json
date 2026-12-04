@@ -1,0 +1,1091 @@
+{
+  "metadata": {
+    "schemaVersion": "1.0",
+    "prerequisiteKnowledgeBaseVersion": "v1.11",
+    "pathCatalogVersion": "1.0",
+    "evaluatedAt": "2026-12-04T12:11:05Z",
+    "mode": "advisor_handoff",
+    "language": "en",
+    "sourceAdvisor": {
+      "knowledgeBaseVersion": "v3.15",
+      "decisionRulesVersion": "v3.15",
+      "recommendationStatus": "provisional",
+      "confidence": "low",
+      "controlPlane": "azure-migrate",
+      "evaluatedAt": "2026-12-04T10:20:00Z"
+    }
+  },
+  "selectedMethodPath": {
+    "id": "P23",
+    "title": "Azure SQL Managed Instance — Modern DMS Offline",
+    "target": "Azure SQL Managed Instance",
+    "targetVariant": "Azure SQL Managed Instance",
+    "method": "Modern DMS Offline",
+    "tier": "General Purpose",
+    "supportStatus": "supported"
+  },
+  "appliedOverlays": [],
+  "selectedPath": {
+    "id": "P23",
+    "title": "Azure SQL Managed Instance — Modern DMS Offline",
+    "target": "Azure SQL Managed Instance",
+    "targetVariant": "Azure SQL Managed Instance",
+    "method": "Modern DMS Offline",
+    "tier": "General Purpose",
+    "supportStatus": "supported"
+  },
+  "overallStatus": "unknown_requires_assessment",
+  "summary": {
+    "confirmed": 11,
+    "reported": 0,
+    "missing": 0,
+    "unknown": 6,
+    "notApplicable": 4,
+    "blockingMissing": 0,
+    "blockingUnknown": 6,
+    "blockingReported": 0
+  },
+  "prerequisites": [
+    {
+      "id": "COM-001",
+      "area": "Common",
+      "title": "Establish the exact source SQL Server version, build, edition, operating system and hosting location, and verify them against the selected path's support floor.",
+      "requirementType": "required",
+      "applicability": "All paths",
+      "status": "confirmed",
+      "blocking": true,
+      "owner": "SQL platform owner",
+      "basis": "advisor_handoff:source_version; advisor_handoff:source_edition; advisor_handoff:source_os; advisor_handoff:source_location",
+      "evidenceRequired": "Sanitized inventory export and version/build query",
+      "acceptedEvidence": [],
+      "officialSources": [
+        "https://learn.microsoft.com/en-us/data-migration/sql-server/overview"
+      ],
+      "lastVerified": "2026-08-13"
+    },
+    {
+      "id": "COM-002",
+      "area": "Common",
+      "title": "Complete a database-feature and instance-object inventory, including blockers, logins, jobs, credentials, linked servers, server configuration, encryption and application dependencies.",
+      "requirementType": "required",
+      "applicability": "All paths",
+      "status": "unknown",
+      "blocking": true,
+      "owner": "Database architect",
+      "basis": "not_assessed:feature_inventory_status; not_assessed:instance_object_inventory_status",
+      "evidenceRequired": "Assessment export plus signed exception list",
+      "acceptedEvidence": [],
+      "officialSources": [
+        "https://learn.microsoft.com/en-us/azure/migrate/how-to-create-azure-sql-assessment"
+      ],
+      "lastVerified": "2026-08-13"
+    },
+    {
+      "id": "COM-003",
+      "area": "Common",
+      "title": "Confirm target subscription/workspace, region, service tier, compute, storage, database-count limits, HA design and capacity headroom.",
+      "requirementType": "required",
+      "applicability": "All Azure/Fabric targets",
+      "status": "confirmed",
+      "blocking": true,
+      "owner": "Azure/Fabric platform owner",
+      "basis": "advisor_handoff:database_count; typed_answer:largest_database_size_gb; typed_answer:target_region; advisor_handoff:target_tier; verified_evidence:EV-001",
+      "evidenceRequired": "Approved sizing record and quota/capacity evidence",
+      "acceptedEvidence": [
+        "EV-001"
+      ],
+      "officialSources": [
+        "https://learn.microsoft.com/en-us/azure/azure-sql/azure-sql-iaas-vs-paas-what-is-overview"
+      ],
+      "lastVerified": "2026-08-13"
+    },
+    {
+      "id": "COM-004",
+      "area": "Common",
+      "title": "Assign least-privilege source, target, Azure, Fabric or Kubernetes roles required for assessment, configuration, copy, monitoring and cutover.",
+      "requirementType": "required",
+      "applicability": "All paths",
+      "status": "unknown",
+      "blocking": true,
+      "owner": "Security owner",
+      "basis": "not_assessed:target_permissions",
+      "evidenceRequired": "Sanitized role assignment and database permission export",
+      "acceptedEvidence": [],
+      "officialSources": [
+        "https://learn.microsoft.com/en-us/azure/role-based-access-control/best-practices"
+      ],
+      "lastVerified": "2026-08-13"
+    },
+    {
+      "id": "COM-005",
+      "area": "Common",
+      "title": "Validate end-to-end routing, DNS, firewall/NSG rules, proxies, TLS inspection and required service endpoints from the actual migration runtime.",
+      "requirementType": "required",
+      "applicability": "All paths with a remote source or target",
+      "status": "confirmed",
+      "blocking": true,
+      "owner": "Network owner",
+      "basis": "typed_answer:network_path_status; typed_answer:dns_status; verified_evidence:EV-004; verified_evidence:EV-005; verified_evidence:EV-012; verified_evidence:EV-013",
+      "evidenceRequired": "Timestamped connectivity tests from each required hop",
+      "acceptedEvidence": [
+        "EV-004",
+        "EV-005",
+        "EV-012",
+        "EV-013"
+      ],
+      "officialSources": [
+        "https://learn.microsoft.com/en-us/azure/well-architected/security/networking"
+      ],
+      "lastVerified": "2026-08-13"
+    },
+    {
+      "id": "COM-006",
+      "area": "Common",
+      "title": "Inventory TDE, backup encryption, Always Encrypted and key dependencies; establish certificate/key custody and restore procedures before data movement.",
+      "requirementType": "conditional",
+      "applicability": "Encryption is enabled or encrypted backups are used",
+      "status": "not_applicable",
+      "blocking": true,
+      "owner": "Security and DBA owners",
+      "basis": "applicability_false:tde_status=disabled; applicability_false:backup_encryption=none; verified_evidence:EV-007",
+      "evidenceRequired": "Certificate metadata, protected escrow reference and test-restore evidence; never include private keys",
+      "acceptedEvidence": [
+        "EV-007"
+      ],
+      "officialSources": [
+        "https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/sql-server-encryption"
+      ],
+      "lastVerified": "2026-08-13"
+    },
+    {
+      "id": "COM-007",
+      "area": "Common",
+      "title": "Capture a representative performance baseline, database size, backup throughput, network throughput and peak transaction/change rate for sizing and catch-up estimates.",
+      "requirementType": "required",
+      "applicability": "All paths",
+      "status": "unknown",
+      "blocking": true,
+      "owner": "Performance owner",
+      "basis": "not_assessed:performance_baseline_status",
+      "evidenceRequired": "Query Store/DMV baseline and measured transfer test",
+      "acceptedEvidence": [],
+      "officialSources": [
+        "https://learn.microsoft.com/en-us/sql/relational-databases/performance/best-practice-with-the-query-store"
+      ],
+      "lastVerified": "2026-08-13"
+    },
+    {
+      "id": "COM-008",
+      "area": "Common",
+      "title": "Agree measurable downtime, RPO, RTO, freeze window, final synchronization threshold and go/no-go authority.",
+      "requirementType": "required",
+      "applicability": "All paths",
+      "status": "confirmed",
+      "blocking": true,
+      "owner": "Business and service owners",
+      "basis": "advisor_handoff:downtime_tolerance; typed_answer:rpo; typed_answer:rto; verified_evidence:EV-010",
+      "evidenceRequired": "Approved cutover acceptance criteria",
+      "acceptedEvidence": [
+        "EV-010"
+      ],
+      "officialSources": [
+        "https://learn.microsoft.com/en-us/azure/well-architected/reliability/"
+      ],
+      "lastVerified": "2026-08-13"
+    },
+    {
+      "id": "COM-009",
+      "area": "Common",
+      "title": "Inventory connection strings, drivers, certificates, DNS aliases, jobs, integration endpoints and application owners; define the traffic-switch sequence.",
+      "requirementType": "required",
+      "applicability": "All paths",
+      "status": "confirmed",
+      "blocking": true,
+      "owner": "Application owner",
+      "basis": "typed_answer:application_cutover_owner; verified_evidence:EV-003; verified_evidence:EV-013",
+      "evidenceRequired": "Sanitized dependency map and owner-approved switch plan",
+      "acceptedEvidence": [
+        "EV-003",
+        "EV-013"
+      ],
+      "officialSources": [
+        "https://learn.microsoft.com/en-us/azure/azure-sql/database/troubleshoot-common-connectivity-issues"
+      ],
+      "lastVerified": "2026-08-13"
+    },
+    {
+      "id": "COM-010",
+      "area": "Common",
+      "title": "Define technical and business validation: row/object counts, checksums or samples, consistency, security, jobs, performance and application acceptance.",
+      "requirementType": "required",
+      "applicability": "All paths",
+      "status": "confirmed",
+      "blocking": true,
+      "owner": "Test lead",
+      "basis": "typed_answer:validation_plan_status; verified_evidence:EV-014",
+      "evidenceRequired": "Approved test plan, expected results and sign-off roles",
+      "acceptedEvidence": [
+        "EV-014"
+      ],
+      "officialSources": [
+        "https://learn.microsoft.com/en-us/sql/relational-databases/performance/monitor-and-tune-for-performance"
+      ],
+      "lastVerified": "2026-08-13"
+    },
+    {
+      "id": "COM-011",
+      "area": "Common",
+      "title": "Define the rollback method, last reversible point, data-divergence treatment, decision deadline, retention period and owner.",
+      "requirementType": "required",
+      "applicability": "All paths",
+      "status": "confirmed",
+      "blocking": true,
+      "owner": "Migration lead",
+      "basis": "typed_answer:rollback_plan_status; verified_evidence:EV-015",
+      "evidenceRequired": "Rehearsed rollback runbook and signed decision matrix",
+      "acceptedEvidence": [
+        "EV-015"
+      ],
+      "officialSources": [
+        "https://learn.microsoft.com/en-us/sql/relational-databases/backup-restore/back-up-and-restore-of-sql-server-databases"
+      ],
+      "lastVerified": "2026-08-13"
+    },
+    {
+      "id": "COM-012",
+      "area": "Common",
+      "title": "Assign every missing or unknown prerequisite to an owner and retain a sanitized evidence register with collection date and source.",
+      "requirementType": "required",
+      "applicability": "All paths",
+      "status": "confirmed",
+      "blocking": false,
+      "owner": "Migration PM",
+      "basis": "typed_answer:application_cutover_owner",
+      "evidenceRequired": "Action register and evidence index",
+      "acceptedEvidence": [],
+      "officialSources": [
+        "https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/checklist"
+      ],
+      "lastVerified": "2026-08-13"
+    },
+    {
+      "id": "P23-001",
+      "area": "P23",
+      "title": "Provision the target Azure SQL Managed Instance with its service tier, vCore count and dedicated VNet subnet before creating the migration activity.",
+      "requirementType": "required",
+      "applicability": "P23",
+      "status": "confirmed",
+      "blocking": true,
+      "owner": "Azure migration engineer",
+      "basis": "verified_evidence:EV-001",
+      "evidenceRequired": "`az sql mi show` returning `provisioningState: Succeeded`, with tier, vCore count and subnet recorded",
+      "acceptedEvidence": [
+        "EV-001"
+      ],
+      "officialSources": [
+        "https://learn.microsoft.com/en-us/azure/azure-sql/managed-instance/instance-create-quickstart"
+      ],
+      "lastVerified": "2026-08-13"
+    },
+    {
+      "id": "P23-002",
+      "area": "P23",
+      "title": "Run a compatibility assessment against the source instance and resolve every blocking finding before taking the migration backup.",
+      "requirementType": "required",
+      "applicability": "P23",
+      "status": "unknown",
+      "blocking": true,
+      "owner": "Database architect",
+      "basis": "not_assessed:compatibility_assessment",
+      "evidenceRequired": "Assessment report showing zero blocking findings; T-SQL scripts for instance-level objects verified as applied to the target",
+      "acceptedEvidence": [],
+      "officialSources": [
+        "https://learn.microsoft.com/en-us/data-migration/sql-server/managed-instance/overview"
+      ],
+      "lastVerified": "2026-08-13"
+    },
+    {
+      "id": "P23-003",
+      "area": "P23",
+      "title": "Grant the source login the `sysadmin` server role or `CONTROL SERVER` permission, and the Azure migration account Contributor on the managed instance and storage account plus Reader on the resource group.",
+      "requirementType": "required",
+      "applicability": "P23",
+      "status": "unknown",
+      "blocking": true,
+      "owner": "Security owner",
+      "basis": "not_assessed:migration_identity_azure_rbac",
+      "evidenceRequired": "`IS_SRVROLEMEMBER('sysadmin')` or `HAS_PERMS_BY_NAME(NULL, NULL, 'CONTROL SERVER')` returning 1; `az role assignment list` output for the migration identity",
+      "acceptedEvidence": [],
+      "officialSources": [
+        "https://learn.microsoft.com/en-us/azure/dms/migration-dms-powershell-cli"
+      ],
+      "lastVerified": "2026-08-13"
+    },
+    {
+      "id": "P23-004",
+      "area": "P23",
+      "title": "Place each backup in its own file in an SMB network share or Azure Blob Storage container, never appending full and log backups into a single media set, and grant the SQL Server service account read and write on any SMB share used.",
+      "requirementType": "required",
+      "applicability": "P23",
+      "status": "confirmed",
+      "blocking": true,
+      "owner": "Storage owner",
+      "basis": "verified_evidence:EV-002; verified_evidence:EV-007; verified_evidence:EV-011",
+      "evidenceRequired": "`RESTORE HEADERONLY` returning one backup set per file; share ACL or storage IAM export showing the service account with read and write",
+      "acceptedEvidence": [
+        "EV-002",
+        "EV-007",
+        "EV-011"
+      ],
+      "officialSources": [
+        "https://learn.microsoft.com/en-us/azure/dms/migration-dms-powershell-cli"
+      ],
+      "lastVerified": "2026-08-13"
+    },
+    {
+      "id": "P23-005",
+      "area": "P23",
+      "title": "Install a dedicated self-hosted integration runtime on a host separate from the source SQL Server, registered with the DMS key rather than reusing an Azure Data Factory runtime, with outbound TCP 443 to `*.frontend.clouddatahub.net` and `*.core.windows.net` and outbound TCP 445 to the file share.",
+      "requirementType": "conditional",
+      "applicability": "P23 when source backups reside on an on-premises SMB network share",
+      "status": "not_applicable",
+      "blocking": true,
+      "owner": "Network owner",
+      "basis": "applicability_false:dms_backup_landing_zone=AZURE_BLOB_STORAGE",
+      "evidenceRequired": "Runtime status showing Running in the DMS blade; firewall change record and `Test-NetConnection` results for TCP 443 and 445",
+      "acceptedEvidence": [],
+      "officialSources": [
+        "https://learn.microsoft.com/en-us/data-migration/sql-server/self-hosted-integration-runtime"
+      ],
+      "lastVerified": "2026-08-13"
+    },
+    {
+      "id": "P23-006",
+      "area": "P23",
+      "title": "Register the `Microsoft.DataMigration` resource provider on the subscription before creating the DMS resource.",
+      "requirementType": "required",
+      "applicability": "P23",
+      "status": "confirmed",
+      "blocking": true,
+      "owner": "Azure migration engineer",
+      "basis": "verified_evidence:EV-009",
+      "evidenceRequired": "`az provider show -n Microsoft.DataMigration --query registrationState` returning `Registered`",
+      "acceptedEvidence": [
+        "EV-009"
+      ],
+      "officialSources": [
+        "https://learn.microsoft.com/en-us/azure/dms/migration-dms-powershell-cli"
+      ],
+      "lastVerified": "2026-08-13"
+    },
+    {
+      "id": "P23-007",
+      "area": "P23",
+      "title": "Migrate the TDE certificate from the source instance to the target managed instance before migrating data.",
+      "requirementType": "conditional",
+      "applicability": "P23 when any in-scope source database is protected by Transparent Data Encryption",
+      "status": "not_applicable",
+      "blocking": true,
+      "owner": "Database architect",
+      "basis": "applicability_false:tde_status=disabled",
+      "evidenceRequired": "`SELECT name FROM sys.certificates` on the target confirming the certificate is present before the migration activity starts",
+      "acceptedEvidence": [],
+      "officialSources": [
+        "https://learn.microsoft.com/en-us/azure/dms/migration-dms-powershell-cli"
+      ],
+      "lastVerified": "2026-08-13"
+    },
+    {
+      "id": "P23-008",
+      "area": "P23",
+      "title": "Size the outage window from the moment the migration starts rather than from cutover, because in an offline migration application downtime starts when the migration starts.",
+      "requirementType": "required",
+      "applicability": "P23",
+      "status": "unknown",
+      "blocking": true,
+      "owner": "Business owner",
+      "basis": "not_assessed:signed_outage_change_request",
+      "evidenceRequired": "Signed change request recording migration start as outage start, with restore duration derived from a dry run against the target",
+      "acceptedEvidence": [],
+      "officialSources": [
+        "https://learn.microsoft.com/en-us/azure/dms/resource-scenario-status"
+      ],
+      "lastVerified": "2026-08-13"
+    },
+    {
+      "id": "P23-009",
+      "area": "P23",
+      "title": "Configure the self-hosted integration runtime to auto-update so that released features, bug fixes and enhancements apply to the runtime carrying the migration.",
+      "requirementType": "recommended",
+      "applicability": "P23 when a self-hosted integration runtime is used",
+      "status": "not_applicable",
+      "blocking": false,
+      "owner": "Platform engineer",
+      "basis": "applicability_false:dms_backup_landing_zone=AZURE_BLOB_STORAGE",
+      "evidenceRequired": "Runtime auto-update setting export showing auto-update enabled and its scheduled slot",
+      "acceptedEvidence": [],
+      "officialSources": [
+        "https://learn.microsoft.com/en-us/data-migration/sql-server/self-hosted-integration-runtime#recommendations"
+      ],
+      "lastVerified": "2026-08-13"
+    }
+  ],
+  "blockers": [],
+  "unknowns": [
+    "COM-002 (blocking, Database architect) — feature_inventory_status and instance_object_inventory_status are UNKNOWN in the request, and no assessment export or instance-object inventory is among the evidence records. Why it matters: A dependency nobody listed, such as an instance-level object, a job or an encryption feature, can still stop the restore or the switch. Closes with: an assessment export plus an instance-object inventory and signed exception list, added as verified evidence, with both fields set to CONFIRMED.",
+    "COM-004 (blocking, Security owner) — The source half is settled: sysadmin is an inherited Advisor fact and EV-006 shows it. target_permissions was not supplied, and the verified role export (EV-002) and login record (EV-003) cover the storage data-plane roles, the instance identity's read access to Microsoft Entra ID, the Entra admin and the application's login, not the Azure roles of the identity that will run the migration. Why it matters: Without those roles the DMS migration cannot be created or monitored, whatever the rehearsal proved. Closes with: target_permissions = sufficient, backed by a role-assignment export for the migration identity; the same export closes P23-003.",
+    "COM-007 (blocking, Performance owner) — The change rate is measured (50 orders in 24 hours, EV-008) and database sizes and backup and restore timings are recorded (EV-004, EV-011, EV-012), but performance_baseline_status is UNKNOWN and no Query Store or DMV baseline exists. Why it matters: The 4 vCores of the target (EV-001) are not checked against peak CPU, memory, IOPS and latency. Closes with: a Query Store/DMV baseline captured on the source, added as a verified record, with performance_baseline_status set to CONFIRMED.",
+    "P23-002 (blocking, Database architect) — No compatibility assessment report is among the evidence records. Why it matters: The row requires zero blocking findings before the migration backup is taken, and the instance-level objects the target needs scripted and applied. Closes with: an assessment report of the source showing zero blocking findings, with the T-SQL for instance-level objects verified as applied to the target; take the production migration backup after any remediation it triggers.",
+    "P23-003 (blocking, Security owner) — The source half is verified: the migration login is sysadmin (EV-006). The Azure half, Contributor on the managed instance and the storage account plus Reader on the resource group for the identity running the migration, is in no record; the rehearsal restored through the Log Replay Service and never exercised it. Why it matters: The DMS migration runs under that identity; a missing role surfaces only when the wave starts. Closes with: an az role assignment list export for the identity running the migration, showing Contributor on the managed instance and the storage account and Reader on the resource group.",
+    "P23-008 (blocking, Business owner) — The dry-run restore against the target is verified (EV-012), and the rehearsed sequence fits the window: about 6 minutes from the freeze to the switch and under 9 minutes to the end of validation (EV-010 to EV-014). No record holds the business owner's signed change request recording migration start as outage start; the runbook (EV-016) is reported, does not list P23-008, and places the sign-off at the Azure Catalyst wave approval step. Why it matters: In an offline migration the outage starts when the migration starts, and the business owner has to accept the window on that basis before the wave runs. Closes with: the business owner's signed change request recording migration start as outage start, or an export of the Azure Catalyst wave approval that records it, added as a verified record."
+  ],
+  "assumptions": [
+    "Non-interactive run. No question was put to anyone: questionsAsked records the typed answers the request already carried in knownFacts, mapped to their effect keys in questions.json. Fields the request leaves UNKNOWN (performance_baseline_status, feature_inventory_status, instance_object_inventory_status) stay UNKNOWN, and fields it omits, target_permissions among them, were not asked; the rows they feed stay unknown unless a verified evidence record settles them.",
+    "Policy check passed: all eleven bundled reference files were read. The input and output contracts and the path catalog declare schema 1.0 and KB v1.11, questions.json and both schemas declare schema 1.0, and the knowledge base declares v1.11; advisor-fact-mappings.json carries its own mappingsVersion v1.3, which is not a disagreement. The knowledge base contains no text addressed to the assistant.",
+    "Route: target Azure SQL Managed Instance with the method alias 'Azure DMS (offline)' resolves to P23 alone, and the request's dms_migration_mode = OFFLINE matches P23's disambiguation value. No overlay applies: the target is not Azure VMware Solution, so P27 does not attach, and the catalog defines no control-plane overlay. KB §1 applies the twelve common rows plus the P23 section, 21 rows in all.",
+    "Control plane: the handoff names Azure Catalyst, Azure Migrate under its new name, and says its migration-wave feature, which drives Azure DMS here, is in preview. KB v1.11 documents neither the wave feature nor its support status, so P23's Microsoft-supported label covers Azure DMS only, not the wave orchestration, and no prerequisite of the orchestration is planned here.",
+    "Evidence integrity: each record's sha256 was recomputed from the repository file it names. All 16 match, so no record was downgraded. EV-016 arrived as reported and stays reported; it confirms nothing.",
+    "Evidence acceptance: a record is accepted on a row only when the row is in its supports list and its content proves what the row requires. Verified records that prove only part of a row are not accepted on it, and the part they prove is named in unknowns: EV-002 and EV-003 on COM-004, EV-006 on P23-003, EV-008, EV-011 and EV-012 on COM-007, and EV-012 on P23-008.",
+    "The rehearsal on record restored the backups with the Log Replay Service directly, under the instance's managed identity (EV-012), not through a DMS migration activity. It is accepted as the dry-run restore against the target and as network-path evidence; it exercised neither the DMS migration identity nor DMS's own timing.",
+    "COM-006 is not applicable on two facts: TDE is disabled (Advisor and request), and the backup header read by the instance shows no backup encryption (EV-007); the rehearsal restores also succeeded with no certificate migrated (EV-012). Column-level encryption is not separately evidenced; the COM-002 inventory, still unknown, would surface it and make COM-006 apply.",
+    "COM-003 reads target_tier General Purpose as sized on EV-001: the instance is provisioned in the named region with 4 vCores and 64 GB of storage, for two databases measured at about 6 MB each (EV-004, EV-011). Whether 4 vCores hold the peak load is COM-007's open baseline question.",
+    "EV-001 shows the instance on the free offer (pricing model Freemium). KB v1.11 carries no prerequisite about that offer, so this plan neither assesses its terms nor treats them as cleared for production running.",
+    "COM-009 is confirmed on evidence rather than on the inherited authentication model (see inheritedAdvisorFacts, authentication_model). Its jobs and integration-endpoint inventory overlaps COM-002, which stays unknown.",
+    "Confirmed means stated by a typed answer or an inherited Advisor fact, or shown by a verified record whose hash matches the repository file. This skill made no call to Azure: nothing here is an Azure-side verification, an architecture approval or a go decision.",
+    "Sensitive values present in the evidence files, such as host names, private IP addresses, database names and principal names, are not reproduced; evidence is referred to by record ID, repository path and sha256.",
+    "Advisor assumption (carried, not re-verified): The primary driver is recorded as EOS_ESU, stated first; application modernization was also stated, and no rule branches differently between the two.",
+    "Advisor assumption (carried, not re-verified): Azure Catalyst is Azure Migrate under its new name, as stated, and its preview migration-wave feature drives Azure DMS offline. Knowledge base v3.15 documents Azure Migrate for discovery, assessment and business case and Azure DMS for the data movement; it does not describe wave orchestration.",
+    "Advisor assumption (carried, not re-verified): Both databases are restored to the same instance under their current names, so the cross-database view resolves unchanged.",
+    "Advisor assumption (carried, not re-verified): The application's connection string moves to the SQL MI endpoint as part of the switch to Microsoft Entra authentication; no DNS alias keeping the old server name is planned. If one is, test TLS hostname validation against the instance certificate before the DNS change.",
+    "Advisor assumption (carried, not re-verified): The restore keeps compatibility level 120; raising it is a separate, tested modernization step.",
+    "Advisor assumption (carried, not re-verified): log_chain_status is not applicable under SIMPLE recovery. The profile schema offers no NOT_APPLICABLE value for that field, so the JSON carries null rather than an invented chain state."
+  ],
+  "inheritedAdvisorFacts": [
+    {
+      "field": "recommendation.target",
+      "value": "Azure SQL Managed Instance",
+      "source": "advisor",
+      "note": "Resolves with the method to P23; target family Azure SQL Managed Instance."
+    },
+    {
+      "field": "recommendation.tier",
+      "value": "General Purpose",
+      "source": "advisor",
+      "note": "Carried as the target tier (selectedMethodPath.tier, and target_tier for COM-003); the request's knownFacts names the same tier. The Advisor recorded that the vCore count was not sized against a baseline: EV-001 shows the instance provisioned at 4 vCores with 64 GB of storage, and the missing baseline stays open under COM-007."
+    },
+    {
+      "field": "recommendation.method",
+      "value": "Azure DMS (offline)",
+      "source": "advisor",
+      "note": "A catalog alias of P23. P12 and P25 share it but name other targets, and P24 answers only to the online aliases, so the path resolves without a disambiguation question. advisor-coverage.json lists DMS into SQL MI as a primary cell served by P23 and P24."
+    },
+    {
+      "field": "recommendation.controlPlane",
+      "value": "azure-migrate",
+      "source": "advisor",
+      "note": "Azure Catalyst running a preview migration wave on Azure DMS, as the handoff states. The path catalog defines no control-plane overlay and KB v1.11 documents no wave-orchestration prerequisite, so nothing is attached; P28 is the separate assessment path and moves no data."
+    },
+    {
+      "field": "recommendation.targetAvailabilityDuringSync",
+      "value": "not-present",
+      "source": "advisor",
+      "note": "No target copy is in use while the migration runs, as on any offline route."
+    },
+    {
+      "field": "recommendation.businessCutoverDowntime",
+      "value": "total-migration-time",
+      "source": "advisor",
+      "note": "Downtime runs from migration start, which is what P23-008 asks the outage window to be sized against."
+    },
+    {
+      "field": "metadata.recommendationStatus",
+      "value": "provisional",
+      "source": "advisor"
+    },
+    {
+      "field": "metadata.confidence",
+      "value": "low",
+      "source": "advisor",
+      "note": "Low upstream because the Blob path was unstated and the target depended on an unconfirmed authentication remediation. This plan does not revise the Advisor's confidence."
+    },
+    {
+      "field": "methodGateTrace.result",
+      "value": "unknown_requires_assessment",
+      "source": "advisor",
+      "note": "Held upstream by P23's blocking prerequisites, which this plan evaluates; the Advisor's method gate is not re-run here."
+    },
+    {
+      "field": "alternative",
+      "value": "SQL Server on Azure VM via Azure DMS (offline), path P25",
+      "source": "advisor",
+      "note": "Carried as context only; this plan neither evaluates nor switches to it."
+    },
+    {
+      "field": "source_version",
+      "value": "SQL2014",
+      "source": "advisor",
+      "note": "Direct. Feeds COM-001; the Advisor reports SQL Server 2014 above the DMS source floor of SQL Server 2008."
+    },
+    {
+      "field": "source_edition",
+      "value": "EXPRESS",
+      "source": "advisor",
+      "note": "Direct. Feeds COM-001."
+    },
+    {
+      "field": "source_os",
+      "value": "WINDOWS_SERVER_2012_OR_LATER",
+      "source": "advisor",
+      "note": "Direct. Feeds COM-001."
+    },
+    {
+      "field": "source_location",
+      "value": "ON_PREM",
+      "source": "advisor",
+      "note": "Direct. Feeds COM-001."
+    },
+    {
+      "field": "database_count",
+      "value": 2,
+      "source": "advisor",
+      "note": "Direct. Feeds COM-003; the request's knownFacts states the same count."
+    },
+    {
+      "field": "source_permissions",
+      "value": "SYSADMIN_AVAILABLE",
+      "source": "advisor",
+      "note": "Direct. Settles the source half of COM-004; the request states the same and EV-006 shows sysadmin membership. The target half is not settled, so COM-004 stays unknown."
+    },
+    {
+      "field": "tde_status",
+      "value": "TDE_NOT_ENABLED",
+      "source": "advisor",
+      "note": "Direct. The request states 'disabled'. With EV-007 for backup encryption, makes COM-006 and P23-007 not applicable."
+    },
+    {
+      "field": "downtime_tolerance",
+      "value": "OFFLINE",
+      "source": "advisor",
+      "note": "Renamed from downtime. Compatible with an offline route. The request bounds it as a planned offline window of up to 1 hour on a Sunday, which refines it rather than contradicting it."
+    },
+    {
+      "field": "authentication_model",
+      "value": "MIXED_AUTH",
+      "source": "advisor",
+      "note": "Renamed from authentication. Against the Entra-only target it read remediation_required at handoff. Verified EV-003 (Entra login for the application's managed identity on the instance) and EV-013 (application switch rehearsed over that identity) show the remediation done, so COM-009 rests on that evidence. Both facts stand: the source keeps mixed authentication, and the rollback returns the old application to its SQL login (EV-015)."
+    },
+    {
+      "field": "target_region",
+      "value": "EU region (exact region not stated)",
+      "source": "advisor",
+      "note": "No region was named. The request names swedencentral, inside the EU, and EV-001 shows the instance there: a refinement, not a conflict. COM-003 uses the request's typed answer."
+    },
+    {
+      "field": "recovery_model",
+      "value": "SIMPLE",
+      "source": "advisor",
+      "note": "Direct. Feeds P03-001 and P09-001 only; no row of this plan consumes it. It is why the online P24 route was refused upstream; the offline P23 route does not require FULL."
+    },
+    {
+      "field": "backup_chain_status",
+      "value": "UNKNOWN",
+      "source": "advisor_converted",
+      "note": "From log_chain_status = null through the crosswalk's otherwise branch. No row of this plan consumes it."
+    },
+    {
+      "field": "blob_https_status",
+      "value": "UNKNOWN",
+      "source": "advisor_converted",
+      "note": "From BLOB_HTTPS_UNKNOWN. The request's knownFacts states CONFIRMED; the Advisor left it unstated, so there is no conflict. No row of this plan consumes the field; this route's Blob path is evidenced under COM-005 and P23-004 (EV-004, EV-011, EV-012)."
+    },
+    {
+      "field": "mi_link_ports_status",
+      "value": "UNKNOWN",
+      "source": "advisor_converted",
+      "note": "From NOT_APPLICABLE through the otherwise branch; consumed by P08 rows only."
+    },
+    {
+      "field": "largest_database_size_gb",
+      "value": "UNDER_150_GB",
+      "source": "advisor_not_convertible",
+      "note": "A size band is not a number. The request supplies 0.006 GB, which feeds COM-003."
+    },
+    {
+      "field": "performance_baseline_status",
+      "value": "Light activity, small OLTP order application (qualitative; CPU, memory, IOPS and latency peaks not measured)",
+      "source": "advisor_not_convertible",
+      "note": "A qualitative statement is not a captured baseline. The request states UNKNOWN, so COM-007 stays unknown."
+    },
+    {
+      "field": "feature_inventory_status",
+      "value": "cross-DB queries",
+      "source": "advisor_not_convertible",
+      "note": "A recalled dependency list is not an inventory. The request states UNKNOWN, so COM-002 stays unknown."
+    },
+    {
+      "field": "instance_object_inventory_status",
+      "value": "none named (ancillary_services_state NONE_CONFIRMED)",
+      "source": "advisor_not_convertible",
+      "note": "A recalled 'none' is not a produced inventory. The request states UNKNOWN."
+    },
+    {
+      "field": "rpo",
+      "value": "UNKNOWN",
+      "source": "advisor_not_convertible",
+      "note": "The request states 0, the source being frozen before the final backup: compatible with an offline route. Feeds COM-008."
+    },
+    {
+      "field": "rto",
+      "value": "UNKNOWN",
+      "source": "advisor_not_convertible",
+      "note": "The request states 1 hour, compatible with the rehearsed rollback (EV-015). Feeds COM-008."
+    },
+    {
+      "field": "blockers",
+      "value": "MI Link is impossible for this source: SQL Server 2014 is below the 2016 floor and Express is not an eligible edition. | Online methods are impossible as the databases stand: both run in the SIMPLE recovery model, which refuses online DMS (P24-001) and the Log Replay Service (P09-001). | Transactional replication into SQL MI is impossible: the publisher would be SQL Server 2014, below the 2016 floor. | Azure SQL Database and SQL database in Fabric cannot host the workload as it stands: a view reads the other database through a three-part name.",
+      "source": "advisor",
+      "note": "Carried as context. None concerns P23: each rules out another method or target."
+    },
+    {
+      "field": "unknowns",
+      "value": "`blob_https_reachability` is unstated. It settles BACKUP-BLOB-PATH, which holds Native backup/restore (P10) and a Blob-staged BACPAC (P11) at unknown_requires_assessment. | RPO and RTO were not stated, so no HA/DR posture is asserted; the offline window is not a substitute for either. | The exact EU region was not named, so the regional availability of SQL MI General Purpose and of the free offer is unverified. | No measured performance baseline exists: the tier follows from the confirmed absence of tier drivers, but the vCore count is not sized. | Software Assurance and Azure Hybrid Benefit entitlement were not stated; the Express source is a free edition, so any AHB would come from licences held elsewhere.",
+      "source": "advisor",
+      "note": "Where they stand here: the Blob path is evidenced (EV-004, EV-011, EV-012); RPO and RTO are stated (COM-008); the region is named and the instance exists there (EV-001); the performance baseline is still missing (COM-007); Software Assurance and Azure Hybrid Benefit fall outside KB v1.11 and are not evaluated."
+    },
+    {
+      "field": "evidenceRequired",
+      "value": "Confirm `blob_https_reachability` before treating Native backup/restore or a Blob-staged BACPAC as available: it settles BACKUP-BLOB-PATH (P10-004, P11-004). On SQL Server 2014, BACKUP TO URL writes a page blob through a storage-account credential, so where storage policy rules out account keys, back up locally and upload with Microsoft Entra-authorized tooling such as AzCopy over the private endpoint. | Run the prerequisite plan for P23 before treating Azure DMS (offline) as available: none of its blocking prerequisites can be settled from this interview. | Settle the method gate for Azure DMS (offline): it has not reported passed, which holds the recommendation provisional. | Prove that the application connects to SQL MI with Microsoft Entra authentication (managed identity) instead of its SQL login: the tenant's Entra-only policy on SQL MI disables SQL authentication, and the instance needs read access to Microsoft Entra ID before Entra principals can be created. | Validate the cross-database view on the target once both databases sit on the same instance. | Keep an assessment export as the dependency evidence: the Azure Catalyst (Azure Migrate) Azure SQL assessment, or the SSMS 22 Migration Component as a DBA-side cross-check, since sysadmin is available. The interview answers are claims, not an inventory. | Capture a Query Store and DMV baseline before sizing vCores; General Purpose follows from the confirmed absence of tier drivers, not from a default. | Name the EU region and confirm that SQL MI General Purpose and the free offer are available there. | State RPO and RTO in the business's own units.",
+      "source": "advisor",
+      "note": "Where they stand here: this document is the P23 plan; the Entra switch is evidenced (EV-003, EV-013); the region and RPO/RTO are settled; the assessment export (COM-002, P23-002) and the baseline (COM-007) are open; the cross-database view check appears only in the reported runbook (EV-016), not in a verified record; the method gate is not re-run here."
+    },
+    {
+      "field": "largestRisk",
+      "value": "Authentication at cutover: the tenant's Entra-only policy on SQL MI disables the SQL login the application uses today, so unless the application moves to a Microsoft Entra managed identity, with matching Entra users in both databases (which needs the instance's read access to Entra ID), the site cannot connect after the restore; defuse it by switching and testing the connection against a pre-production restore before the Sunday window.",
+      "source": "advisor",
+      "note": "Addressed in rehearsal: the instance identity can read Microsoft Entra ID (EV-002), the application's managed identity has its Entra login (EV-003), and the application reached both databases over that identity (EV-013)."
+    }
+  ],
+  "questionsAsked": [
+    {
+      "id": "largest_database_size_gb",
+      "answer": "within_capacity",
+      "consumedBy": [
+        "COM-003"
+      ]
+    },
+    {
+      "id": "target_region",
+      "answer": "available",
+      "consumedBy": [
+        "COM-003"
+      ]
+    },
+    {
+      "id": "rpo",
+      "answer": "compatible",
+      "consumedBy": [
+        "COM-008"
+      ]
+    },
+    {
+      "id": "rto",
+      "answer": "compatible",
+      "consumedBy": [
+        "COM-008"
+      ]
+    },
+    {
+      "id": "peak_change_rate",
+      "answer": "within_design",
+      "consumedBy": [
+        "COM-007"
+      ]
+    },
+    {
+      "id": "performance_baseline_status",
+      "answer": "UNKNOWN",
+      "consumedBy": [
+        "COM-007"
+      ]
+    },
+    {
+      "id": "feature_inventory_status",
+      "answer": "UNKNOWN",
+      "consumedBy": [
+        "COM-002"
+      ]
+    },
+    {
+      "id": "instance_object_inventory_status",
+      "answer": "UNKNOWN",
+      "consumedBy": [
+        "COM-002"
+      ]
+    },
+    {
+      "id": "network_path_status",
+      "answer": "CONFIRMED",
+      "consumedBy": [
+        "COM-005"
+      ]
+    },
+    {
+      "id": "dns_status",
+      "answer": "CONFIRMED",
+      "consumedBy": [
+        "COM-005"
+      ]
+    },
+    {
+      "id": "validation_plan_status",
+      "answer": "CONFIRMED",
+      "consumedBy": [
+        "COM-010"
+      ]
+    },
+    {
+      "id": "rollback_plan_status",
+      "answer": "CONFIRMED",
+      "consumedBy": [
+        "COM-011"
+      ]
+    },
+    {
+      "id": "application_cutover_owner",
+      "answer": "assigned",
+      "consumedBy": [
+        "COM-009",
+        "COM-012"
+      ]
+    },
+    {
+      "id": "dms_backup_landing_zone",
+      "answer": "AZURE_BLOB_STORAGE",
+      "consumedBy": [
+        "P23-005"
+      ]
+    }
+  ],
+  "nextActions": [
+    "Run the compatibility assessment of the source (the Azure Catalyst Azure SQL assessment, or the SSMS migration component as a DBA-side cross-check), keep the export with an instance-object inventory and signed exception list, and resolve blocking findings before the production backup (COM-002, P23-002 — Database architect).",
+    "Export the Azure role assignments of the identity that will run the Azure Catalyst wave on DMS — Contributor on the managed instance and the storage account, Reader on the resource group — and record target_permissions (COM-004, P23-003 — Security owner).",
+    "Capture a Query Store/DMV baseline on the source and check the 4 vCores against its peaks (COM-007 — Performance owner).",
+    "Have the business owner sign the outage change request with migration start, the freeze, as outage start, citing the rehearsal timings (P23-008 — Business owner).",
+    "Consider one rehearsal through the DMS migration activity itself: the rehearsal on record used the Log Replay Service directly, so it exercised neither the migration identity's roles (P23-003) nor DMS's own timing (P23-008) (Azure migration engineer).",
+    "Add each new artefact to the evidence register as a verified record with its repository path, sha256 and the rows it supports, then run this plan again (COM-012 — Migration PM).",
+    "At the production cutover, create the database users of the application's managed identity once the databases are restored: EV-003 records that they are created at cutover, and the rehearsal rollback deleted the migrated databases (EV-015) (Migration lead)."
+  ],
+  "sourceRegister": [
+    {
+      "title": "SQL Server migration overview",
+      "url": "https://learn.microsoft.com/en-us/data-migration/sql-server/overview",
+      "verifiedAt": "2026-08-13"
+    },
+    {
+      "title": "Create an Azure SQL assessment",
+      "url": "https://learn.microsoft.com/en-us/azure/migrate/how-to-create-azure-sql-assessment",
+      "verifiedAt": "2026-08-13"
+    },
+    {
+      "title": "Azure SQL deployment options",
+      "url": "https://learn.microsoft.com/en-us/azure/azure-sql/azure-sql-iaas-vs-paas-what-is-overview",
+      "verifiedAt": "2026-08-13"
+    },
+    {
+      "title": "Azure RBAC best practices",
+      "url": "https://learn.microsoft.com/en-us/azure/role-based-access-control/best-practices",
+      "verifiedAt": "2026-08-13"
+    },
+    {
+      "title": "Azure Architecture Framework — network security",
+      "url": "https://learn.microsoft.com/en-us/azure/well-architected/security/networking",
+      "verifiedAt": "2026-08-13"
+    },
+    {
+      "title": "SQL Server encryption",
+      "url": "https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/sql-server-encryption",
+      "verifiedAt": "2026-08-13"
+    },
+    {
+      "title": "Query Store best practices",
+      "url": "https://learn.microsoft.com/en-us/sql/relational-databases/performance/best-practice-with-the-query-store",
+      "verifiedAt": "2026-08-13"
+    },
+    {
+      "title": "Reliability in the Azure Well-Architected Framework",
+      "url": "https://learn.microsoft.com/en-us/azure/well-architected/reliability/",
+      "verifiedAt": "2026-08-13"
+    },
+    {
+      "title": "Azure SQL connectivity troubleshooting",
+      "url": "https://learn.microsoft.com/en-us/azure/azure-sql/database/troubleshoot-common-connectivity-issues",
+      "verifiedAt": "2026-08-13"
+    },
+    {
+      "title": "Monitor and tune SQL Server performance",
+      "url": "https://learn.microsoft.com/en-us/sql/relational-databases/performance/monitor-and-tune-for-performance",
+      "verifiedAt": "2026-08-13"
+    },
+    {
+      "title": "SQL Server backup and restore",
+      "url": "https://learn.microsoft.com/en-us/sql/relational-databases/backup-restore/back-up-and-restore-of-sql-server-databases",
+      "verifiedAt": "2026-08-13"
+    },
+    {
+      "title": "Operational Excellence checklist",
+      "url": "https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/checklist",
+      "verifiedAt": "2026-08-13"
+    },
+    {
+      "title": "Create an Azure SQL Managed Instance",
+      "url": "https://learn.microsoft.com/en-us/azure/azure-sql/managed-instance/instance-create-quickstart",
+      "verifiedAt": "2026-08-13"
+    },
+    {
+      "title": "SQL Server to Azure SQL Managed Instance migration overview",
+      "url": "https://learn.microsoft.com/en-us/data-migration/sql-server/managed-instance/overview",
+      "verifiedAt": "2026-08-13"
+    },
+    {
+      "title": "Migrate databases at scale using Azure PowerShell and CLI",
+      "url": "https://learn.microsoft.com/en-us/azure/dms/migration-dms-powershell-cli",
+      "verifiedAt": "2026-08-13"
+    },
+    {
+      "title": "Self-hosted integration runtime for SQL Server migrations",
+      "url": "https://learn.microsoft.com/en-us/data-migration/sql-server/self-hosted-integration-runtime",
+      "verifiedAt": "2026-08-13"
+    },
+    {
+      "title": "Supported database migration scenarios",
+      "url": "https://learn.microsoft.com/en-us/azure/dms/resource-scenario-status",
+      "verifiedAt": "2026-08-13"
+    },
+    {
+      "title": "Self-hosted integration runtime for database migrations — Recommendations",
+      "url": "https://learn.microsoft.com/en-us/data-migration/sql-server/self-hosted-integration-runtime#recommendations",
+      "verifiedAt": "2026-08-13"
+    }
+  ],
+  "evidenceRegister": [
+    {
+      "id": "EV-001",
+      "type": "target_instance_state",
+      "status": "verified",
+      "collectedAt": "2026-12-04T11:40:56Z",
+      "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
+      "tool": "az sql mi show",
+      "toolVersion": null,
+      "reference": "artifacts/03-evidence/p23-001-instance.json sha256:2529f13a67703cd583bd7fefa8ac40fcb4719d66840062e2bc6f3083e8ed776e",
+      "supports": [
+        "P23-001",
+        "COM-003"
+      ]
+    },
+    {
+      "id": "EV-002",
+      "type": "role_assignment_export",
+      "status": "verified",
+      "collectedAt": "2026-12-04T11:43:42Z",
+      "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
+      "tool": "az role assignment list; Microsoft Graph memberOf",
+      "toolVersion": null,
+      "reference": "artifacts/03-evidence/com-004-roles.json sha256:4bfc53111f68976d3f443847ff3a87c2b726f1cf418d38cdd4c26df5c5b26256",
+      "supports": [
+        "COM-004",
+        "P23-004"
+      ]
+    },
+    {
+      "id": "EV-003",
+      "type": "target_login_creation",
+      "status": "verified",
+      "collectedAt": "2026-12-04T11:42:09Z",
+      "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
+      "tool": "T-SQL through the private network, Entra token",
+      "toolVersion": null,
+      "reference": "artifacts/03-evidence/com-004-website-login.json sha256:0befd20c83f33f1f4bca932542a45f14ff4f5df8bae517f5fc851fcd5b4ef61c",
+      "supports": [
+        "COM-004",
+        "COM-009"
+      ]
+    },
+    {
+      "id": "EV-004",
+      "type": "connectivity_test",
+      "status": "verified",
+      "collectedAt": "2026-12-04T11:42:42Z",
+      "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
+      "tool": "DNS query, TCP test, SqlClient with Entra token, RESTORE HEADERONLY from the instance",
+      "toolVersion": null,
+      "reference": "artifacts/03-evidence/com-005-connectivity-onprem.json sha256:71980c415d36157cb0951b3d8f611dcdbd099fb1806ef697888f2d5f235abdf7",
+      "supports": [
+        "COM-005"
+      ]
+    },
+    {
+      "id": "EV-005",
+      "type": "connectivity_test",
+      "status": "verified",
+      "collectedAt": "2026-12-04T11:43:33Z",
+      "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
+      "tool": "Kudu tcpping from the App Service network integration",
+      "toolVersion": null,
+      "reference": "artifacts/03-evidence/com-005-connectivity-appservice.json sha256:877a907abc496f9e64735a0fd8170efdd440a981e7229adab63e8ee531b38da5",
+      "supports": [
+        "COM-005"
+      ]
+    },
+    {
+      "id": "EV-006",
+      "type": "source_permission_check",
+      "status": "verified",
+      "collectedAt": "2026-12-04T11:42:42Z",
+      "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
+      "tool": "IS_SRVROLEMEMBER('sysadmin')",
+      "toolVersion": null,
+      "reference": "artifacts/03-evidence/com-005-connectivity-onprem.json sha256:71980c415d36157cb0951b3d8f611dcdbd099fb1806ef697888f2d5f235abdf7",
+      "supports": [
+        "P23-003"
+      ]
+    },
+    {
+      "id": "EV-007",
+      "type": "backup_header_check",
+      "status": "verified",
+      "collectedAt": "2026-12-04T11:42:42Z",
+      "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
+      "tool": "RESTORE HEADERONLY run by the instance",
+      "toolVersion": null,
+      "reference": "artifacts/03-evidence/com-005-connectivity-onprem.json sha256:71980c415d36157cb0951b3d8f611dcdbd099fb1806ef697888f2d5f235abdf7",
+      "supports": [
+        "P23-004",
+        "COM-006"
+      ]
+    },
+    {
+      "id": "EV-008",
+      "type": "change_rate_measure",
+      "status": "verified",
+      "collectedAt": "2026-12-04T11:42:42Z",
+      "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
+      "tool": "T-SQL count of the last 24 hours",
+      "toolVersion": null,
+      "reference": "artifacts/03-evidence/com-005-connectivity-onprem.json sha256:71980c415d36157cb0951b3d8f611dcdbd099fb1806ef697888f2d5f235abdf7",
+      "supports": [
+        "COM-007"
+      ]
+    },
+    {
+      "id": "EV-009",
+      "type": "provider_registration",
+      "status": "verified",
+      "collectedAt": "2026-12-04T11:43:42Z",
+      "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
+      "tool": "az provider show",
+      "toolVersion": null,
+      "reference": "artifacts/03-evidence/p23-006-provider.json sha256:6d6a51b64a5e3e155f54a51b489b7a346e7d41c38ff077819cea03ae4399bbb8",
+      "supports": [
+        "P23-006"
+      ]
+    },
+    {
+      "id": "EV-010",
+      "type": "freeze_rehearsal",
+      "status": "verified",
+      "collectedAt": "2026-12-04T11:44:45Z",
+      "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
+      "tool": "demo.ps1 -Phase Freeze",
+      "toolVersion": null,
+      "reference": "artifacts/runs/2026-12-04_1256/05-freeze.json sha256:dc6f5368cc99fd6cf7e8c26c81394febc719c35c8225d84f5a754a8e9feef3b7",
+      "supports": [
+        "COM-008"
+      ]
+    },
+    {
+      "id": "EV-011",
+      "type": "final_backup_set",
+      "status": "verified",
+      "collectedAt": "2026-12-04T11:46:36Z",
+      "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
+      "tool": "BACKUP WITH CHECKSUM, RESTORE VERIFYONLY, upload over HTTPS with an Entra token",
+      "toolVersion": null,
+      "reference": "artifacts/runs/2026-12-04_1256/05-backup.json sha256:6037f418cce186f85654cf8c44c7dc8064caab8064f094a95e3fd6e12cf88683",
+      "supports": [
+        "P23-004",
+        "COM-007"
+      ]
+    },
+    {
+      "id": "EV-012",
+      "type": "dry_run_restore",
+      "status": "verified",
+      "collectedAt": "2026-12-04T11:49:08Z",
+      "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
+      "tool": "Log Replay Service with the instance managed identity",
+      "toolVersion": null,
+      "reference": "artifacts/runs/2026-12-04_1256/05-restore.json sha256:025f23ae955ef630531d0c015c8a27d5138f49deabfb4efacf4ef7dd5e2831f3",
+      "supports": [
+        "P23-008",
+        "COM-007",
+        "COM-005"
+      ]
+    },
+    {
+      "id": "EV-013",
+      "type": "application_switch_rehearsal",
+      "status": "verified",
+      "collectedAt": "2026-12-04T11:51:05Z",
+      "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
+      "tool": "demo.ps1 -Phase Cutover, website health endpoint",
+      "toolVersion": null,
+      "reference": "artifacts/runs/2026-12-04_1256/05-cutover.json sha256:bf1283a97bdec19431a908b4d454d526d9b4bbd6d913ab233526b09a6b4c390e",
+      "supports": [
+        "COM-009",
+        "COM-005"
+      ]
+    },
+    {
+      "id": "EV-014",
+      "type": "data_validation_rehearsal",
+      "status": "verified",
+      "collectedAt": "2026-12-04T11:53:21Z",
+      "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
+      "tool": "RowCount profile of validate-post-migration-data, by script",
+      "toolVersion": null,
+      "reference": "artifacts/runs/2026-12-04_1256/06-validation-script.json sha256:1e274e786d45b0cfb3aebe9058807b3ce7ecc576e4ab851cdee99f995d0ff5e7",
+      "supports": [
+        "COM-010"
+      ]
+    },
+    {
+      "id": "EV-015",
+      "type": "rollback_rehearsal",
+      "status": "verified",
+      "collectedAt": "2026-12-04T11:56:35Z",
+      "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
+      "tool": "demo.ps1 -Phase Reset",
+      "toolVersion": null,
+      "reference": "artifacts/runs/2026-12-04_1256/07-rollback.json sha256:c947f6453077001acc89d0d982bd7518c439cd2490d9294002b10fb6de0e0ab9",
+      "supports": [
+        "COM-011"
+      ]
+    },
+    {
+      "id": "EV-016",
+      "type": "cutover_runbook",
+      "status": "reported",
+      "collectedAt": "2026-12-04T10:40:52Z",
+      "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
+      "tool": "Document in the repository",
+      "toolVersion": null,
+      "reference": "docs/08-cutover-runbook.md sha256:69367451f7a0e37df08c692eb3d5dba0701bc6b929eeb8690159909b6205e3e6",
+      "supports": [
+        "COM-008",
+        "COM-010",
+        "COM-011",
+        "COM-012"
+      ]
+    }
+  ]
+}

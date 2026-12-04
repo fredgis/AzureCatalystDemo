@@ -53,7 +53,7 @@
     "id": "COM-006",
     "title": "Inventory TDE, backup encryption, Always Encrypted and key dependencies; establish certificate/key custody and restore procedures before data movement.",
     "blocking": true,
-    "state": "proven",
+    "state": "na",
     "evidence": [
       "EV-007"
     ],
@@ -75,12 +75,12 @@
     "id": "COM-008",
     "title": "Agree measurable downtime, RPO, RTO, freeze window, final synchronization threshold and go/no-go authority.",
     "blocking": true,
-    "state": "signoff",
+    "state": "proven",
     "evidence": [
       "EV-010",
       "EV-016"
     ],
-    "expected": "Presenter sign-off in the approval step of the wave"
+    "expected": null
   },
   {
     "id": "COM-009",
@@ -119,11 +119,11 @@
     "id": "COM-012",
     "title": "Assign every missing or unknown prerequisite to an owner and retain a sanitized evidence register with collection date and source.",
     "blocking": false,
-    "state": "signoff",
+    "state": "proven",
     "evidence": [
       "EV-016"
     ],
-    "expected": "Presenter sign-off in the approval step of the wave"
+    "expected": null
   },
   {
     "id": "P23-001",
@@ -195,11 +195,11 @@
     "id": "P23-008",
     "title": "Size the outage window from the moment the migration starts rather than from cutover, because in an offline migration application downtime starts when the migration starts.",
     "blocking": true,
-    "state": "proven",
+    "state": "signoff",
     "evidence": [
       "EV-012"
     ],
-    "expected": null
+    "expected": "Signed change request: the outage counts from the start of the migration"
   },
   {
     "id": "P23-009",

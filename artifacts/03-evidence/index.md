@@ -1,6 +1,6 @@
 # Evidence register
 
-In short: 15 of 16 evidence records verified, built by `demo.ps1 -Phase Evidence` on 2026-12-04 12:01 UTC. [evidence.json](evidence.json) holds the same records in the format of the generate-migration-prerequisite-plan skill, and [prerequisite-request.json](prerequisite-request.json) the complete request for it.
+In short: 15 of 16 evidence records verified, built by `demo.ps1 -Phase Evidence` on 2026-12-04 12:11 UTC. [evidence.json](evidence.json) holds the same records in the format of the generate-migration-prerequisite-plan skill, and [prerequisite-request.json](prerequisite-request.json) the complete request for it.
 
 ## By prerequisite
 
@@ -22,7 +22,7 @@ In short: 15 of 16 evidence records verified, built by `demo.ps1 -Phase Evidence
 | P23-003 | EV-006 (verified) | Roles of the Catalyst migration identity, once the project exists |
 | P23-004 | EV-002 (verified), EV-007 (verified), EV-011 (verified) |  |
 | P23-006 | EV-009 (verified) |  |
-| P23-008 | EV-012 (verified) |  |
+| P23-008 | EV-012 (verified) | Signed change request: the outage counts from the start of the migration |
 
 ## Records
 

@@ -89,7 +89,7 @@ const VERDICTS = {
   blocked: { label: 'Blocked', cls: 'v-blocked', icon: 'error' },
   ready_with_conditions: { label: 'Ready with conditions', cls: 'v-conditions', icon: 'warning' },
   ready: { label: 'Ready', cls: 'v-ready', icon: 'ok' },
-  unknown_requires_assessment: { label: 'To assess', cls: 'v-conditions', icon: 'wait' },
+  unknown_requires_assessment: { label: 'Waiting for the assessment', cls: 'v-conditions', icon: 'wait' },
 };
 
 let lastStatus = null;
