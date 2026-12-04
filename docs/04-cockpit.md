@@ -2,6 +2,8 @@
 
 In short: a local web page that shows, in pictures, where the demo stands: the 6 steps and the architecture before, during and after the migration. The details stay in drawers, closed until needed. Nothing is exposed to the Internet.
 
+![The cockpit: ready for the demo, the 6 steps, and the architecture live](media/cockpit.png)
+
 ## Start it
 
 ```powershell

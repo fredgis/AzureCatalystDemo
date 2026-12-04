@@ -64,6 +64,12 @@ On stage, a local page, the cockpit, shows where you are, what to open next, and
 node cockpit/server.js        # then open http://localhost:8080
 ```
 
+### The cockpit
+
+![The cockpit: ready for the demo, the 6 steps, and the architecture live](docs/media/cockpit.png)
+
+From top to bottom: whether the demo is ready and how fresh the state is (it updates by itself), the 6 steps with their result, the architecture with the live state of every part, the links to open, then the prerequisites and the migration run. Details in [04-cockpit.md](docs/04-cockpit.md).
+
 ### How it moves
 
 The numbers are the 6 steps. Both sides are private, like at a real customer: the "datacenter" is simulated in Azure, and a network peering plays the customer's VPN.
