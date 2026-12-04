@@ -572,23 +572,25 @@ $('open-legacy').addEventListener('click', () => {
   alert('The old website is private, like at the customer.\n\nAzure portal > VM CONTOSO-SQL14 > Connect > Bastion,\nthen open http://localhost in the browser of the VM.');
 });
 
-/* Results window: the outputs of the skills and tools, grouped by step and rendered like on GitHub. */
+/* Results window: the outputs of the skills and tools, grouped by step and rendered like on GitHub.
+   Listed in the order they are produced: each one feeds the next (the prerequisite plan starts from the
+   recommendation, its second run from the evidence register). */
 const RESULT_NAMES = [
   [/^artifacts\/02-code-insights\/index\.md$/, 'Step 2: read the code', 'Code analysis, summary'],
   [/^artifacts\/02-code-insights\/repos\/[^/]+\/report\.md$/, 'Step 2: read the code', 'Code analysis, contoso-orders'],
-  [/^artifacts\/03-recommendation\.md$/, 'Step 3: decide', 'Recommendation'],
-  [/^artifacts\/03-prerequisite-plan\.md$/, 'Step 3: decide', 'Prerequisite plan, first run'],
-  [/^artifacts\/03-prerequisite-plan-with-evidence\.md$/, 'Step 3: decide', 'Prerequisite plan, with the evidence'],
-  [/^artifacts\/03-evidence\/index\.md$/, 'Step 3: decide', 'Evidence register'],
+  [/^artifacts\/03-recommendation\.md$/, 'Step 3: decide', '1. Recommendation'],
+  [/^artifacts\/03-prerequisite-plan\.md$/, 'Step 3: decide', '2. Prerequisite plan, from the recommendation'],
+  [/^artifacts\/03-evidence\/index\.md$/, 'Step 3: decide', '3. Evidence register'],
+  [/^artifacts\/03-prerequisite-plan-with-evidence\.md$/, 'Step 3: decide', '4. Prerequisite plan, with the evidence'],
   [/^artifacts\/04-modernization-plan\/plan\.md$/, 'Step 4: adapt the code', 'Modernization plan'],
   [/^artifacts\/04-modernization-plan\/001[^/]*\/modernization-summary\.md$/, 'Step 4: adapt the code', 'Task 1: move to SQL Managed Instance'],
-  [/^artifacts\/04-modernization-plan\/002[^/]*\/cve-fix-summary\.md$/, 'Step 4: adapt the code', 'Task 2: security fixes'],
   [/^artifacts\/04-modernization-plan\/002[^/]*\/modernization-summary\.md$/, 'Step 4: adapt the code', 'Task 2: summary'],
+  [/^artifacts\/04-modernization-plan\/002[^/]*\/cve-fix-summary\.md$/, 'Step 4: adapt the code', 'Task 2: security fixes'],
   [/^artifacts\/06-validation\.md$/, 'Step 6: check', 'Data validation, this run'],
   [/^artifacts\/runs\/([^/]+)\/06-validation\.md$/, 'Rehearsals', (m) => `Data validation, ${runLabel(m[1])}`],
 ];
 const GROUP_ORDER = ['Step 2: read the code', 'Step 3: decide', 'Step 4: adapt the code', 'Step 6: check', 'Rehearsals', 'Other documents', 'Raw data (JSON)'];
-const STEP_RESULT = { 2: 'artifacts/02-code-insights/index.md', 3: 'artifacts/03-prerequisite-plan-with-evidence.md', 6: 'validation' };
+const STEP_RESULT = { 2: 'artifacts/02-code-insights/index.md', 3: 'artifacts/03-recommendation.md', 6: 'validation' };
 let resultFiles = [];
 
 function runLabel(name) {
@@ -597,11 +599,11 @@ function runLabel(name) {
 }
 
 function describeResult(path) {
-  for (const [re, group, label] of RESULT_NAMES) {
+  for (const [i, [re, group, label]] of RESULT_NAMES.entries()) {
     const m = re.exec(path);
-    if (m) return { group, label: typeof label === 'function' ? label(m) : label };
+    if (m) return { group, label: typeof label === 'function' ? label(m) : label, order: i };
   }
-  return { group: path.endsWith('.json') ? 'Raw data (JSON)' : 'Other documents', label: path.replace(/^artifacts\//, '') };
+  return { group: path.endsWith('.json') ? 'Raw data (JSON)' : 'Other documents', label: path.replace(/^artifacts\//, ''), order: RESULT_NAMES.length };
 }
 
 const escapeHtml = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -664,7 +666,8 @@ function buildResultsNav() {
   }
   for (const [group, items] of groups) {
     if (!items.length) continue;
-    if (group === 'Rehearsals') items.sort((a, b) => b.path.localeCompare(a.path));
+    // In the order of the chain; rehearsals newest first; other files by name.
+    items.sort((a, b) => a.order - b.order || (group === 'Rehearsals' ? b.path.localeCompare(a.path) : a.path.localeCompare(b.path)));
     const folded = group === 'Raw data (JSON)' || group === 'Other documents';
     const box = el(folded ? 'details' : 'div', 'nav-group');
     box.dataset.group = group;
@@ -687,7 +690,7 @@ function buildResultsNav() {
 function firstResult(preferred) {
   const latestValidation = ['artifacts/06-validation.md', ...resultFiles.filter((f) => /runs\/[^/]+\/06-validation\.md$/.test(f)).sort().reverse()];
   const wanted = preferred === 'validation' ? latestValidation : [preferred];
-  return [...wanted, 'artifacts/03-prerequisite-plan-with-evidence.md', 'artifacts/03-recommendation.md'].find((p) => p && resultFiles.includes(p))
+  return [...wanted, 'artifacts/03-recommendation.md', 'artifacts/03-prerequisite-plan-with-evidence.md'].find((p) => p && resultFiles.includes(p))
     || resultFiles.find((f) => f.endsWith('.md'));
 }
 
