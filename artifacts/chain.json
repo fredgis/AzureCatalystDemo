@@ -37,6 +37,17 @@
         "artifacts/03-prerequisite-plan.md": "a4739451121a5c8fe3a21801a05cedeb603f90cc495f89bc632466499745600f"
       }
     },
+    "prerequisites-evidence": {
+      "at": "2026-12-04T21:06:21Z",
+      "inputs": {
+        "artifacts/03-evidence/prerequisite-request.json": "37477917f67e8327e3e616e89a796ca83a5972eb9afaf18308933c447d9509f4",
+        "artifacts/03-prerequisite-plan.json": "a0194d24a532214c6ce11248bc7dc74a69fa3a4eac20cc813d6dd9489add28d8"
+      },
+      "outputs": {
+        "artifacts/03-prerequisite-plan-with-evidence.json": "b2e92e3dbdd77ed3cfd448cd37a54fa6ed7513c6d744a6178df8b5cf03a0cf87",
+        "artifacts/03-prerequisite-plan-with-evidence.md": "eccf5dffbb06dbce1af7ffbca8c1305e18dfef7b9da8b824f29583f527e88f24"
+      }
+    },
     "recommend": {
       "at": "2026-12-04T20:06:41Z",
       "inputs": {
