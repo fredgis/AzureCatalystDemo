@@ -1,7 +1,7 @@
 {
-  "deployedAt": "2026-12-04T11:04:17Z",
+  "deployedAt": "2026-12-04T22:04:42Z",
   "repository": "https://github.com/fredgis/contoso-orders",
-  "branch": "fix/binding-redirects",
-  "commit": "091dd1a58ecdf565f7286ae60b2a1d91513ed64f",
+  "branch": "modernize/to-azure",
+  "commit": "763e163c47ce3d9bffe9ed7ce050e1519e8a0ca5",
   "target": "Azure App Service (Windows), Microsoft Entra sign-in"
 }
