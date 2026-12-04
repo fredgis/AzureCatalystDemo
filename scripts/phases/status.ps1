@@ -197,24 +197,6 @@ $status.prerequisites.register = @(Get-Val $skillPlan 'prerequisites' | Where-Ob
 $chain = [ordered]@{}
 foreach ($id in 'assess', 'recommend', 'prerequisites', 'prerequisites-evidence', 'plan', 'execute') { $chain[$id] = (Test-ChainStep $id).ok }
 $status.chain = $chain
-# The decision of recommend-migration-path as it wrote it, with every option it weighed: the cockpit shows
-# them all, so nothing in the demo says more, or less, than the skill.
-$recommendation = Read-Artifact '03-recommendation.json'
-$status.decision = $(if ($recommendation) {
-        [ordered]@{
-            fromChain   = [bool]$chain['recommend']
-            target      = "$(Get-Val $recommendation 'recommendation.target')"
-            tier        = "$(Get-Val $recommendation 'recommendation.tier')"
-            method      = "$(Get-Val $recommendation 'recommendation.method')"
-            status      = "$(Get-Val $recommendation 'metadata.recommendationStatus')"
-            confidence  = "$(Get-Val $recommendation 'metadata.confidence')"
-            evaluatedAt = "$(Get-Val $recommendation 'metadata.evaluatedAt')"
-            alternative = $(if (Get-Val $recommendation 'alternative.target') { [ordered]@{ target = "$($recommendation.alternative.target)"; method = "$(Get-Val $recommendation 'alternative.method')"; condition = "$(Get-Val $recommendation 'alternative.condition')" } })
-            methods     = @(Get-Val $recommendation 'methodCandidates' | Where-Object { $_ } | ForEach-Object { [ordered]@{ method = "$($_.method)"; status = "$($_.status)"; selected = [bool]$_.selected; reason = "$($_.reason)" } })
-            targets     = @(Get-Val $recommendation 'eligibilityTrace' | Where-Object { $_ } | ForEach-Object { [ordered]@{ target = "$($_.target)"; status = "$($_.status)"; reason = "$($_.reason)" } })
-            largestRisk = "$(Get-Val $recommendation 'largestRisk')"
-        }
-    })
 # Step 3 ends with the first plan; the plan with the evidence is the go decision of step 5.
 $verdictWords = @{ blocked = 'blocked'; unknown_requires_assessment = 'waits for the assessment'; ready_with_conditions = 'ready with conditions'; ready = 'ready' }
 $verdictText = "checklist $(if ($verdictWords[$verdict]) { $verdictWords[$verdict] } else { $verdict })"

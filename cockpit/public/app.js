@@ -196,44 +196,6 @@ function renderNow(step) {
   }
   now.append(badge, el('p', 'now-title', `${prefix}: step ${step.id}, ${step.title}`), actions,
     el('p', 'now-text', `${info.what || step.summary} Where to look: ${info.look || 'the cockpit'}.`));
-  if (step.id === 3 && lastStatus && lastStatus.decision) now.append(renderDecision(lastStatus.decision));
-}
-
-// The decision of recommend-migration-path with every option it weighed, as it wrote them
-// (artifacts/03-recommendation.json): the demo says no more, and no less, than the skill.
-const TARGET_NAMES = {
-  sql_mi: 'SQL Managed Instance', sql_db: 'Azure SQL Database', sql_vm: 'SQL Server on Azure VM', fabric_sql_db: 'SQL database in Fabric',
-  avs: 'Azure VMware Solution', arc_sql_mi: 'SQL Managed Instance enabled by Azure Arc', container: 'SQL Server in a container', arc_in_place: 'Stay on site with Azure Arc',
-};
-const TARGET_STATUS = { eligible: 'possible', eligible_with_remediation: 'possible after changes', unsupported: 'not supported', excluded_by_preference: 'set aside by the customer\'s preferences' };
-const METHOD_STATUS = { unknown_requires_assessment: 'to confirm', available: 'possible', unavailable: 'ruled out' };
-
-function renderDecision(d) {
-  const box = el('div', 'now-decision');
-  const head = el('p', 'nd-head', 'What the skill decided, with every option it weighed');
-  if (!d.fromChain) head.append(el('span', 'nd-tag', 'From the rehearsal'));
-  box.append(head);
-  const line = (label, text, title) => {
-    const p = el('p', 'nd-line');
-    p.append(el('strong', '', `${label}: `), document.createTextNode(text));
-    if (title) p.title = title;
-    box.append(p);
-  };
-  line('Recommended', `${d.target}${d.tier && !/unknown/.test(d.tier) ? `, ${d.tier}` : ''}, ${d.method}. Status ${d.status}, confidence ${d.confidence}.`);
-  if (d.alternative) line('Alternative', `${d.alternative.target}, ${d.alternative.method}. ${d.alternative.condition}`);
-  const methods = (d.methods || []).filter((m) => !m.selected);
-  const open = methods.filter((m) => m.status !== 'unavailable');
-  const out = methods.filter((m) => m.status === 'unavailable');
-  if (open.length) line('Other methods it allows', open.map((m) => `${m.method} (${METHOD_STATUS[m.status] || m.status})`).join(', '), open.map((m) => `${m.method}: ${m.reason}`).join('\n'));
-  if (out.length) line('Methods it rules out', out.map((m) => m.method).join(', '), out.map((m) => `${m.method}: ${m.reason}`).join('\n'));
-  const chosen = Object.keys(TARGET_NAMES).find((k) => (d.target || '').endsWith(TARGET_NAMES[k]));
-  const others = (d.targets || []).filter((t) => t.target !== chosen);
-  const byStatus = {};
-  for (const t of others) (byStatus[t.status] = byStatus[t.status] || []).push(TARGET_NAMES[t.target] || t.target);
-  const parts = Object.entries(byStatus).map(([s, names]) => `${TARGET_STATUS[s] || s}: ${names.join(', ')}`);
-  if (parts.length) line('Other targets', parts.join('; '), others.map((t) => `${TARGET_NAMES[t.target] || t.target}: ${t.reason}`).join('\n'));
-  if (d.largestRisk) line('Largest risk', d.largestRisk);
-  return box;
 }
 
 /* Architecture: before, during (live), after */
@@ -999,6 +961,21 @@ function updateCliButtons() {
   $('cli-result').classList.toggle('subtle', !done);
   $('cli-follow').hidden = !p || p.tool !== 'copilot' || !cli.canFollowUp;
   $('cli-follow').querySelector('button').disabled = running;
+  $('cli-clear').disabled = running || (!cli.run && !$('cli-out').hasChildNodes());
+}
+
+// Clear: an empty panel, and the next question starts a new Copilot conversation. Recorded rehearsals stay.
+async function clearCli() {
+  const r = await fetch('/api/cli/clear', { method: 'POST' });
+  if (r.status === 409) { $('cli-status').className = 'cli-status is-ko'; $('cli-status').textContent = 'A run is in progress: stop it first.'; return; }
+  cli.seq += 1;
+  cli.run = null;
+  cli.lineCount = 0;
+  cli.canFollowUp = false;
+  $('cli-out').replaceChildren();
+  renderCliStatus();
+  updateCliButtons();
+  scheduleCliPoll(4000);
 }
 
 function scheduleCliPoll(ms) {
@@ -1080,6 +1057,7 @@ $('cli-run').addEventListener('click', () => {
 });
 $('cli-replay').addEventListener('click', () => { if (cli.selected) cliPost('replay', { presetId: cli.selected }); });
 $('cli-stop').addEventListener('click', () => cliPost('stop'));
+$('cli-clear').addEventListener('click', clearCli);
 $('cli-result').addEventListener('click', () => { const p = cliPreset(cli.selected); if (p && p.result) openResults(p.result); });
 $('cli-follow').addEventListener('submit', (e) => {
   e.preventDefault();

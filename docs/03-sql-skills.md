@@ -37,7 +37,7 @@ To generate the plan again from the same evidence, run `demo.ps1 -Phase Evidence
 
 ## Every option the skill weighed
 
-The demo says what `recommend-migration-path` says, no less: the cockpit shows the decision of step 3 with all its options, read from its JSON. In the rehearsal recommendation ([JSON](../artifacts/03-recommendation.json)):
+The demo says what `recommend-migration-path` says, no less. Its result (the "Results" button of step 3) holds every option it weighed; in the rehearsal recommendation ([JSON](../artifacts/03-recommendation.json)):
 
 | | What the skill says | Why |
 |---|---|---|

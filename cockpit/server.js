@@ -328,6 +328,13 @@ const server = http.createServer((req, res) => {
   if (url.pathname.startsWith('/api/cli/') && req.method === 'POST') {
     const action = url.pathname.slice('/api/cli/'.length);
     if (action === 'stop') return send(res, stopCli() ? 202 : 409, { stopped: true });
+    // Clear: no run on screen any more, and the next follow-up starts a new conversation.
+    if (action === 'clear') {
+      if (cliRunning()) return send(res, 409, { error: 'busy' });
+      cli = null;
+      copilotSession = null;
+      return send(res, 202, { cleared: true });
+    }
     return readJsonBody(req).then((body) => {
       const preset = loadPresets().find((p) => p.id === body.presetId);
       if (!preset) return send(res, 400, { error: 'preset' });
