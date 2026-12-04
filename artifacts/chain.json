@@ -5,17 +5,17 @@
       "at": "2026-12-04T18:24:45Z",
       "inputs": {},
       "outputs": {
-        "artifacts/02-code-insights/aggregate-report.json": "935154da6cdfdf6d8fcd0b5b5494f55abede2cde93fbf687c08c9eb57e41cf65"
+        "artifacts/02-code-insights/aggregate-report.json": "f4c0e7f67a2b31b90c45851c955bae814097b6a8567510e9908380224cbba2f1"
       }
     },
     "recommend": {
       "at": "2026-12-04T18:33:47Z",
       "inputs": {
-        "artifacts/03-input/recommend-profile.md": "893fffda6eac0c9f59f2a664ee7e3ab990daee58208859c873b7509a671e8dcc"
+        "artifacts/03-input/recommend-profile.md": "785a37831e4f9d03e7f8d24edaee23e8c03589dcc28b43a3ba8670f8ee183648"
       },
       "outputs": {
-        "artifacts/03-recommendation.json": "f0a255f62fb7cce0b5f193b496ca49115dff595c6e43c20efa95d31363b479f4",
-        "artifacts/03-recommendation.md": "0bf8cc9ba66330d9366fdf861b45f696bc63d17e75b14e0c567a3d23fab42889"
+        "artifacts/03-recommendation.json": "965b47d6e56e5a532dc6706626dc98f769e14f35761274f4aa953ea96310d908",
+        "artifacts/03-recommendation.md": "c69ba52358b6355534d6f73391a750b0d196750a5f7f95f8861e3f924754f9e4"
       }
     }
   }

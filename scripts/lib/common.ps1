@@ -172,9 +172,17 @@ function Read-State([string]$Name) {
 # The register of the chain, artifacts/chain.json: for each run of a step of the live CLI panel, the sha256 of
 # the files it read and of the files it wrote. A step's output counts only while it is the file the chain wrote,
 # from inputs that have not changed since; a step reads only such outputs.
+# Text files are hashed with LF line endings: git (core.autocrlf) rewrites them on checkout, and a fresh clone must
+# not turn the outputs of the chain into "changed since".
 function Get-ChainFileHash([string]$Path) {
     $full = Join-Path $script:RepoRoot $Path
-    if (Test-Path -LiteralPath $full -PathType Leaf) { (Get-FileHash -LiteralPath $full -Algorithm SHA256).Hash.ToLowerInvariant() }
+    if (-not (Test-Path -LiteralPath $full -PathType Leaf)) { return }
+    $bytes = [IO.File]::ReadAllBytes($full)
+    if ($full -match '\.(md|json|txt|csv|ps1)$') {
+        # Latin-1 maps each byte to one character and back: only the CR of each CRLF goes.
+        $bytes = [Text.Encoding]::Latin1.GetBytes([Text.Encoding]::Latin1.GetString($bytes).Replace("`r`n", "`n"))
+    }
+    ([Security.Cryptography.SHA256]::HashData($bytes) | ForEach-Object { $_.ToString('x2') }) -join ''
 }
 
 function Get-ChainLedger {
