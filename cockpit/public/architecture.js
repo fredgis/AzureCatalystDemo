@@ -20,26 +20,27 @@
     .zone-title { font-size: 14px; font-weight: 600; fill: #323130; }
     .zone.azure .zone-title, .zone.vnet .zone-title { fill: #005a9e; }
     .zone.box .zone-title, .zone.subnet .zone-title { font-size: 13px; fill: #605e5c; }
-    .label { font-size: 15px; font-weight: 600; }
-    .sub { font-size: 13px; fill: #605e5c; }
-    .state { font-size: 13px; font-weight: 600; fill: #8a8886; }
+    .label { font-size: 16px; font-weight: 600; }
+    .sub { font-size: 14px; fill: #605e5c; }
+    .state { font-size: 14px; font-weight: 600; fill: #605e5c; }
     .halo { fill: #ffffff; }
     .ring { fill: none; stroke: none; stroke-width: 3; }
-    .edge path { fill: none; stroke: #605e5c; stroke-width: 1.6; marker-end: url(#arrow); }
-    .edge.dashed path { stroke-dasharray: 6 5; }
+    .edge path { fill: none; stroke: #484644; stroke-width: 2; marker-end: url(#arrow); }
+    .edge.dashed path { stroke-dasharray: 7 5; }
     .edge.plain path { marker-end: none; }
-    .edge-label { font-size: 13px; fill: #484644; paint-order: stroke; stroke: #ffffff; stroke-width: 5px; stroke-linejoin: round; }
+    .edge-label { font-size: 15px; font-weight: 600; fill: #323130; paint-order: stroke; stroke: #ffffff; stroke-width: 6px; stroke-linejoin: round; }
     .badge circle { stroke: #ffffff; stroke-width: 2; }
-    .badge text { font-size: 13px; font-weight: 700; fill: #ffffff; text-anchor: middle; }
+    .badge text { font-size: 14px; font-weight: 700; fill: #ffffff; text-anchor: middle; }
+    .m-default { fill: #484644; } .m-idle { fill: #605e5c; } .m-active { fill: #0f6cbd; } .m-done { fill: #107c10; }
     .badge.pain circle { fill: #d13438; }
     .badge.gain circle { fill: #107c10; }
     .badge.catalyst circle { fill: #0f6cbd; }
     .badge.modernize circle { fill: #24292f; }
     .badge.skills circle { fill: #038387; }
-    .live .edge path { stroke: #c8c6c4; stroke-dasharray: 6 5; marker-end: url(#arrow-idle); }
-    .live .edge.is-active path { stroke: #0f6cbd; stroke-width: 2.4; marker-end: url(#arrow-active); }
-    .live .edge.is-done path { stroke: #107c10; stroke-width: 2.2; stroke-dasharray: none; marker-end: url(#arrow-done); }
-    .live .edge.is-done.dashed path { stroke-dasharray: 6 5; }
+    .live .edge path { stroke: #605e5c; stroke-width: 2; stroke-dasharray: 7 5; marker-end: url(#arrow-idle); }
+    .live .edge.is-active path { stroke: #0f6cbd; stroke-width: 3; marker-end: url(#arrow-active); }
+    .live .edge.is-done path { stroke: #107c10; stroke-width: 2.6; stroke-dasharray: none; marker-end: url(#arrow-done); }
+    .live .edge.is-done.dashed path { stroke-dasharray: 7 5; }
     .live .node.is-ok .ring { stroke: #107c10; }
     .live .node.is-warn .ring { stroke: #bc4b09; }
     .live .node.is-error .ring { stroke: #b10e1c; }
@@ -48,7 +49,7 @@
     .live .node.is-ok .state { fill: #107c10; }
     .live .node.is-warn .state { fill: #bc4b09; }
     .live .node.is-error .state { fill: #b10e1c; }
-    [class*="focus-"] .edge, [class*="focus-"] .badge.step { opacity: .22; transition: opacity .3s; }
+    [class*="focus-"] .edge, [class*="focus-"] .badge.step { opacity: .3; transition: opacity .3s; }
     .focus-1 .s1, .focus-2 .s2, .focus-3 .s3, .focus-4 .s4, .focus-5 .s5, .focus-6 .s6 { opacity: 1 !important; }
     @media (prefers-reduced-motion: no-preference) {
       .live .edge.is-active path { animation: arch-flow .9s linear infinite; }
@@ -76,9 +77,9 @@
         { points: [[520, 200], [900, 200]], label: 'SQL login + password in web.config', at: [710, 186], anchor: 'middle' },
       ],
       badges: [
-        { n: 1, kind: 'pain', x: 976, y: 166 },
-        { n: 2, kind: 'pain', x: 568, y: 182 },
-        { n: 3, kind: 'pain', x: 1096, y: 92 },
+        { n: 1, kind: 'pain', x: 964, y: 178 },
+        { n: 2, kind: 'pain', x: 546, y: 200 },
+        { n: 3, kind: 'pain', x: 664, y: 90 },
       ],
       legend: [
         { n: 1, kind: 'pain', text: 'SQL Server 2014 is out of support since July 2024: no more security updates.' },
@@ -110,12 +111,11 @@
         { id: 'sqlmi', icon: 'az-sqlmi', x: 1100, y: 385, label: ['SQL Managed', 'Instance'], state: true },
       ],
       edges: [
-        { id: 'discovery', step: 1, badge: true, points: [[414, 225], [600, 225], [600, 116]], label: 'inventory, performance', at: [446, 210] },
-        { id: 'winrm', step: 1, dashed: true, points: [[380, 302], [380, 352]], label: 'WinRM, SQL', at: [392, 330] },
+        { id: 'discovery', step: 1, badge: true, points: [[414, 225], [600, 225], [600, 126]], label: 'inventory, performance', at: [446, 210] },
+        { id: 'winrm', step: 1, dashed: true, points: [[380, 302], [380, 352]] },
         { id: 'insights', step: 2, badge: true, dashed: true, points: [[846, 42], [636, 42]], label: 'code insights', at: [700, 26] },
         { id: 'pr', step: 4, badge: true, points: [[914, 42], [1072, 42]], label: 'pull request', at: [948, 26] },
         { id: 'deploy', step: 4, badge: true, points: [[1100, 112], [1100, 196]], label: 'deploy', at: [1132, 154] },
-        { id: 'oldToSql', plain: true, points: [[184, 385], [344, 385]] },
         { id: 'backup', step: 5, badge: true, points: [[414, 385], [784, 385]], label: 'final backups', at: [446, 369] },
         { id: 'restore', step: 5, badge: true, points: [[856, 385], [1064, 385]], label: 'restore (wave)', at: [884, 369] },
         { id: 'switch', step: 5, points: [[1100, 327], [1100, 352]], label: 'managed identity', at: [1088, 340], anchor: 'end' },
@@ -151,16 +151,16 @@
         { id: 'sqlmi', icon: 'az-sqlmi', x: 970, y: 300, label: ['SQL Managed Instance'], sub: ['General Purpose, 4 vCores', 'ContosoOrders, ContosoArchive'] },
       ],
       edges: [
-        { points: [[144, 300], [362, 300]], label: 'HTTPS', at: [253, 286], anchor: 'middle' },
-        { dashed: true, points: [[110, 264], [110, 172]], label: 'sign-in', at: [122, 220] },
-        { dashed: true, points: [[400, 262], [400, 90], [146, 90]], label: 'identity tokens', at: [273, 76], anchor: 'middle' },
+        { points: [[144, 300], [362, 300]], label: 'HTTPS', at: [300, 286], anchor: 'middle' },
+        { dashed: true, points: [[110, 264], [110, 176]], label: 'sign-in', at: [122, 222] },
+        { dashed: true, points: [[400, 262], [400, 90], [146, 90]], label: 'identity tokens', at: [320, 76], anchor: 'middle' },
         { points: [[438, 300], [932, 300]], label: 'private, port 1433, no password', at: [685, 286], anchor: 'middle' },
       ],
       badges: [
-        { n: 1, kind: 'gain', x: 1006, y: 266 },
-        { n: 2, kind: 'gain', x: 470, y: 240 },
-        { n: 3, kind: 'gain', x: 712, y: 92 },
-        { n: 4, kind: 'gain', x: 146, y: 58 },
+        { n: 1, kind: 'gain', x: 994, y: 278 },
+        { n: 2, kind: 'gain', x: 457, y: 249 },
+        { n: 3, kind: 'gain', x: 730, y: 90 },
+        { n: 4, kind: 'gain', x: 134, y: 68 },
       ],
       legend: [
         { n: 1, kind: 'gain', text: 'SQL Managed Instance: a supported engine, patched and backed up by Azure.' },
@@ -179,8 +179,8 @@
   };
   const lines = (x, y, values, cls, anchor = 'middle', step = 17) => values.map((v, i) => el('text', { x, y: y + i * step, class: cls, 'text-anchor': anchor }, [document.createTextNode(v)]));
   const use = (id, x, y, size) => el('use', { href: `#${id}`, x: x - size / 2, y: y - size / 2, width: size, height: size });
-  const arrow = (id, color) => el('marker', { id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 8, markerHeight: 8, orient: 'auto-start-reverse' },
-    [el('path', { d: 'M0,0 L10,5 L0,10 z', fill: color })]);
+  const arrow = (id, cls) => el('marker', { id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' },
+    [el('path', { d: 'M0,0 L10,5 L0,10 z', class: cls })]);
 
   function badge(b) {
     const kind = b.kind || STEP_TOOL[b.step];
@@ -196,7 +196,7 @@
     const svg = el('svg', { viewBox: `0 0 ${w} ${h}`, role: 'img', 'aria-label': d.title, class: d.live ? 'arch live' : 'arch' });
     svg.append(el('title', {}, [document.createTextNode(d.title)]));
     svg.append(el('style', {}, [document.createTextNode(STYLE)]));
-    svg.append(el('defs', {}, [arrow('arrow', '#605e5c'), arrow('arrow-idle', '#c8c6c4'), arrow('arrow-active', '#0f6cbd'), arrow('arrow-done', '#107c10')]));
+    svg.append(el('defs', {}, [arrow('arrow', 'm-default'), arrow('arrow-idle', 'm-idle'), arrow('arrow-active', 'm-active'), arrow('arrow-done', 'm-done')]));
     svg.append(el('rect', { class: 'bg', x: 0, y: 0, width: w, height: h }));
 
     for (const z of d.zones) {
@@ -224,8 +224,8 @@
       g.append(el('circle', { class: 'halo', cx: n.x, cy: n.y, r: size / 2 + 5 }));
       g.append(use(n.icon, n.x, n.y, size));
       let y = n.y + size / 2 + 22;
-      if (n.label) { g.append(...lines(n.x, y, n.label, 'label', 'middle', 21)); y += n.label.length * 21; }
-      if (n.sub) { g.append(...lines(n.x, y, n.sub, 'sub', 'middle', 17)); y += n.sub.length * 17; }
+      if (n.label) { g.append(...lines(n.x, y, n.label, 'label', 'middle', 22)); y += n.label.length * 22; }
+      if (n.sub) { g.append(...lines(n.x, y, n.sub, 'sub', 'middle', 19)); y += n.sub.length * 19; }
       if (d.live && n.state) g.append(el('text', { x: n.x, y, class: 'state', 'text-anchor': 'middle', 'data-role': 'state' }));
       svg.append(g);
     }
@@ -321,9 +321,57 @@
     if (step) svg.classList.add(`focus-${step}`);
   }
 
+  // The demo in 6 steps, for the README: who acts, what the audience sees, how long it takes.
+  const FLOW = [
+    { n: 1, title: 'Discover', tool: 'catalyst', toolName: 'Azure Catalyst', icon: 'az-migrate', see: ['The server, its databases', 'and its website appear'], min: 5 },
+    { n: 2, title: 'Read the code', tool: 'modernize', toolName: 'Modernize CLI', icon: 'gh-copilot', see: ['What must change in the', 'code, shown in Catalyst'], min: 4 },
+    { n: 3, title: 'Decide', tool: 'skills', toolName: 'SQL skills', icon: 'az-sqlserver', see: ['The target, the method', 'and the checklist'], min: 8 },
+    { n: 4, title: 'Adapt the code', tool: 'modernize', toolName: 'Modernize CLI', icon: 'gh-copilot', see: ['A pull request: no more', 'password in the code'], min: 5 },
+    { n: 5, title: 'Migrate', tool: 'catalyst', toolName: 'Catalyst wave', icon: 'az-migrate', see: ['The databases move, the', 'new website opens'], min: 10 },
+    { n: 6, title: 'Check', tool: 'skills', toolName: 'SQL skills', icon: 'az-sqlserver', see: ['Same tables, same rows', 'on both sides'], min: 3 },
+  ];
+  const TOOL_COLOR = { catalyst: ['#0f6cbd', '#ebf3fc'], modernize: ['#24292f', '#eef0f2'], skills: ['#037579', '#e3f5f4'] };
+  const FLOW_STYLE = `
+    .bg { fill: #ffffff; }
+    text { font-family: "Segoe UI", "Segoe UI Variable Text", system-ui, sans-serif; fill: #323130; text-anchor: middle; }
+    .num { font-size: 34px; font-weight: 700; }
+    .title { font-size: 18px; font-weight: 700; }
+    .tool { font-size: 14px; font-weight: 600; }
+    .see { font-size: 14px; fill: #605e5c; }
+    .min { font-size: 13px; font-weight: 700; }
+    .link { stroke: #c8c6c4; stroke-width: 3; stroke-linecap: round; }
+    .total { font-size: 14px; fill: #605e5c; }`;
+
+  function drawFlow() {
+    const w = 1200;
+    const h = 320;
+    const svg = el('svg', { viewBox: `0 0 ${w} ${h}`, role: 'img', 'aria-label': 'The demo in 6 steps, 35 minutes' });
+    svg.append(el('title', {}, [document.createTextNode('The demo in 6 steps, 35 minutes')]));
+    svg.append(el('style', {}, [document.createTextNode(FLOW_STYLE)]));
+    svg.append(el('defs'));
+    svg.append(el('rect', { class: 'bg', x: 0, y: 0, width: w, height: h, rx: 12 }));
+    const cx = (i) => 100 + i * 200;
+    for (let i = 0; i < FLOW.length - 1; i++) svg.append(el('line', { class: 'link', x1: cx(i) + 52, y1: 78, x2: cx(i + 1) - 52, y2: 78 }));
+    FLOW.forEach((s, i) => {
+      const [color, tint] = TOOL_COLOR[s.tool];
+      const x = cx(i);
+      svg.append(el('circle', { cx: x, cy: 78, r: 44, fill: tint, stroke: color, 'stroke-width': 3 }));
+      svg.append(el('text', { x, y: 90, class: 'num', style: `fill: ${color}` }, [document.createTextNode(String(s.n))]));
+      svg.append(el('text', { x, y: 154, class: 'title' }, [document.createTextNode(s.title)]));
+      const toolWidth = s.toolName.length * 7.4 + 24;
+      svg.append(use(s.icon, x - toolWidth / 2 + 9, 177, 18));
+      svg.append(el('text', { x: x + 12, y: 182, class: 'tool', style: `fill: ${color}` }, [document.createTextNode(s.toolName)]));
+      svg.append(...s.see.map((line, k) => el('text', { x, y: 212 + k * 19, class: 'see' }, [document.createTextNode(line)])));
+      svg.append(el('rect', { x: x - 30, y: 254, width: 60, height: 24, rx: 12, fill: tint, stroke: color, 'stroke-width': 1 }));
+      svg.append(el('text', { x, y: 271, class: 'min', style: `fill: ${color}` }, [document.createTextNode(`${s.min} min`)]));
+    });
+    svg.append(el('text', { x: w / 2, y: 308, class: 'total' }, [document.createTextNode('35 minutes on stage, then Reset to replay')]));
+    return svg;
+  }
+
   // A standalone copy: the icons used are copied into the file, nothing is fetched.
   function exportSvg(key, sprite) {
-    const svg = draw(key);
+    const svg = key === 'flow' ? drawFlow() : draw(key);
     svg.classList.remove('live');
     const ids = new Set([...svg.querySelectorAll('use')].map((u) => u.getAttribute('href').slice(1)));
     const defs = svg.querySelector('defs');
@@ -334,5 +382,5 @@
     return new XMLSerializer().serializeToString(svg);
   }
 
-  window.Architecture = { DIAGRAMS, STEP_TOOL, draw, update, focus, exportSvg };
+  window.Architecture = { DIAGRAMS, STEP_TOOL, FLOW, draw, drawFlow, update, focus, exportSvg };
 })();

@@ -15,7 +15,7 @@ const ARTIFACTS = path.join(ROOT, 'artifacts');
 const AUTO_REFRESH_SECONDS = Number(process.env.COCKPIT_REFRESH_SECONDS || 60);
 const ALLOWED_PHASES = new Set(['Status', 'Start', 'Stop', 'Reset', 'Source', 'App', 'Appliance',
   'Prepare', 'Freeze', 'Backup', 'Restore', 'Cutover', 'Validation', 'Evidence']);
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png' };
 
 let job = null; // { phase, deep, startedAt, endedAt, exitCode, lines[] }
 
@@ -96,6 +96,14 @@ const server = http.createServer((req, res) => {
     const full = path.resolve(ROOT, rel);
     if (!full.startsWith(ARTIFACTS + path.sep) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) return send(res, 404, { error: 'not found' });
     return send(res, 200, fs.readFileSync(full), 'text/plain; charset=utf-8');
+  }
+
+  // The README banner and diagrams, shared with the docs (read only).
+  if (url.pathname.startsWith('/media/') && req.method === 'GET') {
+    const media = path.join(ROOT, 'docs', 'media');
+    const full = path.resolve(media, '.' + url.pathname.slice('/media'.length));
+    if (!full.startsWith(media + path.sep) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) return send(res, 404, 'Not found', 'text/plain');
+    return send(res, 200, fs.readFileSync(full), TYPES[path.extname(full)] || 'application/octet-stream');
   }
 
   const file = path.resolve(PUBLIC, '.' + (url.pathname === '/' ? '/index.html' : url.pathname));

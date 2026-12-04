@@ -1,111 +1,106 @@
-# Azure Catalyst Demo: Contoso SQL 2014 → Azure
+<p align="center">
+  <img src="docs/media/banner.jpg" alt="Contoso SQL 2014 to Azure: an old server and its website move to Azure, live, in 35 minutes" width="100%">
+</p>
 
-In short: an old SQL Server 2014 server and its website move to Azure. Three Microsoft tools share the work, and each one does a part the others do not.
+<p align="center">
+  <a href="#the-demo-in-6-steps"><b>The 6 steps</b></a> &nbsp;·&nbsp;
+  <a href="#before-and-after"><b>Before and after</b></a> &nbsp;·&nbsp;
+  <a href="#how-the-session-runs"><b>How the session runs</b></a> &nbsp;·&nbsp;
+  <a href="#run-it"><b>Run it</b></a> &nbsp;·&nbsp;
+  <a href="docs/README.md"><b>All the docs</b></a>
+</p>
 
-## Before
+An old SQL Server 2014 server and its website move to Azure, live, in front of an audience. Three Microsoft tools share the work, and each one does a part the others do not:
 
-![Before: one server at Contoso, with IIS and SQL Server 2014](docs/media/architecture-before.svg)
+- **Azure Catalyst** (the new Azure Migrate) finds the server, measures it, and moves the databases.
+- **The Modernize CLI** (GitHub Copilot modernization) updates the website code and deploys it.
+- **The SQL skills** (Microsoft SQL plugin for Copilot CLI) decide what to do, list what must be ready, and check the result.
+
+## The demo in 6 steps
+
+![The demo in 6 steps: discover, read the code, decide, adapt the code, migrate, check](docs/media/architecture-flow.svg)
+
+| Step | What happens | What the audience sees |
+|---|---|---|
+| **1. Discover**<br>Azure Catalyst | The Catalyst appliance looks at the customer's server and sends its inventory and performance to Azure. | The server, SQL Server 2014, its 2 databases and the website, in the Catalyst portal. |
+| **2. Read the code**<br>Modernize CLI | The Modernize CLI reads the website code and sends its findings to Catalyst. | What must change in the code to run on Azure. |
+| **3. Decide**<br>SQL skills | `recommend-migration-path` picks the target and the method. `generate-migration-prerequisite-plan` lists what must be ready, with the evidence for each item. | "SQL Managed Instance, offline migration". The checklist says "blocked", then turns ready as the evidence arrives. |
+| **4. Adapt the code**<br>Modernize CLI | The Modernize CLI changes the website to sign in with its own Azure identity, opens a pull request, and deploys it to App Service. | A pull request with no password left in the code. The new website waits behind a "coming soon" page. |
+| **5. Migrate**<br>Azure Catalyst | The Catalyst wave runs: approval, the old website pauses, final backups, restore on SQL Managed Instance, switch-over. | The old website shows "maintenance", then the new one opens and reads "Azure SQL Managed Instance". |
+| **6. Check**<br>SQL skills | `validate-post-migration-data` compares the two sides. | Same tables, same row counts. |
+
+## Before and after
+
+### Before: one server at Contoso
+
+![Before: one server with IIS and SQL Server 2014](docs/media/architecture-before.svg)
 
 1. SQL Server 2014 is out of support since July 2024: no more security updates.
 2. The website password sits in a file on the server.
 3. One server does everything: no high availability, backups by hand.
 
-## After
+### After: Contoso on Azure
 
-![After: App Service and SQL Managed Instance on Azure, on a private network](docs/media/architecture-after.svg)
+![After: App Service and SQL Managed Instance on a private network](docs/media/architecture-after.svg)
 
 1. SQL Managed Instance: a supported engine, patched and backed up by Azure.
 2. No password anywhere: the website signs in with its managed identity.
 3. Private network: the database has no public endpoint.
 4. Every user signs in with Microsoft Entra ID.
 
-## Who does what
+## How the session runs
 
-```mermaid
-flowchart LR
-  S1["1. Discover"]:::catalyst --> S2["2. Read the code"]:::modernize --> S3["3. Decide"]:::skills
-  S3 --> S4["4. Adapt the code"]:::modernize --> S5["5. Migrate"]:::catalyst --> S6["6. Check"]:::skills
-  classDef catalyst fill:#dbe9f9,stroke:#0f6cbd,color:#0a2e5c
-  classDef modernize fill:#eceef1,stroke:#24292f,color:#24292f
-  classDef skills fill:#d9f2ef,stroke:#038387,color:#023f40
+| When | What | Time |
+|---|---|---|
+| **Two days before** | Build everything with `demo.ps1`, register the Catalyst appliance, start the discovery. Catalyst needs time to collect the performance history. | 1 hour, mostly waiting |
+| **The day before** | Run the Catalyst assessment, rehearse the whole demo once, then `Reset`. | 30 minutes |
+| **On stage** | Open the cockpit, then play the 6 steps. | 35 minutes |
+| **After** | `Reset` to play it again, or `Teardown` to delete everything. | 2 minutes |
+
+On stage, a local page, the cockpit, shows where you are, what to open next, and the architecture live:
+
+```powershell
+node cockpit/server.js        # then open http://localhost:8080
 ```
 
-| | Tool | In this demo, it... |
-|---|---|---|
-| Blue | **Azure Catalyst** (the new Azure Migrate) | finds the server, measures it, and migrates the databases in a "wave" |
-| Grey | **Modernize CLI** (GitHub Copilot modernization) | reads the website code, changes it to sign in to Azure SQL without a password, and deploys it |
-| Green | **SQL skills** (Microsoft SQL plugin for Copilot CLI) | choose the target, list what must be ready before the move, and check the data after it |
+### How it moves
 
-**Why three tools**: the Catalyst portal measures the server and moves the databases. The code changes happen on the developer side, with the Modernize CLI, which sends its analysis back to Catalyst. The skills decide and check, and never change a server. Together, they cover the whole move.
-
-## How it moves
-
-The numbers are the 6 steps below. The demo network is private on both sides, like at a real customer: the "datacenter" is simulated in Azure, joined to the target by a network peering that plays the customer's VPN.
+The numbers are the 6 steps. Both sides are private, like at a real customer: the "datacenter" is simulated in Azure, and a network peering plays the customer's VPN.
 
 ![During the migration: the appliance, Catalyst, the backups and the code, step by step](docs/media/architecture-during.svg)
 
-## The 6 steps, in one sentence each
+## What gets built
 
-| Step | What you see |
+| Where | What |
 |---|---|
-| 1. Discover | The server, its 2 databases and the website appear in Catalyst. |
-| 2. Read the code | Catalyst shows what must change in the website code. |
-| 3. Decide | The skills answer: SQL Managed Instance, offline migration. Their checklist says "blocked", then "ready" once the evidence is in. |
-| 4. Adapt the code | A pull request: the website now signs in with its own Azure identity, with no password. |
-| 5. Migrate | The old website pauses, the databases move, the new website opens and shows "Azure SQL Managed Instance". |
-| 6. Check | Same tables and same row counts on both sides. |
+| **The customer's datacenter**, simulated in Azure | One small server with SQL Server 2014 and the website, and the Catalyst appliance. No public address: reached through Azure Bastion. |
+| **The target in Azure** | SQL Managed Instance (free offer), App Service with Microsoft Entra sign-in, private storage for the backups, the Catalyst project. |
+| **GitHub** | `contoso-orders`, the website code, like a customer's repository. The Modernize CLI opens its pull request there. |
+| **The presenter's PC** | Copilot CLI with the SQL skills, the Modernize CLI, and the cockpit. |
 
-## What is automatic, what is manual
+Everything is automatic except three things done once by hand: create the Catalyst project, register the appliance (about 15 minutes), and approve the steps of the wave on stage.
 
-- **Automatic**, with `scripts/demo.ps1`: build everything, collect the evidence, pause the old website, back up, switch over, check, and reset.
-- **Manual, once**: create the Catalyst project and register the appliance (about 15 minutes, [06-preparation.md](docs/06-preparation.md)).
-- **Manual, on stage**: ask the skills in Copilot CLI, and approve the steps of the wave in Catalyst.
-
-A full rehearsal of the migration takes about 10 minutes, and `Reset` puts everything back in 2 minutes.
-
-## Follow it live
-
-A local page shows the 6 steps, what is running, and whether the demo is ready:
+## Run it
 
 ```powershell
-node cockpit/server.js        # then http://localhost:8080
-```
-
-## Build it
-
-```powershell
-Copy-Item .env.example .env   # then fill in the subscription and the tenant
-./scripts/demo.ps1 -Phase Bootstrap
-./scripts/demo.ps1 -Phase Infra
-./scripts/demo.ps1 -Phase Source
-./scripts/demo.ps1 -Phase App
-./scripts/demo.ps1 -Phase Appliance
+Copy-Item .env.example .env          # then fill in the subscription and the tenant
+./scripts/demo.ps1 -Phase Bootstrap   # resource group and providers
+./scripts/demo.ps1 -Phase Infra       # network, VMs, SQL Managed Instance, App Service
+./scripts/demo.ps1 -Phase Source      # SQL Server 2014 and its databases
+./scripts/demo.ps1 -Phase App         # the old website, and its code on GitHub
+./scripts/demo.ps1 -Phase Appliance   # the Catalyst appliance
 ./scripts/demo.ps1 -Phase Status -Deep
 ```
 
-Every phase can run again safely: it checks first, and only acts when something is missing.
+Every phase can run again safely: it checks first, and only acts when something is missing. The full list, with the migration phases and what to do when something fails, is in [05-operations.md](docs/05-operations.md).
 
 ## Learn more
 
 | To know | Read |
 |---|---|
-| The whole plan | [docs/00-plan.md](docs/00-plan.md) |
-| What is deployed, and what it costs | [docs/01-architecture.md](docs/01-architecture.md) |
-| The demo, step by step | [docs/02-demo-flow.md](docs/02-demo-flow.md) |
-| Where each SQL skill is used | [docs/03-sql-skills.md](docs/03-sql-skills.md) |
-| Every command, and what to do when something fails | [docs/05-operations.md](docs/05-operations.md) |
-| Where we are | [docs/07-progress.md](docs/07-progress.md) |
-
-All documents: [docs/](docs/README.md).
-
-## Layout
-
-| Folder | Content |
-|---|---|
-| `config/` | Demo settings, with no secret |
-| `infra/` | Bicep templates |
-| `scripts/` | The `demo.ps1` entry point, its phases, the scripts run inside the VMs, and `secret.ps1` |
-| `app/` | The original Contoso Orders website (ASP.NET MVC 5, .NET Framework 4.7.2) |
-| `cockpit/` | The local tracking page |
-| `artifacts/` | The demo results: skill outputs, code analysis, evidence, rehearsals |
-| `docs/` | The documentation |
+| The demo, scene by scene | [02-demo-flow.md](docs/02-demo-flow.md) |
+| Where each SQL skill is used | [03-sql-skills.md](docs/03-sql-skills.md) |
+| What is deployed, and what it costs | [01-architecture.md](docs/01-architecture.md) |
+| The cockpit | [04-cockpit.md](docs/04-cockpit.md) |
+| The manual steps | [06-preparation.md](docs/06-preparation.md) |
+| Where we are | [07-progress.md](docs/07-progress.md) |

@@ -3,28 +3,26 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light dark">
+  <meta name="color-scheme" content="light">
   <title>Cockpit · Contoso SQL 2014 to Azure</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="top">
-    <div class="brand">
-      <span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-catalyst"/></svg></span>
-      <div>
-        <h1>Contoso SQL 2014 <span class="to">to</span> Azure</h1>
-        <p class="sub">Azure Catalyst, the Modernize CLI and the SQL skills, from end to end</p>
-      </div>
-    </div>
-    <div class="top-right">
-      <div class="ready" id="ready" role="status" aria-live="polite">
-        <svg class="icon" aria-hidden="true"><use id="ready-icon" href="icons.svg#i-wait"/></svg>
-        <span id="ready-text">Loading the demo state</span>
-      </div>
-      <span class="age" id="updated"></span>
+  <header class="hero">
+    <h1 class="visually-hidden">Contoso SQL 2014 to Azure: the demo cockpit</h1>
+    <div class="hero-frame">
+      <img class="hero-banner" src="/media/banner.jpg" alt="Contoso SQL 2014 to Azure: an old server and its website move to Azure, live, in 35 minutes">
     </div>
   </header>
+  <div class="status-strip">
+    <div class="ready" id="ready" role="status" aria-live="polite">
+      <svg class="icon" aria-hidden="true"><use id="ready-icon" href="icons.svg#i-wait"/></svg>
+      <span id="ready-text">Loading the demo state</span>
+    </div>
+    <span class="ready-why" id="ready-why"></span>
+    <span class="age" id="updated"></span>
+  </div>
 
   <main>
     <section class="card journey" aria-labelledby="journey-title">
@@ -51,13 +49,23 @@
       </div>
       <div class="arch-body">
         <div class="arch-figure" id="arch-figure" role="tabpanel" aria-labelledby="tab-during"></div>
-        <div class="arch-side">
-          <h3 id="arch-caption"></h3>
-          <ol class="arch-legend" id="arch-legend"></ol>
-        </div>
+        <ol class="arch-legend" id="arch-legend"></ol>
+
       </div>
     </section>
 
+    <nav class="links" aria-label="Open">
+      <a class="btn" id="open-catalyst" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-catalyst"/></svg>Catalyst</a>
+      <button class="btn" id="open-skills" type="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-document"/></svg>Results</button>
+      <a class="btn" id="open-repo" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-repo"/></svg>Code repository</a>
+      <a class="btn" id="open-pr" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-code"/></svg>Pull request</a>
+      <a class="btn" id="open-site" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-globe"/></svg>New website</a>
+      <button class="btn" id="open-legacy" type="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-server"/></svg>Old website</button>
+      <a class="btn subtle" id="open-rg" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-open"/></svg>Resource group</a>
+    </nav>
+
+    <details class="drawer" id="details-drawer">
+      <summary><svg class="icon" aria-hidden="true"><use href="icons.svg#i-shield"/></svg>Prerequisites and migration run<span class="summary-hint" id="drawer-hint"></span></summary>
     <div class="split">
       <section class="card readiness" aria-labelledby="readiness-title">
         <div class="card-head">
@@ -79,17 +87,11 @@
         <ol class="run-track" id="run"></ol>
       </section>
     </div>
-    <nav class="links" aria-label="Open">
-      <a class="btn" id="open-catalyst" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-catalyst"/></svg>Catalyst</a>
-      <button class="btn" id="open-skills" type="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-document"/></svg>Results</button>
-      <a class="btn" id="open-repo" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-repo"/></svg>Code repository</a>
-      <a class="btn" id="open-pr" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-code"/></svg>Pull request</a>
-      <a class="btn" id="open-site" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-globe"/></svg>New website</a>
-      <button class="btn" id="open-legacy" type="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-server"/></svg>Old website</button>
-      <a class="btn subtle" id="open-rg" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-open"/></svg>Resource group</a>
-    </nav>
+    </details>
 
-    <section class="card rehearsal" id="rehearsal" aria-labelledby="rehearsal-title">
+    <details class="drawer rehearsal" id="rehearsal">
+      <summary><svg class="icon" aria-hidden="true"><use href="icons.svg#i-prepare"/></svg>Rehearsal tools<span class="summary-hint" id="rehearsal-hint"></span></summary>
+    <section class="card" aria-labelledby="rehearsal-title">
       <div class="card-head">
         <h2 id="rehearsal-title">Rehearsal</h2>
         <a class="btn subtle" href="?mode=present"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-presenter"/></svg>Presentation mode</a>
@@ -124,6 +126,7 @@
         </div>
       </div>
     </section>
+    </details>
   </main>
 
   <footer class="foot">

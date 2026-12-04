@@ -70,8 +70,8 @@ const STEPS = {
 
 const RUN_STEPS = [
   { key: 'freeze', label: 'Freeze', icon: 'freeze' },
-  { key: 'backup', label: 'Final backup', icon: 'backup' },
-  { key: 'restore', label: 'Databases on SQL MI', icon: 'restore' },
+  { key: 'backup', label: 'Backup', icon: 'backup' },
+  { key: 'restore', label: 'Restore', icon: 'restore' },
   { key: 'cutover', label: 'Switch-over', icon: 'switch' },
   { key: 'validation', label: 'Check', icon: 'check' },
   { key: 'rollback', label: 'Rollback', icon: 'rollback' },
@@ -94,6 +94,8 @@ const VERDICTS = {
 
 let lastStatus = null;
 let selectedStep = null;
+// The diagram highlights a step only once the presenter picks it (click again to clear).
+let focusPinned = false;
 let journeyKey = '';
 
 function openTarget(id) {
@@ -134,12 +136,17 @@ function renderJourney(steps) {
     title.append(el('span', 'num', `${s.id}.`), document.createTextNode(s.title));
     const chip = el('span', 'chip', info.toolName || s.tool);
     li.append(dot, title, chip, el('p', 'result', s.summary));
-    li.addEventListener('click', () => { selectedStep = s.id; renderJourney(steps); });
+    li.addEventListener('click', () => {
+      focusPinned = !(focusPinned && selectedStep === s.id);
+      selectedStep = s.id;
+      journeyKey = '';
+      renderJourney(steps);
+    });
     li.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); li.click(); } });
     track.append(li);
   }
   renderNow(steps.find((s) => s.id === selectedStep));
-  focusStep(selectedStep);
+  focusStep(focusPinned ? selectedStep : null);
 }
 
 function renderNow(step) {
@@ -196,7 +203,6 @@ function showArchitecture(view) {
   figure.setAttribute('aria-labelledby', `tab-${view}`);
   figure.replaceChildren(archSvgs[view]);
   const d = Architecture.DIAGRAMS[view];
-  $('arch-caption').textContent = d.title;
   const legend = $('arch-legend');
   legend.replaceChildren();
   for (const item of d.legend) {
@@ -206,13 +212,13 @@ function showArchitecture(view) {
     if (item.step && d.live) {
       li.dataset.step = item.step;
       li.addEventListener('mouseenter', () => focusStep(item.step));
-      li.addEventListener('mouseleave', () => focusStep(selectedStep));
-      li.addEventListener('click', () => { selectedStep = item.step; journeyKey = ''; if (lastStatus) renderJourney(lastStatus.steps || []); });
+      li.addEventListener('mouseleave', () => focusStep(focusPinned ? selectedStep : null));
+      li.addEventListener('click', () => { selectedStep = item.step; focusPinned = true; journeyKey = ''; if (lastStatus) renderJourney(lastStatus.steps || []); });
     }
     legend.append(li);
   }
   if (lastStatus) Architecture.update(archSvgs.during, lastStatus);
-  focusStep(selectedStep);
+  focusStep(focusPinned ? selectedStep : null);
 }
 
 function focusStep(step) {
@@ -231,7 +237,7 @@ for (const tab of document.querySelectorAll('.tab')) {
 }
 
 // Used by cockpit/tools/export-diagrams.py to write docs/media/architecture-*.svg.
-window.exportDiagrams = () => Object.fromEntries(Object.keys(Architecture.DIAGRAMS).map((k) => [k, Architecture.exportSvg(k, spriteRoot)]));
+window.exportDiagrams = () => Object.fromEntries([...Object.keys(Architecture.DIAGRAMS), 'flow'].map((k) => [k, Architecture.exportSvg(k, spriteRoot)]));
 /* Readiness */
 function verdictPill(value) {
   const v = VERDICTS[value] || { label: value, cls: '', icon: 'wait' };
@@ -318,8 +324,8 @@ function renderRun(st) {
     const li = el('li', `run-step ${done ? 'is-done' : 'is-next'}`);
     const ic = el('span', 'run-icon');
     ic.append(icon(r.icon));
-    const label = r.key === 'restore' && it.by === 'Catalyst wave' ? 'Databases on SQL MI (wave)' : r.label;
-    const time = done ? (start && r.key !== 'freeze' ? `${fmtClock(it.at)}  +${fmtDuration(Date.parse(it.at) - start)}` : fmtClock(it.at)) : 'waiting';
+    const label = r.key === 'restore' && it.by === 'Catalyst wave' ? 'Restore (wave)' : r.label;
+    const time = done ? (start && r.key !== 'freeze' ? `${fmtClock(it.at)}\n+${fmtDuration(Date.parse(it.at) - start)}` : fmtClock(it.at)) : 'waiting';
     li.append(ic, el('span', 'run-label', label), el('span', 'run-time', time));
     list.append(li);
   }
@@ -333,15 +339,40 @@ function renderRun(st) {
     hint = `Last rehearsal, ${when}${start && check ? `: ${fmtDuration(check - start)} from the freeze to the check` : ''}`;
   }
   $('run-hint').textContent = hint;
+  return hint;
+}
+
+// One line on each closed drawer, so the essentials show without opening it.
+function renderDrawerHints(st, runHint) {
+  const p = st.prerequisites || {};
+  const register = p.register || [];
+  const settled = register.filter((r) => r.state === 'proven' || r.state === 'na').length;
+  const verdict = (VERDICTS[p.verdictWithEvidence || p.verdict] || {}).label;
+  const parts = [];
+  if (verdict) parts.push(`Plan: ${verdict.toLowerCase()}`);
+  if (register.length) parts.push(`${settled} of ${register.length} prerequisites settled`);
+  const took = /: (.+) from the freeze/.exec(runHint || '');
+  if (st.run) parts.push(st.run.source === 'current' ? 'live run in progress' : `last rehearsal${took ? `: ${took[1]}` : ''}`);
+  $('drawer-hint').textContent = parts.join('  |  ');
+  const failing = (st.checks || []).filter((c) => !c.ok).length;
+  $('rehearsal-hint').textContent = failing ? `${failing} check${failing === 1 ? '' : 's'} to fix` : 'all checks pass';
 }
 
 /* Rehearsal */
 function renderChecks(st) {
   const list = $('checks');
   list.replaceChildren();
-  for (const c of st.checks || []) {
-    const li = el('li', c.ok ? 'ok' : 'ko');
-    li.append(icon(c.ok ? 'ok' : 'warning'), el('span', 'name', c.name), el('span', 'detail', c.detail || ''));
+  const checks = st.checks || [];
+  // What still needs doing comes first; the checks that pass fold into one line.
+  for (const c of checks.filter((x) => !x.ok)) {
+    const li = el('li', 'ko');
+    li.append(icon('warning'), el('span', 'name', c.name), el('span', 'detail', c.detail || ''));
+    list.append(li);
+  }
+  const passing = checks.filter((x) => x.ok);
+  if (passing.length) {
+    const li = el('li', 'ok');
+    li.append(icon('ok'), el('span', 'name', `${passing.length} checks pass`), el('span', 'detail', passing.map((x) => x.name).join(', ')));
     list.append(li);
   }
   $('deep-at').textContent = st.deepCheckAt
@@ -355,6 +386,7 @@ function renderReady(st) {
   ready.className = `ready ${st.ready ? 'is-ok' : 'is-ko'}`;
   $('ready-icon').setAttribute('href', `icons.svg#i-${st.ready ? 'ok' : 'warning'}`);
   $('ready-text').textContent = st.ready ? 'Ready for the demo' : `Not ready: ${failing} check${failing === 1 ? '' : 's'} to fix`;
+  $('ready-why').textContent = st.ready ? '' : (st.checks || []).filter((c) => !c.ok).map((c) => c.name).join(', ');
   $('updated').textContent = `State from ${fmtTime(st.generatedAt)}, ${st.ageSeconds} s ago`;
 }
 
@@ -376,7 +408,7 @@ function render(st) {
   renderJourney(st.steps || []);
   Architecture.update(archSvgs.during, st);
   renderReadiness(st);
-  renderRun(st);
+  renderDrawerHints(st, renderRun(st));
   renderChecks(st);
 }
 

@@ -47,7 +47,8 @@ function ConvertTo-Symbol([string]$Id, [string]$Svg) {
     $inner = [regex]::Replace($inner, '\sid="([^"]+)"', " id=""$Id-`$1""")
     $inner = [regex]::Replace($inner, 'url\(#([^)]+)\)', "url(#$Id-`$1)")
     $inner = [regex]::Replace($inner, '(xlink:)?href="#([^"]+)"', "href=""#$Id-`$2""")
-    if ($fill) { $inner = "<g fill=""$fill"">$inner</g>" }
+    # Single-colour marks follow the --mark variable (light text in a dark diagram), their own colour otherwise.
+    if ($fill) { $inner = "<g style=""fill: var(--mark, $fill)"">$inner</g>" }
     "  <symbol id=""$Id"" viewBox=""$viewBox"">$($inner.Trim())</symbol>"
 }
 

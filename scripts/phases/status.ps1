@@ -205,17 +205,17 @@ $onMi = [bool](Get-Val $status 'appService.health.isAzure')
 $discovered = [int](Get-Val $status 'catalyst.discovered') -gt 0
 $steps = @(
     [ordered]@{ id = 1; title = 'Discover'; tool = 'Catalyst'; done = $discovered
-        summary = $(if ($discovered) { "$($status.catalyst.discovered) server(s) discovered by the appliance" } elseif ($status.catalyst) { 'Project created, discovery pending' } else { 'Catalyst project to create' }) },
+        summary = $(if ($discovered) { "$($status.catalyst.discovered) server(s) discovered" } elseif ($status.catalyst) { 'Discovery in progress' } else { 'Catalyst project to create' }) },
     [ordered]@{ id = 2; title = 'Read the code'; tool = 'Catalyst + Modernize CLI'; done = $status.artifacts.Contains('codeInsights')
-        summary = $(if ($status.artifacts.Contains('codeInsights')) { 'Code analysis available in Catalyst' } else { 'Code analysis to run' }) },
+        summary = $(if ($status.artifacts.Contains('codeInsights')) { 'Code analysis in Catalyst' } else { 'Code analysis to run' }) },
     [ordered]@{ id = 3; title = 'Decide'; tool = 'SQL skills'; done = ($status.artifacts.Contains('recommendation') -and $status.artifacts.Contains('prerequisites'))
-        summary = $(if ($status.artifacts.Contains('prerequisites')) { "SQL MI via DMS offline; prerequisites: $verdict" } elseif ($status.artifacts.Contains('recommendation')) { 'Recommendation ready, prerequisite plan to do' } else { 'Recommendation to ask for' }) },
+        summary = $(if ($status.artifacts.Contains('prerequisites')) { "SQL MI, offline; checklist $verdict" } elseif ($status.artifacts.Contains('recommendation')) { 'Checklist to build' } else { 'Recommendation to ask for' }) },
     [ordered]@{ id = 4; title = 'Adapt the code'; tool = 'Modernize CLI'; done = ($onAppService -or $status.artifacts.Contains('deploy'))
-        summary = $(if ($onAppService) { 'Modernized website online on App Service' } elseif ($status.artifacts.Contains('deploy')) { 'Modernized website deployed, waiting for the cutover' } else { 'Website still only on the old server' }) },
-    [ordered]@{ id = 5; title = 'Migrate and switch over'; tool = 'Catalyst'; done = ($migrated -and $onMi)
-        summary = $(if ($migrated -and $onMi) { 'Databases on SQL MI, Azure website connected to them' } elseif ($migrated) { 'Databases on SQL MI, website switch-over to do' } else { 'Databases still on SQL Server 2014' }) },
+        summary = $(if ($onAppService) { 'Live on App Service' } elseif ($status.artifacts.Contains('deploy')) { 'Deployed, waiting for the switch' } else { 'Code still unchanged' }) },
+    [ordered]@{ id = 5; title = 'Migrate'; tool = 'Catalyst'; done = ($migrated -and $onMi)
+        summary = $(if ($migrated -and $onMi) { 'On SQL MI, website switched' } elseif ($migrated) { 'On SQL MI, switch to do' } else { 'Still on SQL Server 2014' }) },
     [ordered]@{ id = 6; title = 'Check'; tool = 'validate-post-migration-data skill'; done = $status.artifacts.Contains('validation')
-        summary = $(if ($status.artifacts.Contains('validation')) { 'Data validation done' } else { 'Validation to run after the migration' }) }
+        summary = $(if ($status.artifacts.Contains('validation')) { 'Same tables, same rows' } else { 'After the migration' }) }
 )
 $current = $steps | Where-Object { -not $_.done } | Select-Object -First 1
 foreach ($st in $steps) { $st.state = $(if ($st.done) { 'done' } elseif ($current -and $st.id -eq $current.id) { 'current' } else { 'next' }) }

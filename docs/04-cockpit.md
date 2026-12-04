@@ -1,6 +1,6 @@
 # The tracking page (cockpit)
 
-In short: a local web page that shows, in pictures, where the demo stands: the 6 steps, the architecture before, during and after the migration, the prerequisites, and the migration run. Nothing is exposed to the Internet.
+In short: a local web page that shows, in pictures, where the demo stands: the 6 steps and the architecture before, during and after the migration. The details stay in drawers, closed until needed. Nothing is exposed to the Internet.
 
 ## Start it
 
@@ -16,13 +16,12 @@ node cockpit/server.js
 
 | Part | What you see | Where it comes from |
 |---|---|---|
-| Header | "Ready for the demo", or how many checks still fail | The checks of the `Status` phase |
+| Header | The README banner, with "Ready for the demo" on it, or the checks that still fail | The checks of the `Status` phase |
 | The 6 steps | One circle per step, coloured by tool (blue Catalyst, grey Modernize CLI, green SQL skills), with a tick when done and a pulse on the current one. Click a step to read what happens and where to look, with the buttons to open it | The steps of the `Status` phase |
 | Architecture | Three tabs: **Before** (the server at Contoso and its problems), **During the migration, live** (every part of the demo, with its state and the numbered flows of the 6 steps), **After** (Azure and what it brings). Clicking a step highlights its flows | `cockpit/public/architecture.js`, with the official Azure architecture icons |
-| Ready to migrate? | The verdict of the prerequisite plan, then one tile per prerequisite: proven, not applicable, waiting for Catalyst, or waiting for a sign-off. Hover a tile for its evidence | `artifacts/03-evidence/register.json`, written by the `Evidence` phase |
-| Migration run | Freeze, final backup, databases on SQL MI, switch-over, check and rollback, with their times. During the demo, it follows the live run; otherwise it shows the last rehearsal | `artifacts/05-*`, `06-*`, or the last folder of `artifacts/runs/` |
 | Open | Catalyst, the results, the code repository, the pull request, the new website, how to reach the old one, the resource group | The `Status` phase |
-| Rehearsal | The checks, the environment actions (Check, Refresh, Start, Stop, Reset), the wave steps by script (Prepare, Evidence, Freeze, Backup, Restore as a fallback, Switch over, Validation), and the log of the running action | Hidden in presentation mode |
+| Drawer "Prerequisites and migration run" | **Ready to migrate?**: the verdict of the prerequisite plan, then one tile per prerequisite (proven, not applicable, waiting for Catalyst, waiting for a sign-off; hover a tile for its evidence). **Migration run**: freeze, backup, restore, switch-over, check and rollback, with their times, live during the demo, otherwise the last rehearsal. Closed, it shows a one-line summary | `artifacts/03-evidence/register.json` (`Evidence` phase); `artifacts/05-*`, `06-*` or the last folder of `artifacts/runs/` |
+| Drawer "Rehearsal tools" | The checks still to fix (the others fold into one line), the environment actions (Check, Refresh, Start, Stop, Reset), the wave steps by script (Prepare, Evidence, Freeze, Backup, Restore as a fallback, Switch over, Validation), and the log of the running action | Hidden in presentation mode |
 
 ## How it knows
 
@@ -33,7 +32,7 @@ node cockpit/server.js
 
 ## Design
 
-- **Language**: Microsoft Fluent 2: its colours, type and shapes, light and dark mode. The page has no dependency and no build step.
+- **Language**: Microsoft Fluent 2: its colours, type and shapes. Light only: it projects better. The page has no dependency and no build step.
 - **Icons**: Fluent UI System Icons for the page (`icons.svg`), and the official Azure architecture icons for the diagrams (`azure-icons.svg`), used as Microsoft allows for architecture diagrams. GitHub marks come from Simple Icons.
 - **Motion**: only to show state (the current step, the flows in progress), and turned off when the system asks for reduced motion.
 
