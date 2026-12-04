@@ -232,13 +232,17 @@ function showArchitecture(view) {
     tab.tabIndex = on ? 0 : -1;
   }
   const isTools = view === 'tools';
+  const isButtons = view === 'buttons';
+  const isPanel = isTools || isButtons;
   const figure = $('arch-figure');
   const legend = $('arch-legend');
   const tools = $('arch-tools');
-  figure.hidden = isTools;
-  legend.hidden = isTools;
+  const buttons = $('arch-buttons');
+  figure.hidden = isPanel;
+  legend.hidden = isPanel;
   if (tools) tools.hidden = !isTools;
-  if (isTools) return;
+  if (buttons) buttons.hidden = !isButtons;
+  if (isPanel) return;
   figure.setAttribute('aria-labelledby', `tab-${view}`);
   figure.replaceChildren(archSvgs[view]);
   const d = Architecture.DIAGRAMS[view];
@@ -590,7 +594,7 @@ function restoreUi() {
   try { ui = JSON.parse(sessionStorage.getItem(UI_KEY) || 'null'); } catch (e) { /* ignored */ }
   sessionStorage.removeItem(UI_KEY);
   if (!ui) return;
-  if (Architecture.DIAGRAMS[ui.archView] || ui.archView === 'tools') archView = ui.archView;
+  if (Architecture.DIAGRAMS[ui.archView] || ui.archView === 'tools' || ui.archView === 'buttons') archView = ui.archView;
   selectedStep = ui.selectedStep ?? null;
   focusPinned = Boolean(ui.focusPinned);
   for (const id of ui.open || []) { const d = $(id); if (d) d.open = true; }
@@ -657,8 +661,9 @@ $('open-legacy').addEventListener('click', () => {
   alert('The old website is private, like at the customer.\n\nAzure portal > VM CONTOSO-SQL14 > Connect > Bastion,\nthen open http://localhost in the browser of the VM.');
 });
 
-/* Results window: top step ribbon (matching the 6-step journey) + sub-selection for the selected step. */
+/* Results window: centered 6-step track across the top (matching the main page) + sub-selection on the left. */
 const RESULT_STEPS = [
+  { id: 1, title: 'Discover', tool: 't-catalyst', icon: 'catalyst' },
   { id: 2, title: 'Read the code', tool: 't-modernize', icon: 'code' },
   { id: 3, title: 'Decide', tool: 't-skills', icon: 'sparkle' },
   { id: 4, title: 'Adapt the code', tool: 't-modernize', icon: 'code' },
@@ -821,19 +826,27 @@ function buildResultsNav() {
     const b = byStep.get(s.id);
     const count = b.docs.length;
     const total = count + b.raw.length;
-    const btn = el('button', `vstep ${s.tool}`);
+    const hasFiles = total > 0;
+    const selected = s.id === viewerStep && hasFiles;
+    const btn = el('button', `vstage ${s.tool}${hasFiles ? '' : ' is-empty'}${selected ? ' is-selected' : ''}`);
     btn.type = 'button';
     btn.role = 'tab';
-    btn.disabled = total === 0;
-    btn.setAttribute('aria-selected', String(s.id === viewerStep));
-    btn.append(el('span', 'vstep-num', String(s.id)), icon(s.icon), document.createTextNode(s.title));
-    if (count) btn.append(el('span', 'vstep-count', String(count)));
-    btn.addEventListener('click', () => {
-      viewerStep = s.id;
-      buildResultsNav();
-      const first = b.docs[0] || b.raw[0];
-      if (first) showResult(first.path);
-    });
+    btn.disabled = !hasFiles;
+    btn.setAttribute('aria-selected', String(selected));
+    const dot = el('span', 'vdot');
+    dot.append(icon(s.icon));
+    if (count) dot.append(el('span', 'vdot-count', String(count)));
+    const label = el('span', 'vstage-label');
+    label.append(el('span', 'num', `${s.id}.`), document.createTextNode(s.title));
+    btn.append(dot, label);
+    if (hasFiles) {
+      btn.addEventListener('click', () => {
+        viewerStep = s.id;
+        buildResultsNav();
+        const first = b.docs[0] || b.raw[0];
+        if (first) showResult(first.path);
+      });
+    }
     bar.append(btn);
   }
 

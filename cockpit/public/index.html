@@ -44,6 +44,7 @@
           <button class="tab" role="tab" type="button" id="tab-during" data-view="during" aria-selected="true" aria-controls="arch-figure">During the migration, live</button>
           <button class="tab" role="tab" type="button" id="tab-after" data-view="after" aria-selected="false" aria-controls="arch-figure">After</button>
           <button class="tab" role="tab" type="button" id="tab-tools" data-view="tools" aria-selected="false" aria-controls="arch-tools">Tools &amp; roles</button>
+          <button class="tab" role="tab" type="button" id="tab-buttons" data-view="buttons" aria-selected="false" aria-controls="arch-buttons">Buttons &amp; actions</button>
         </div>
       </div>
       <div class="arch-body">
@@ -143,6 +144,89 @@
                 <span class="bridge-tag">Add code insights</span>
               </div>
               <p>Used together, Catalyst folds Modernize CLI code findings into its IIS runtime view to refine App Service readiness and estimate remediation effort.</p>
+            </div>
+          </section>
+        </div>
+
+        <div class="arch-buttons" id="arch-buttons" role="tabpanel" aria-labelledby="tab-buttons" hidden>
+          <p class="tools-lead">
+            <strong>Cockpit controls at a glance:</strong>
+            Rehearsal buttons manage the environment and run the clean migration operations; all three SQL skills and Modernize CLI run from the Live CLI panel.
+          </p>
+
+          <div class="btn-guide-grid">
+            <section class="btn-group-card">
+              <header class="btn-group-head">
+                <h3>Demo environment</h3>
+                <span class="hint">Lifecycle &amp; health</span>
+              </header>
+              <ul class="btn-guide-list">
+                <li>
+                  <span class="mini-btn primary"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-search"/></svg>Check</span>
+                  <p>Deep check inside the VMs (SQL 2014, old IIS site, appliance port 44368) and across Azure (~1 min).</p>
+                </li>
+                <li>
+                  <span class="mini-btn"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-refresh"/></svg>Refresh</span>
+                  <p>Refreshes Azure, Catalyst, SQL MI, App Service and GitHub state without running inside the VMs (also runs automatically every 60 s).</p>
+                </li>
+                <li>
+                  <span class="mini-btn"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-play"/></svg>Start</span>
+                  <p>Starts both VMs (CONTOSO-SQL14 and CONTOSO-APPL) and restores the Bastion RDP rule if removed by tenant governance.</p>
+                </li>
+                <li>
+                  <span class="mini-btn"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-stop"/></svg>Stop</span>
+                  <p>Deallocates both VMs after a rehearsal to save compute cost while keeping Azure targets ready.</p>
+                </li>
+                <li>
+                  <span class="mini-btn danger"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-reset"/></svg>Reset</span>
+                  <p>Rewinds to the start: deletes migrated databases and DMS tracking on SQL MI, reopens the old IIS site, puts "coming soon" back on App Service, and archives run logs.</p>
+                </li>
+              </ul>
+            </section>
+
+            <section class="btn-group-card">
+              <header class="btn-group-head">
+                <h3>Wave steps by script</h3>
+                <span class="hint">Executed in order during Step 5</span>
+              </header>
+              <ul class="btn-guide-list">
+                <li>
+                  <span class="mini-btn"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-prepare"/></svg>Prepare</span>
+                  <p>Sets up and tests technical prerequisites (Entra roles &amp; website login, private DNS/TCP 1433, backup read test, DMS provider) and stores their evidence JSONs.</p>
+                </li>
+                <li>
+                  <span class="mini-btn"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-shield"/></svg>Evidence</span>
+                  <p>Compiles verified evidence from Steps 1 to 4 (Catalyst SQL assessment, code analysis, Prepare checks, Step 4 transform, rehearsals) for the Go decision skill.</p>
+                </li>
+                <li>
+                  <span class="mini-btn"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-freeze"/></svg>Freeze</span>
+                  <p>Starts planned downtime (RPO 0): puts the old IIS site in maintenance mode, stops background order traffic, and checks zero open SQL sessions.</p>
+                </li>
+                <li>
+                  <span class="mini-btn"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-backup"/></svg>Backup</span>
+                  <p>Takes verified full backups (WITH CHECKSUM + VERIFYONLY) of both databases and uploads one .bak per folder to private keyless Blob storage via Entra ID.</p>
+                </li>
+                <li>
+                  <span class="mini-btn"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-restore"/></svg>Restore (DMS offline)</span>
+                  <p>Runs Azure DMS offline in ContosoDMSDemo using SQL MI's managed identity over the private endpoint (no SAS, no storage key, no SHIR).</p>
+                </li>
+                <li>
+                  <span class="mini-btn"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-switch"/></svg>Switch over</span>
+                  <p>Ensures App Service's managed identity has database rights on SQL MI, checks the passwordless connection string, and opens the new website live.</p>
+                </li>
+              </ul>
+            </section>
+          </div>
+
+          <section class="btn-group-card btn-shortcuts">
+            <header class="btn-group-head">
+              <h3>Quick actions &amp; stage panels</h3>
+              <span class="hint">Always available under the Architecture card</span>
+            </header>
+            <div class="shortcut-chips">
+              <div><span class="mini-btn"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-play"/></svg>Live CLI</span><span>Runs Modernize CLI (Steps 2 &amp; 4) and all 3 SQL skills (Steps 3, 5 Go, 6 Check) live or by replay.</span></div>
+              <div><span class="mini-btn"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-document"/></svg>Results</span><span>Opens the 6-step results viewer with the latest output per step.</span></div>
+              <div><span class="mini-btn"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-catalyst"/></svg>Catalyst / Links</span><span>Direct shortcuts to the Catalyst portal, GitHub repo, open PR, new website, Bastion note and resource group.</span></div>
             </div>
           </section>
         </div>
