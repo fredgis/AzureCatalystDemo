@@ -7,6 +7,7 @@
   <a href="#before-and-after"><b>Before and after</b></a> &nbsp;·&nbsp;
   <a href="#how-the-session-runs"><b>How the session runs</b></a> &nbsp;·&nbsp;
   <a href="#run-it"><b>Run it</b></a> &nbsp;·&nbsp;
+  <a href="#play-it-again"><b>Play it again</b></a> &nbsp;·&nbsp;
   <a href="docs/README.md"><b>All the docs</b></a>
 </p>
 
@@ -78,7 +79,7 @@ The numbers are the 6 steps. Both sides are private, like at a real customer: th
 | **GitHub** | `contoso-orders`, the website code, like a customer's repository. The Modernize CLI opens its pull request there. |
 | **The presenter's PC** | Copilot CLI with the SQL skills, the Modernize CLI, and the cockpit. |
 
-Everything is automatic except three things done once by hand: create the Catalyst project, register the appliance (about 15 minutes), and approve the steps of the wave on stage.
+Everything is automatic except two gestures: one device-code sign-in when the appliance registers with Catalyst (Microsoft requires a user for that), and the approval of the wave steps on stage.
 
 ## Run it
 
@@ -88,11 +89,34 @@ Copy-Item .env.example .env          # then fill in the subscription and the ten
 ./scripts/demo.ps1 -Phase Infra       # network, VMs, SQL Managed Instance, App Service
 ./scripts/demo.ps1 -Phase Source      # SQL Server 2014 and its databases
 ./scripts/demo.ps1 -Phase App         # the old website, and its code on GitHub
-./scripts/demo.ps1 -Phase Appliance   # the Catalyst appliance
+./scripts/demo.ps1 -Phase Catalyst    # the Catalyst project, its sites and the appliance key
+./scripts/demo.ps1 -Phase Appliance   # the appliance: installed, registered (one sign-in), discovering
 ./scripts/demo.ps1 -Phase Status -Deep
 ```
 
 Every phase can run again safely: it checks first, and only acts when something is missing. The full list, with the migration phases and what to do when something fails, is in [05-operations.md](docs/05-operations.md).
+
+## Play it again
+
+After a rehearsal or a session, one command puts the demo back at its starting point, in about 2 minutes, without redeploying anything:
+
+```powershell
+./scripts/demo.ps1 -Phase Reset       # or the Reset button in the cockpit, "Rehearsal tools"
+```
+
+| Reset puts back | Reset keeps |
+|---|---|
+| SQL Server 2014 online with the old website, and its background activity | The Azure resources, the appliance and everything Catalyst discovered and measured |
+| SQL Managed Instance empty: the migrated databases are deleted | The modernized website on App Service, its identity and its database login |
+| The "coming soon" page on the new website | The analysis results: code insights, recommendation, prerequisite plans |
+| | The evidence of the run, filed under `artifacts/runs/<date>/` |
+
+Then the cockpit shows "Ready for the demo" again. Two rules:
+
+1. **Catalyst wave**: in a rehearsal, stop before the final sign-off and cancel the run. A signed-off wave is locked for good, so a new run starts from the same wave after the Reset.
+2. **Everything else** (an interrupted phase, a failed step) is fixed by running the same phase again.
+
+To delete everything instead: `./scripts/demo.ps1 -Phase Teardown`.
 
 ## Learn more
 
@@ -102,5 +126,5 @@ Every phase can run again safely: it checks first, and only acts when something 
 | Where each SQL skill is used | [03-sql-skills.md](docs/03-sql-skills.md) |
 | What is deployed, and what it costs | [01-architecture.md](docs/01-architecture.md) |
 | The cockpit | [04-cockpit.md](docs/04-cockpit.md) |
-| The manual steps | [06-preparation.md](docs/06-preparation.md) |
+| The preparation, two days before | [06-preparation.md](docs/06-preparation.md) |
 | Where we are | [07-progress.md](docs/07-progress.md) |
