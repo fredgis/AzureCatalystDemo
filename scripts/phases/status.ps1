@@ -205,7 +205,7 @@ foreach ($id in 'assess', 'recommend', 'prerequisites', 'prerequisites-evidence'
     # Ran in the chain, but what it read or wrote has changed since: it must run again.
     $rerun[$id] = (-not $test.ok) -and [bool]$test.at
 }
-$again = 'Its input changed: run it again in the Live CLI'
+$again = 'Input changed; re-run'
 $status.chain = $chain
 # Step 3 ends with the first plan; the plan with the evidence is the go decision of step 5.
 $verdictWords = @{ blocked = 'blocked'; unknown_requires_assessment = 'waits for the assessment'; ready_with_conditions = 'ready with conditions'; ready = 'ready' }
@@ -265,20 +265,20 @@ $discovered = [int](Get-Val $status 'catalyst.discovered') -gt 0
 $catalystDbs = @(Get-Val $status 'catalyst.sqlDatabases')
 $sqlSeen = ($catalystDbs -contains 'ContosoOrders') -and ($catalystDbs -contains 'ContosoArchive')
 $assessed = [bool](Get-Val $status 'catalyst.sqlAssessment')
-$seen = "Server, SQL Server and its 2 databases$(if ([int](Get-Val $status 'catalyst.webApps') -gt 0) { ', website' })"
+$seen = "Server, SQL$(if ([int](Get-Val $status 'catalyst.webApps') -gt 0) { ' & website' })"
 $steps = @(
     [ordered]@{ id = 1; title = 'Discover'; tool = 'Catalyst'; done = ($discovered -and $sqlSeen -and $assessed)
-        summary = $(if ($discovered -and $sqlSeen -and $assessed) { "$seen; assessed for Azure SQL" } elseif ($discovered -and $sqlSeen) { "$seen discovered; Azure SQL assessment to create in Catalyst" } elseif ($discovered) { 'Server found; SQL inventory in progress' } elseif ($status.catalyst) { 'Discovery in progress' } else { 'Catalyst project to create' }) },
+        summary = $(if ($discovered -and $sqlSeen -and $assessed) { "$seen; assessed" } elseif ($discovered -and $sqlSeen) { "$seen; SQL assessment next" } elseif ($discovered) { 'Server found; SQL in progress' } elseif ($status.catalyst) { 'Discovery in progress' } else { 'Project to create' }) },
     [ordered]@{ id = 2; title = 'Read the code'; tool = 'Modernize CLI'; done = $chain['assess']
-        summary = $(if ($chain['assess']) { 'Code analysed by the Modernize CLI' } elseif ($rerun['assess']) { $again } elseif ($status.artifacts.Contains('codeInsights')) { 'Rehearsed; run it in the Live CLI' } else { 'Code analysis to run' }) },
+        summary = $(if ($chain['assess']) { 'Code analysed' } elseif ($rerun['assess']) { $again } elseif ($status.artifacts.Contains('codeInsights')) { 'Run in Live CLI' } else { 'Code analysis to run' }) },
     [ordered]@{ id = 3; title = 'Decide'; tool = 'SQL skills'; done = ($chain['recommend'] -and $chain['prerequisites'])
-        summary = $(if ($chain['recommend'] -and -not $hasTarget) { "$decision; $(if ($assessed) { 'no target yet: see what separates them in the recommendation' } else { 'no target until Catalyst has assessed the databases' })" } elseif ($chain['recommend'] -and $chain['prerequisites']) { "$decision; $verdictText" } elseif ($chain['recommend']) { "$decision; checklist to build" } elseif ($rerun['recommend']) { $again } elseif ($status.artifacts.Contains('recommendation')) { 'Rehearsed; run it in the Live CLI' } else { 'Recommendation to ask for' }) },
+        summary = $(if ($chain['recommend'] -and -not $hasTarget) { 'Shortlist; no target yet' } elseif ($chain['recommend'] -and $chain['prerequisites']) { "$decision; $verdictText" } elseif ($chain['recommend']) { "$decision; checklist next" } elseif ($rerun['recommend']) { $again } elseif ($status.artifacts.Contains('recommendation')) { 'Run in Live CLI' } else { 'Recommendation to run' }) },
     [ordered]@{ id = 4; title = 'Adapt the code'; tool = 'Modernize CLI'; done = $chain['execute']
-        summary = $(if ($chain['execute'] -and $onAppService) { 'Live on App Service' } elseif ($chain['execute']) { 'Code adapted, pull request opened' } elseif ($chain['plan']) { 'Plan ready, execution to run' } elseif ($status.artifacts.Contains('deploy')) { 'Rehearsed; run it in the Live CLI' } else { 'Code still unchanged' }) },
+        summary = $(if ($chain['execute'] -and $onAppService) { 'Live on App Service' } elseif ($chain['execute']) { 'PR opened' } elseif ($chain['plan']) { 'Plan ready' } elseif ($status.artifacts.Contains('deploy')) { 'Run in Live CLI' } else { 'Not started' }) },
     [ordered]@{ id = 5; title = 'Migrate'; tool = 'Catalyst'; done = ($migrated -and $onMi)
-        summary = $(if ($migrated -and $onMi) { 'On SQL MI, website switched' } elseif ($migrated) { 'On SQL MI, switch to do' } elseif ($goText) { "$goText; still on SQL Server 2014" } else { 'Still on SQL Server 2014' }) },
+        summary = $(if ($migrated -and $onMi) { 'On SQL MI, switched' } elseif ($migrated) { 'On SQL MI, switch next' } elseif ($goText) { "$goText" } else { 'Still on SQL 2014' }) },
     [ordered]@{ id = 6; title = 'Check'; tool = 'validate-post-migration-data skill'; done = $status.artifacts.Contains('validation')
-        summary = $(if ($status.artifacts.Contains('validation')) { 'Same tables, same rows' } else { 'After the migration' }) }
+        summary = $(if ($status.artifacts.Contains('validation')) { 'Validated' } else { 'After migration' }) }
 )
 # The steps follow each other: one counts as done only once all the previous ones are. A step done ahead of
 # the journey says so, and waits for its turn.

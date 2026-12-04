@@ -7,7 +7,7 @@
       "step": 2,
       "tool": "modernize",
       "title": "Analyse the website code",
-      "summary": "The Modernize CLI reads contoso-orders and lists what must change for Azure. Its report is the input of steps 3 and 4.",
+      "summary": "Scan contoso-orders (legacy-2014) for Azure readiness.",
       "command": "./scripts/modernize.ps1 assess --source . --format markdown --model claude-haiku-5.5 --no-tty",
       "inputs": [],
       "outputs": [
@@ -21,9 +21,9 @@
       "step": 3,
       "tool": "copilot",
       "title": "1. Recommend the migration path",
-      "summary": "recommend-migration-path: target and method, from what Catalyst discovered and assessed (step 1), what the Modernize CLI found in the code (step 2) and the customer's answers. Without the Catalyst Azure SQL assessment, it does not start.",
+      "summary": "Target and method from Catalyst, code analysis and customer answers.",
       "before": "./scripts/build-input.ps1 -For recommend",
-      "prompt": "Use the skill recommend-migration-path of the microsoft-sql-migration plugin. Its input is artifacts/03-input/recommend-profile.md: what Azure Catalyst discovered and assessed (step 1), what the Modernize CLI found in the code (step 2) and the customer's answers, each with its source. Use nothing else, and do not ask questions: what the input does not give stays unknown. Write the recommendation card to artifacts/03-recommendation.md and the JSON result to artifacts/03-recommendation.json. End with three short lines: the target, the method, and the fact from the input that decided the target.",
+      "prompt": "Use the skill recommend-migration-path of the microsoft-sql-migration plugin. Its input is artifacts/03-input/recommend-profile.md: what Azure Catalyst discovered and assessed (step 1), what the Modernize CLI found in the code (step 2) and the customer/DBA interview answers, each with its source. Use nothing else, and do not ask questions: what the input does not give stays unknown. Write the recommendation card to artifacts/03-recommendation.md strictly using the skill's output-contract section 4 Markdown card format (preliminary recommendation header blockquote, Normalised profile table showing each field and its input source, Primary recommendation table with emoji labels, Best alternative, Phase A eligibility with rule IDs, Method gate, Blockers and required evidence, Unknowns, Assumptions, Largest risk, Next action, Evidence links), and write the schema-valid JSON result to artifacts/03-recommendation.json. End with three short lines: the target, the method, and the fact from the input that decided the target.",
       "inputs": [
         "artifacts/03-input/recommend-profile.md"
       ],
@@ -39,7 +39,7 @@
       "step": 3,
       "tool": "copilot",
       "title": "2. Prerequisite plan, from the recommendation",
-      "summary": "generate-migration-prerequisite-plan, from the recommendation just made: what must be ready, with its owner and evidence, and a verdict.",
+      "summary": "Checklist, owners and verdict from the recommendation.",
       "before": "./scripts/build-input.ps1 -For prerequisites",
       "prompt": "Use the skill generate-migration-prerequisite-plan of the microsoft-sql-migration plugin. Its only input is the recommendation of the previous step, artifacts/03-recommendation.json (target and method). Do not ask questions. Write the plan to artifacts/03-prerequisite-plan.md and its JSON to artifacts/03-prerequisite-plan.json. End with the verdict and the number of items missing, unknown, confirmed and not applicable.",
       "inputs": [
@@ -57,7 +57,7 @@
       "step": 4,
       "tool": "modernize",
       "title": "Modernization plan",
-      "summary": "The Modernize CLI plans the move from the report of step 2 (--assess-file-path) and a prompt built from the recommendation of step 3 and the target as deployed.",
+      "summary": "Plan the move from the step 2 report and step 3 target.",
       "before": "./scripts/build-input.ps1 -For plan",
       "command": "./scripts/modernize.ps1 plan create (Get-Content -Raw artifacts/04-input/plan-prompt.txt) --plan-name to-azure --language dotnet --assess-file-path (Resolve-Path artifacts/02-code-insights/aggregate-report.json).Path --overwrite --model claude-haiku-5.5 --no-tty",
       "inputs": [
@@ -75,7 +75,7 @@
       "step": 4,
       "tool": "modernize",
       "title": "Execute the plan",
-      "summary": "About 20 minutes, and it opens a pull request: run it during the rehearsal. On stage, replay it and show the pull request. Its prompt comes from the tasks of the plan.",
+      "summary": "Apply the plan and open a PR (~20 min; replay on stage).",
       "before": "./scripts/build-input.ps1 -For execute",
       "command": "./scripts/modernize.ps1 plan execute (Get-Content -Raw artifacts/04-input/execute-prompt.txt) --plan-name to-azure --model claude-haiku-5.5 --no-tty",
       "inputs": [
@@ -92,7 +92,7 @@
       "step": 5,
       "tool": "copilot",
       "title": "Go decision: the prerequisite plan, with the evidence",
-      "summary": "The same skill again, before the wave: the request is rebuilt from the recommendation, the evidence of the scripts and of the last rehearsal, the code adapted in step 4 and the customer's answers. Its verdict is the go.",
+      "summary": "Re-run the checklist with collected evidence for the Go decision.",
       "before": "./scripts/build-input.ps1 -For prerequisites-evidence && ./scripts/demo.ps1 -Phase Evidence",
       "prompt": "Use the skill generate-migration-prerequisite-plan of the microsoft-sql-migration plugin with the request in artifacts/03-evidence/prerequisite-request.json: the recommendation plus the evidence records collected since, each with its sha256, including the code adapted in step 4. Check every hash against its file. Do not ask questions. Write the plan to artifacts/03-prerequisite-plan-with-evidence.md and its JSON to artifacts/03-prerequisite-plan-with-evidence.json. End with the verdict, what changed since artifacts/03-prerequisite-plan.json, and what remains open with who closes it.",
       "inputs": [

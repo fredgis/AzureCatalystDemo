@@ -297,7 +297,7 @@ function renderReadiness(st) {
   expected.replaceChildren();
   if (!p.verdict || planFromRehearsal(st)) {
     verdict.append(el('span', 'hint', p.verdict
-      ? 'No prerequisite plan for the current recommendation yet: it comes with step 3. The earlier one is in the results, under "Out of date".'
+      ? 'No prerequisite plan for the current recommendation yet: run "2. Prerequisite plan" in step 3.'
       : 'No prerequisite plan yet: it comes with step 3.'));
     $('verdict-text').textContent = '';
     return;
@@ -693,13 +693,12 @@ const RESULT_NAMES = [
   [/^artifacts\/04-modernization-plan\/001[^/]*\/modernization-summary\.md$/, 'Step 4: adapt the code', 'Task 1: move to SQL Managed Instance'],
   [/^artifacts\/04-modernization-plan\/002[^/]*\/modernization-summary\.md$/, 'Step 4: adapt the code', 'Task 2: summary'],
   [/^artifacts\/04-modernization-plan\/002[^/]*\/cve-fix-summary\.md$/, 'Step 4: adapt the code', 'Task 2: security fixes'],
-  [/^artifacts\/06-validation\.md$/, 'Step 6: check', 'Data validation, this run'],
-  [/^artifacts\/runs\/([^/]+)\/06-validation\.md$/, 'Rehearsals', (m) => `Data validation, ${runLabel(m[1])}`],
+  [/^artifacts\/06-validation\.md$/, 'Step 6: check', 'Data validation'],
+  [/^artifacts\/runs\/([^/]+)\/06-validation\.md$/, 'Step 6: check', (m) => `Data validation (${runLabel(m[1])})`],
 ];
-const GROUP_ORDER = ['Step 2: read the code', 'Step 3: decide', 'Step 4: adapt the code', 'Step 6: check', 'Out of date (earlier chain)', 'Rehearsals', 'Other documents', 'Raw data (JSON)'];
-const STALE_GROUP = 'Out of date (earlier chain)';
-// Which step of the chain wrote each output. An output whose step is not current in the register of the chain
-// (artifacts/chain.json, read by the Status phase) comes from an earlier input: it is shown apart, and says so.
+const GROUP_ORDER = ['Step 2: read the code', 'Step 3: decide', 'Step 4: adapt the code', 'Step 6: check', 'Other documents', 'Raw data (JSON)'];
+// Which step of the chain wrote each output. The Results viewer keeps only the latest current output per step
+// and drops out-of-date files and historical rehearsal runs.
 const CHAIN_OUTPUTS = [
   [/^artifacts\/02-code-insights\//, 'assess'],
   [/^artifacts\/03-recommendation\.(md|json)$/, 'recommend'],
@@ -711,12 +710,22 @@ const CHAIN_OUTPUTS = [
   [/^artifacts\/04-input\/execute-prompt\.txt$/, 'execute'],
   [/^artifacts\/04-modernization-plan\/\d{3}[^/]*\//, 'execute'],
 ];
-const CHAIN_TITLES = { assess: 'Analyse the website code', recommend: '1. Recommend the migration path', prerequisites: '2. Prerequisite plan, from the recommendation',
-  'prerequisites-evidence': 'Go decision: the prerequisite plan, with the evidence', plan: 'Modernization plan', execute: 'Execute the plan' };
 function staleStep(path) {
   const hit = CHAIN_OUTPUTS.find(([re]) => re.test(path));
   const chain = (lastStatus || {}).chain;
   return hit && chain && chain[hit[1]] === false ? hit[1] : null;
+}
+function latestResultFiles(files) {
+  // Drop historical run folders except the single newest validation report when no live 06-validation.md exists.
+  const hasLiveValidation = files.includes('artifacts/06-validation.md');
+  const latestRunValidation = hasLiveValidation
+    ? null
+    : files.filter((f) => /^artifacts\/runs\/[^/]+\/06-validation\.md$/.test(f)).sort().reverse()[0] || null;
+  return files.filter((f) => {
+    if (f.startsWith('artifacts/runs/')) return f === latestRunValidation;
+    if (staleStep(f)) return false;
+    return true;
+  });
 }
 const STEP_RESULT = { 2: 'artifacts/02-code-insights/index.md', 3: 'artifacts/03-recommendation.md', 6: 'validation' };
 let resultFiles = [];
@@ -777,11 +786,6 @@ async function showResult(path, keepPlace = false) {
       else a.removeAttribute('href');
     }
   } else body.replaceChildren(el('pre', '', text));
-  const stale = staleStep(path);
-  if (stale) {
-    const title = (cliPreset(stale) || {}).title || CHAIN_TITLES[stale] || stale;
-    body.prepend(el('p', 'stale-note', `Out of date: written from an earlier input of the chain, not from the current one. Run "${title}" again in the Live CLI to replace it.`));
-  }
   body.scrollTop = keepPlace ? top : 0;
 }
 
@@ -792,17 +796,15 @@ function buildResultsNav() {
   const current = $('viewer-path').textContent;
   nav.replaceChildren();
   const groups = new Map(GROUP_ORDER.map((g) => [g, []]));
-  for (const f of resultFiles) {
+  for (const f of latestResultFiles(resultFiles)) {
     const d = describeResult(f);
-    const group = staleStep(f) ? STALE_GROUP : d.group;
-    if (!groups.has(group)) groups.set(group, []);
-    groups.get(group).push({ path: f, ...d });
+    if (!groups.has(d.group)) groups.set(d.group, []);
+    groups.get(d.group).push({ path: f, ...d });
   }
   for (const [group, items] of groups) {
     if (!items.length) continue;
-    // In the order of the chain; rehearsals newest first; other files by name.
-    items.sort((a, b) => a.order - b.order || (group === 'Rehearsals' ? b.path.localeCompare(a.path) : a.path.localeCompare(b.path)));
-    const folded = group === 'Raw data (JSON)' || group === 'Other documents' || group === STALE_GROUP;
+    items.sort((a, b) => a.order - b.order || a.path.localeCompare(b.path));
+    const folded = group === 'Raw data (JSON)' || group === 'Other documents';
     const box = el(folded ? 'details' : 'div', 'nav-group');
     box.dataset.group = group;
     if (folded && unfolded.has(group)) box.open = true;
@@ -822,10 +824,11 @@ function buildResultsNav() {
 }
 
 function firstResult(preferred) {
-  const latestValidation = ['artifacts/06-validation.md', ...resultFiles.filter((f) => /runs\/[^/]+\/06-validation\.md$/.test(f)).sort().reverse()];
+  const visible = latestResultFiles(resultFiles);
+  const latestValidation = ['artifacts/06-validation.md', ...visible.filter((f) => /runs\/[^/]+\/06-validation\.md$/.test(f)).sort().reverse()];
   const wanted = preferred === 'validation' ? latestValidation : [preferred];
-  return [...wanted, 'artifacts/03-recommendation.md', 'artifacts/03-prerequisite-plan-with-evidence.md'].find((p) => p && resultFiles.includes(p))
-    || resultFiles.find((f) => f.endsWith('.md'));
+  return [...wanted, 'artifacts/03-recommendation.md', 'artifacts/03-prerequisite-plan-with-evidence.md', 'artifacts/03-input/recommend-profile.md'].find((p) => p && visible.includes(p))
+    || visible.find((f) => f.endsWith('.md'));
 }
 
 async function openResults(preferred) {
@@ -841,8 +844,9 @@ async function openResults(preferred) {
 async function updateResults() {
   const current = $('viewer-path').textContent;
   resultFiles = await (await fetch('/api/artifacts')).json();
+  const visible = latestResultFiles(resultFiles);
   buildResultsNav();
-  if (resultFiles.includes(current)) await showResult(current, true);
+  if (visible.includes(current)) await showResult(current, true);
   else { const first = firstResult(); if (first) await showResult(first); }
 }
 

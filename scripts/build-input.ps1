@@ -218,11 +218,10 @@ switch ($For) {
         }
         $lines += @('', "## Answered by the customer ($($customer.answeredBy))", '')
         foreach ($a in $customer.answers) { $lines += "- **$($a.topic)**: $($a.answer)" }
-        $lines += @('', '## Not measured by the steps before', '')
-        $lines += '- Recovery model, encryption (TDE), CLR, SQL Agent jobs, linked servers, Service Broker and cross-database dependencies: only what the Catalyst SQL assessment above reports as an issue or a warning.'
+        $lines += @('', '## Still unmeasured at step 3 (to verify before cutover)', '')
         $lines += $(if ($assessment.sizing -eq 'PerformanceBased') { "- Performance (CPU, memory, IOPS, log rate): only through the sizing of the Catalyst SQL assessment above$(if ($null -ne $assessment.confidence) { " (confidence $($assessment.confidence)%)" })." }
-            else { '- Performance (CPU, memory, IOPS, log rate): the Catalyst SQL assessment above is sized as on premises, not on performance data.' })
-        $lines += '- The authentication of the website to SQL Server (SQL login or Windows): the code analysis sees a connection string in Web.config, not its content.'
+            else { '- Performance baseline (CPU, memory, IOPS, log rate): the Catalyst SQL assessment above is sized as on premises, not on 7-day performance data (so the target tier cannot be certified yet).' })
+        $lines += '- Backup upload path to Azure Blob Storage (HTTPS reachability and transfer speed) and timed cutover rehearsal against the 1-hour window: not tested yet at step 3 (verified in the prerequisite evidence phase).'
 
         $dir = Join-Path (Get-ArtifactsDir) '03-input'
         New-Item -ItemType Directory -Force -Path $dir | Out-Null

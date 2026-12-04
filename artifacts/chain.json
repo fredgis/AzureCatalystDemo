@@ -9,13 +9,13 @@
       }
     },
     "recommend": {
-      "at": "2026-12-04T18:33:47Z",
+      "at": "2026-12-04T19:47:38Z",
       "inputs": {
-        "artifacts/03-input/recommend-profile.md": "785a37831e4f9d03e7f8d24edaee23e8c03589dcc28b43a3ba8670f8ee183648"
+        "artifacts/03-input/recommend-profile.md": "5bda4e655935de71c8e37440b1d709161f84a34d7e7c31f34e7edd36b2a721ca"
       },
       "outputs": {
-        "artifacts/03-recommendation.json": "965b47d6e56e5a532dc6706626dc98f769e14f35761274f4aa953ea96310d908",
-        "artifacts/03-recommendation.md": "c69ba52358b6355534d6f73391a750b0d196750a5f7f95f8861e3f924754f9e4"
+        "artifacts/03-recommendation.json": "86a212e218bfcc6bfb4f562c4719b8fb04684c80dccbb053acd3eda4aee94272",
+        "artifacts/03-recommendation.md": "75b6b053f8eac72cf91a6c0bfd0d3d9f264cfa1216db139abe0d27f9311ac5fe"
       }
     }
   }

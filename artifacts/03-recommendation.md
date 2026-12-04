@@ -1,108 +1,107 @@
-# Recommendation card: SQL Server 2014 Express estate, 2 databases
+# Recommendation card: SQL Server 2014 Express, 2 databases (orders and archive)
 
-> **Shortlist: no single target yet**
-> **Azure SQL Managed Instance or Azure SQL Database** · status **shortlist** · confidence **low**
-> KB **v3.15** (bundled) · rules **v3.15** · commit n/a · evaluated **2026-12-04T18:26:52Z**
+> **Shortlist: no target confirmed**
+> **Azure SQL Managed Instance** held · **SQL Server on Azure VM** eligible · status **shortlist** · confidence **low**
+> KB **v3.15** (bundled) · rules **v3.15** · commit **n/a** · evaluated **2026-12-04T19:40:01Z**
 
-No target can be primary yet. Both PaaS targets depend on a dependency inventory nobody has run, and an `unknown_requires_assessment` target can never be primary (A1, invariant 1). Error Handling asks for `provisional` when a decision input is unknown, but a provisional card must name an eligible target, so this card returns the shortlist and the evidence that would settle it.
+No target can be primary yet. Azure SQL Database is unsupported as it stands. Managed Instance is the only managed-PaaS family left, but it cannot be primary until a dependency inventory settles features the input never answered. An `unknown_requires_assessment` family cannot be primary (A1), so this card returns a shortlist.
 
-## Normalised profile (from the input only)
+**📋 Shortlist** (best first)
 
-| Field | Value | Source |
-|---|---|---|
-| Scope | 2 user databases, 6 MB each (`FEW_DATABASES`) | Step 1 (discovery) |
-| Source | SQL Server 2014 Express on Windows Server 2019 (`SQL2014`, `EXPRESS`, `WINDOWS_SERVER_2012_OR_LATER`) | Step 1 |
-| Source location | `UNKNOWN`: not stated | Not in input |
-| Intent / driver | `MIGRATE_NOW` / `EOS_ESU` (end of support since July 2024) | Customer |
-| Management model | `MANAGED_PAAS` ("no server to manage") | Customer |
-| Downtime | `OFFLINE`: planned outage of up to 1 hour on a Sunday | Customer |
-| RPO / RTO | No order lost (site frozen before last backup) / back in service within 1 hour | Customer |
-| Region / compliance / preview | Sweden Central / `STANDARD_COMMERCIAL` / preview accepted | Customer |
-| Feature dependencies | `UNKNOWN`: linked servers, SQL Agent, CLR, cross-database, Service Broker, FILESTREAM, DTC, PolyBase not measured | Step 1, "not measured" list |
-| Also unknown | TDE, recovery model, log chain, Blob HTTPS path, source rights, authentication, bandwidth, performance | Not in input |
+1. **Azure SQL Managed Instance**, held (`unknown_requires_assessment`). Stands: the only managed-PaaS family not refused; Catalyst rates both databases Suitable on it. Separated by a dependency inventory covering FILESTREAM/FileTable, PolyBase, DTC, SQL CLR, linked servers, SQL Agent jobs, the Service Broker scope and trace flags, plus TDE, source sysadmin and a Blob upload test. If none blocks, it becomes primary; its tier still needs a performance baseline.
+2. **SQL database in Fabric**, held (`unknown_requires_assessment`). Stands: a GA managed target that no stated fact refuses. Separated by evidence that its SQL surface supports the cross-database references and Service Broker, and a usable ingestion path. Ranked lower because the driver is end of support, not analytics (`FABRIC-TARGET`).
+3. **SQL Server on Azure VM**, eligible. No rule eliminates it, but it contradicts the managed-PaaS answer ("no server to manage"), so it ranks last. It is the fallback only if both PaaS families are refused, with the customer's sign-off.
 
-## Phase A eligibility
+**🚫 Phase A eligibility**
 
-| Target | Status | Rule | Reason |
-|---|---|---|---|
-| SQL Server on Azure VM | eligible | `MANAGEMENT-MODEL` | No rule eliminates it. It contradicts the managed-PaaS model, so it is ranked last and not recommended. |
-| Azure VMware Solution | excluded_by_preference | `MANAGEMENT-MODEL` | Managed PaaS is stated and the driver is end of support, not a VMware exit. Technically compatible. |
-| Azure SQL Managed Instance | unknown_requires_assessment | `DEPENDENCY-INVENTORY` | Dependencies not measured; CLR permission set unknown. Express removes MI Link only. |
-| Azure SQL Database | unknown_requires_assessment | `DEPENDENCY-INVENTORY` | Same unmeasured dependencies. Linked servers, cross-database queries and CLR block it if present. |
-| SQL database in Fabric | unknown_requires_assessment | `FABRIC-TARGET` | Driver is not analytics, so Fabric ranks below SQL Database, not eliminated. Surface unchecked. |
-| Arc-enabled SQL MI | excluded_by_preference | `MANAGEMENT-MODEL` | Managed PaaS stated; no Kubernetes engine selected. Technically available. |
-| SQL Server in a container | excluded_by_preference | `MANAGEMENT-MODEL` | Customer-operated HA, patching and backup conflict with the stated model. Technically available. |
-| SQL Server enabled by Azure Arc (in place) | excluded_by_preference | `ARC-IN-PLACE` | Intent is to migrate now. |
+- **SQL MI**: `unknown_requires_assessment`. FILESTREAM, PolyBase, DTC, SQL CLR, linked servers and SQL Agent use are not answered. Catalyst reports Service Broker and cross-database references, which Managed Instance supports. `[DEPENDENCY-INVENTORY]`
+- **SQL DB**: `unsupported`. Catalyst reports cross-database references in the orders database and Service Broker in both databases; A1 rules this out as it stands. Catalyst's "ConditionallySuitable" label means refactoring would be needed. `[LINKED-SERVERS]`
+- **Fabric SQL DB**: `unknown_requires_assessment`. The input does not say whether its SQL surface supports the Catalyst findings. `[FABRIC-TARGET]`
+- **SQL VM**: `eligible`. No rule eliminates it; ranked last. `[MANAGEMENT-MODEL]`
+- **AVS**: `excluded_by_preference`. No VMware-continuity need is stated; the driver is end of support, not a data-centre exit. Technically compatible. `[MANAGEMENT-MODEL]`
+- **Arc-enabled SQL MI**: `excluded_by_preference`. No Kubernetes requirement is stated. `[MANAGEMENT-MODEL]`
+- **SQL container**: `excluded_by_preference`. A customer-operated engine conflicts with managed PaaS. `[MANAGEMENT-MODEL]`
+- **Arc in-place**: `excluded_by_preference`. Intent is to migrate now, not to assess or stay in place. `[ARC-IN-PLACE]`
 
-## Shortlist and what separates it
+**🛠️ Methods for Azure SQL Managed Instance** (none selected)
 
-- **Azure SQL Managed Instance**: matches managed PaaS and keeps instance features if found. Separated by the dependency inventory and CLR permission set (a third-party linked server, FILESTREAM, heterogeneous DTC or external PolyBase refuses it).
-- **Azure SQL Database**: matches managed PaaS for a database-scoped workload. Separated by any instance-level dependency (linked servers, cross-database queries between the two databases, CLR, FILESTREAM, DTC, Service Broker).
+- **Native backup/restore**, primary: `unknown_requires_assessment`. Simplest route for two small databases (B3 step 3), so it ranks first. Held by the Blob upload path (`BACKUP-BLOB-PATH`), TDE and source sysadmin (`SOURCE-PERMISSIONS`). `P10`
+- **Azure DMS offline**, primary: `unknown_requires_assessment`. Restores backups you supply from an SMB share or Blob container, so it does not depend on the Blob path. Held by source sysadmin or CONTROL SERVER and TDE. Heavier than a plain restore for two databases, so second. `P23`, `P24`
+- **Log Replay Service**, primary: `unknown_requires_assessment`. Within its 2008 to 2022 range, but it adds an online cutover this outage does not need. Held by the Blob path, recovery model and log chain. `P09`
+- **MI Link**, primary: `unavailable`. Source is SQL Server 2014, below the 2016 floor (`MI-LINK-VERSION`); Express is not Enterprise, Standard or Developer (`MI-LINK-HOST`). This removes the method, not the target. `P08`
+- **Transactional replication**, secondary: `unavailable`. A Managed Instance subscriber needs a 2016 or later publisher (`REPL-PUBLISHER`). `P13`
+- **BACPAC / SqlPackage**, secondary: `unknown_requires_assessment`. Fits a 6 MB schema-compatible database; needs an export and import test at full size. A local file imported with SqlPackage does not touch Blob. `P11`
 
-Phase B ranks only eligible targets. SQL Server on Azure VM is eligible but contradicts `MANAGED_PAAS`, so it is the fallback only if both PaaS targets are refused, and it needs the customer's sign-off.
+**🚧 Blockers**
 
-## Methods (none passes its gate)
+- **Azure SQL Database**: cross-database references and Service Broker, as Catalyst reports.
+- **MI Link**: SQL Server 2014 is below 2016, and Express is outside the supported editions. Removes the method only.
+- **Transactional replication to Managed Instance**: publisher is 2014, below 2016.
 
-**Azure SQL Managed Instance**
-- Offline DMS (P23), primary: `unknown_requires_assessment`. Source sysadmin or CONTROL SERVER not stated.
-- Native backup/restore (P10), primary: `unknown_requires_assessment`. Blob path unverified; TDE unknown.
-- Log Replay Service (P09), primary: `unknown_requires_assessment`. Blob path, recovery model and log chain unverified. Version 2014 is in range.
-- Online DMS (P24), primary: `unknown_requires_assessment`. Not needed, since an outage is accepted; needs FULL and an unbroken chain.
-- BACPAC / SqlPackage (P11), secondary: `unknown_requires_assessment`. Schema and dependencies unknown.
-- MI Link (P08), primary: `unavailable`. Express edition (`MI-LINK-HOST`).
-- Transactional replication (P13), secondary: `unavailable`. Publisher is 2014; 2016 or later required (`REPL-PUBLISHER`).
+**🔎 Required evidence**
 
-**Azure SQL Database**
-- Offline DMS (P12), primary: `unknown_requires_assessment`. Source rights unknown.
-- BACPAC / SqlPackage (P11), secondary: `unknown_requires_assessment`.
-- Transactional replication (P13), secondary: `unavailable`. Publisher is 2014 (`REPL-PUBLISHER`).
+- Dependency inventory on both databases: FILESTREAM/FileTable, PolyBase kind, DTC kind, SQL CLR permission set, linked servers, SQL Agent jobs, Service Broker scope, trace flags. Use the SSMS 22 Migration Component (D2: DBA-first, Windows, few databases), which needs sysadmin on the source.
+- Source sysadmin or CONTROL SERVER confirmed before any native, DMS or SSMS 22 route.
+- TDE status; if enabled, the certificate installed in the target master before restore.
+- HTTPS upload to Azure Blob tested with the largest backup.
+- CPU, memory, IOPS, storage latency and log-rate baselines (7 days or more) before any Managed Instance tier.
+- Fabric SQL surface support for the findings, if Fabric stays in play.
+- Login types (SQL or Windows) and how the website authenticates.
+- Managed Instance tier and feature availability in Sweden Central.
+- ESU status for the instance.
+- Full backup, upload and restore of both databases timed against the 1-hour window and the no-order-lost rule.
 
-Every method must finish inside the 1-hour window. None has been timed. The 12 MB total is small, but the rules forbid estimating cutover from size.
+**❓ Unknowns**
 
-## Blockers
+- **FILESTREAM, PolyBase, DTC, SQL CLR, linked servers, SQL Agent**: not answered and not reported by Catalyst. Absence is not confirmed, so both PaaS families are held.
+- **Service Broker scope**: within one instance or across instances. Cross-instance is preview on Managed Instance; the customer accepted preview.
+- **Source sysadmin, Blob upload path, TDE**: not stated or not verified. Each holds a method.
+- **Recovery model and log chain**: not stated. Only online DMS and Log Replay need them; the offline window does not.
+- **Performance** (CPU, memory, IOPS, log rate): not measured. Catalyst sized the instance as on premises. The tier stays unknown.
+- **Trace flags**: Catalyst warns about them on the instance. No rule reads them; review them in discovery.
+- **Fabric surface support**: not stated.
+- **Source location**: not stated. Catalyst sized it AsOnPremises, but no outcome depends on it.
+- **Authentication**: not stated (17 logins in discovery).
+- **Region feature availability**: Sweden Central not verified. **ESU status** and **network bandwidth**: not stated.
+- **Local OS environment access** in one code file: not classified. It matters only if it needs file-system or OS control.
 
-- **MI Link**: Express is outside Enterprise, Standard and Developer (`MI-LINK-HOST`). Removes MI Link only.
-- **Transactional replication**: publisher must be 2016 or later; the source is 2014 (`REPL-PUBLISHER`). Removes replication to both PaaS targets.
+**✅ Assumptions**
 
-## Unknowns and the evidence that settles them
+- Intent is to migrate now to managed PaaS for the database (customer's answers).
+- Offline cutover is acceptable: a planned outage of up to 1 hour on a Sunday, service back within 1 hour. No order may be lost, so the website is frozen before the final backup.
+- Preview is accepted, so cross-instance Service Broker on Managed Instance is not refused for preview.
+- Azure Catalyst is the chosen migration platform. Its orchestration is not in the skill's control-plane vocabulary, so its fit is not rated.
+- The website (ASP.NET MVC 5 on .NET Framework 4.7.2) is outside the eight SQL target families and is not assessed. Only the databases are.
+- Catalyst's findings are read as reported. An item Catalyst does not report is not treated as confirmed absent.
+- Size class uses the measured 6 MB per database, not a sizing assessment.
 
-1. **Feature dependencies** (linked servers, SQL Agent, CLR, cross-database, Service Broker, FILESTREAM, DTC, PolyBase, SSIS/SSRS/SSAS) → dependency discovery on both databases (`DEPENDENCY-INVENTORY`).
-2. **CLR permission set** → inventory assemblies and permission sets; SAFE is unverified until signed or hash-trusted (`CLR-PERMISSION`).
-3. **Source location, network path, bandwidth** → confirm.
-4. **Source sysadmin or CONTROL SERVER** → confirm before DMS (`SOURCE-PERMISSIONS`).
-5. **TDE** → confirm status and certificate.
-6. **Blob HTTPS path** → test a real upload (`BACKUP-BLOB-PATH`).
-7. **Recovery model and log chain** → confirm if an online method is wanted (`DMS-MODE`).
-8. **Performance and tier drivers** → capture baselines before any tier (`MI-TIER`, `SQLDB-TIER`).
-9. **Authentication and login types** → confirm.
-10. **RPO and RTO** → time a full backup, upload and restore of both databases against the 1-hour window.
+**⚠️ Largest risk**
 
-## Assumptions
+Managed Instance is the only managed-PaaS route left, and it rests on a dependency inventory nobody has run. If discovery finds FILESTREAM, DTC to a non-SQL database or unsafe CLR assemblies, the managed-PaaS requirement cannot be met as stated, and only the VM remains.
 
-- Both user databases are in scope; the input lists both but does not say whether both migrate.
-- Size class comes from the measured 6 MB per database, not a sizing assessment.
-- Downtime OFFLINE comes from the accepted planned outage.
-- Step 2 code findings are application-level and map to no SQL Server gate, so none was used.
-- The website (ASP.NET MVC 5 on .NET Framework 4.7.2) is outside this SQL Server matrix and not assessed.
-- No assessment has run, so no measured evidence was used.
+**➡️ Next actions**
 
-## Largest risk
+1. Run dependency discovery on both databases with the SSMS 22 Migration Component, or a read-only inventory if sysadmin is not granted.
+2. Confirm TDE status, source sysadmin, the Blob upload test and the Managed Instance tier baseline.
+3. Re-run this recommendation with those answers. If Managed Instance clears, choose between native backup/restore (P10) and offline DMS (P23), and hand the chosen path to the prerequisite-plan skill.
 
-Both PaaS targets rest on a dependency inventory nobody has run: one linked server, cross-database query or CLR assembly refuses SQL Database, and the only eligible target left, SQL Server on Azure VM, contradicts the managed-PaaS answer.
+**💰 Cost view**
 
-## Next actions
+Cost levers only, no estimate: Azure Hybrid Benefit applies to Managed Instance or VM only once the Software Assurance position is known. SQL Server 2014 ESU runs to 13 July 2027; on premises it requires an Azure Arc connection, and this instance's ESU status is unknown.
 
-1. Run the Azure Catalyst SQL assessment and dependency discovery on both databases; neither has run.
-2. Re-run this recommendation on those results.
-3. Once source rights, the Blob path and TDE are confirmed, hand offline DMS (P23 or P12) or native backup/restore (P10) to the prerequisite-plan skill.
-4. Keep SQL Server on Azure VM as fallback only if both PaaS targets are refused, with the customer's sign-off.
+**🔌 Ancillary / remediations**
 
-## Evidence links
+- The website's Web.config holds a connection string without a configuration builder (Step 2). Update it at cutover, or adopt a builder.
+- No SSIS, SSRS or SSAS estate is reported.
 
-- [DMS overview](https://learn.microsoft.com/en-us/azure/dms/dms-overview): offline and online scope
-- [MI Link preparation](https://learn.microsoft.com/en-us/azure/azure-sql/managed-instance/managed-instance-link-preparation): prerequisites, including edition
-- [Log Replay Service](https://learn.microsoft.com/en-us/azure/azure-sql/managed-instance/log-replay-service-migrate): 2008 to 2022 range and 30-day window. Microsoft pages disagree on the ceiling; the narrower range is used.
-- [Backup to URL](https://learn.microsoft.com/en-us/sql/relational-databases/backup-restore/sql-server-backup-to-url): version floors
-- [Replication to SQL Database](https://learn.microsoft.com/en-us/azure/azure-sql/database/replication-to-sql-database): publisher floor
+**🔗 Evidence links**
+
+- [MI Link feature overview](https://learn.microsoft.com/en-us/azure/azure-sql/managed-instance/managed-instance-link-feature-overview): floors (SQL Server 2016+, Enterprise, Standard or Developer)
+- [Native restore to Managed Instance](https://learn.microsoft.com/en-us/azure/azure-sql/managed-instance/restore-sample-database-quickstart): TDE certificate first
+- [DMS overview](https://learn.microsoft.com/en-us/azure/dms/dms-overview): offline and online; SQL Server 2008+
+- [Log Replay Service](https://learn.microsoft.com/en-us/azure/azure-sql/managed-instance/log-replay-service-migrate): 2008 to 2022; 30-day window
+- [Transactional replication to Managed Instance](https://learn.microsoft.com/en-us/azure/azure-sql/managed-instance/replication-transactional-overview): publisher 2016+
+- [BACPAC import](https://learn.microsoft.com/en-us/azure/azure-sql/database/database-import)
+- Caveat: knowledge base v3.15 is bundled and was not checked live. Cross-instance Service Broker on Managed Instance is in public preview.
 
 This assessment used knowledge base v3.15. To check for a newer release: apm outdated

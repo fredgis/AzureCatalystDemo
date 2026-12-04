@@ -17,7 +17,7 @@ Plugin: <https://github.com/microsoft/microsoft-sql/tree/main/plugins/microsoft-
 - **What it settled anyway**: MI Link is unavailable (Express edition), transactional replication too (a 2014 publisher). SQL Server on Azure VM is eligible but goes against the managed PaaS the customer wants; Azure VMware Solution, Arc and containers are set aside by that preference.
 - **Since then**: step 3 starts only once Catalyst has a completed Azure SQL assessment, and the prerequisite plan only once the recommendation names a target ([the chain](02-demo-flow.md#the-chain-each-step-reads-what-the-steps-before-produced)).
 
-The prerequisite plans, the evidence register and the modernization plan in `artifacts/` were made in the morning rehearsal of 4 December, from a recommendation whose input was written by hand (SQL Managed Instance through Azure DMS offline). The cockpit lists them under "Out of date (earlier chain)" and no longer colours the "Ready to migrate?" tiles from them, until the chain produces new ones.
+The earlier rehearsal plans and evidence in `artifacts/` are hidden by the cockpit until the current chain produces new ones, and "Ready to migrate?" stays empty until step 3 generates the new prerequisite plan.
 
 ## Every option the skill weighed
 
