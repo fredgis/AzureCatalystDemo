@@ -124,16 +124,24 @@ function Get-CatalystSqlAssessment {
     if (-not $a) { return $null }
     $list = { param([string]$Kind) @(Get-Val (Invoke-Az @('rest', '--method', 'get', '--url', "$($a.url)/$($Kind)?api-version=$($a.api)") -AllowFailure) 'value' | Where-Object { $_ }) }
     $issuesOf = { param($Items) @($Items | Where-Object { $_ } | ForEach-Object {
-                [ordered]@{ category = "$(Get-Val $_ 'issueCategory')"; description = "$(if (Get-Val $_ 'issueDescription') { Get-Val $_ 'issueDescription' } else { Get-Val $_ 'issueId' })"; impactedObjects = @(Get-Val $_ 'impactedObjects' | Where-Object { $_ }).Count } }) }
+                $issue = $_
+                $text = @('issueDescription', 'issueCode', 'issueId' | ForEach-Object { "$(Get-Val $issue $_)" } | Where-Object { $_ }) | Select-Object -First 1
+                [ordered]@{ category = "$(Get-Val $issue 'issueCategory')"; description = "$text"; impactedObjects = @(Get-Val $issue 'impactedObjects' | Where-Object { $_ -and (Get-Val $_ 'name') }).Count } }) }
+    $targetNames = @{ AzureSqlDatabase = 'Azure SQL Database'; AzureSqlManagedInstance = 'Azure SQL Managed Instance'; AzureSqlVirtualMachine = 'SQL Server on Azure VM'; SqlDatabase = 'Azure SQL Database'; SqlMI = 'Azure SQL Managed Instance'; AzureSQLVM = 'SQL Server on Azure VM' }
     $entities = foreach ($kind in 'assessedSqlInstances', 'assessedSqlDatabases') {
         foreach ($e in (& $list $kind)) {
             $p = $e.properties
             if ($a.contract -eq 'V3') {
-                $named = @(Get-Val $p 'linkages' | Where-Object { $_ -and (Get-Val $_ 'workloadName') }) | Select-Object -First 1
+                # The linkage of the assessed entity itself is its "Source"; the others are its instance and machine.
+                $links = @(Get-Val $p 'linkages' | Where-Object { $_ -and (Get-Val $_ 'workloadName') })
+                $named = @($links | Where-Object { "$(Get-Val $_ 'linkageType')" -eq 'Source' }) + $links | Select-Object -First 1
                 $name = "$(if ($named) { $named.workloadName } else { $e.name })"
-                $recommended = ''
                 $targets = @(foreach ($r in @(Get-Val $p 'recommendations' | Where-Object { $_ })) {
-                        [ordered]@{ target = "$(Get-Val $r 'migrationTargetPlatform')"; readiness = "$(Get-Val $r 'migrationSuitability.readiness')"; issues = & $issuesOf (Get-Val $r 'migrationIssues') } })
+                        $code = "$(Get-Val $r 'migrationTargetPlatform')"
+                        if ($code -eq 'Unknown' -or -not $code) { continue }
+                        [ordered]@{ target = $(if ($targetNames[$code]) { $targetNames[$code] } else { $code }); readiness = "$(Get-Val $r 'migrationSuitability.readiness')"
+                            recommendedFor = @(Get-Val $r 'recommendedFor.strategies' | Where-Object { $_ }); issues = & $issuesOf (Get-Val $r 'migrationIssues') } })
+                $recommended = @($targets | Where-Object { $_.recommendedFor } | ForEach-Object { "$($_.target) for the $($_.recommendedFor -join ' and ') strategies" }) -join '; '
             }
             else {
                 $name = "$(if ($kind -eq 'assessedSqlInstances') { Get-Val $p 'instanceName' } else { Get-Val $p 'databaseName' })"
@@ -197,7 +205,9 @@ switch ($For) {
                 $issues = @($tg.issues | Where-Object { $_.category -ne 'Internal' } | ForEach-Object { "$($_.category): $($_.description)$(if ($_.impactedObjects) { " ($($_.impactedObjects) object$(if ($_.impactedObjects -ne 1) { 's' }))" })" })
                 "$($tg.target): $(if ($tg.readiness) { $tg.readiness } else { 'readiness not reported' })$(if ($issues) { ' (' + ($issues -join '; ') + ')' })"
             }
-            $lines += "- $(if ($e.kind -eq 'instance') { 'Instance' } else { 'Database' }) ``$($e.name)``$(if ($e.recommended) { ", target recommended by Catalyst: $($e.recommended)" }): $(if ($verdicts) { $verdicts -join '. ' } else { 'no target assessed' })."
+            $kindName = $(if ($e.kind -eq 'instance') { 'Instance' } else { 'Database' })
+            $recommendedText = $(if ($e.recommended) { ' (Catalyst recommends {0})' -f $e.recommended } else { '' })
+            $lines += ('- {0} `{1}`{2}: {3}.' -f $kindName, $e.name, $recommendedText, $(if ($verdicts) { $verdicts -join '. ' } else { 'no target assessed' }))
         }
         if (-not $assessment.entities) { $lines += '- The assessment has completed but lists no SQL instance or database.' }
         $lines += @('', "## Step 2: found by the Modernize CLI in the code (analysis of $($code.analysedAt), ``$($code.file)``)", '',

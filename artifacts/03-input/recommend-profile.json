@@ -1,7 +1,7 @@
 {
-  "builtAt": "2026-12-04T18:26:16Z",
+  "builtAt": "2026-12-04T19:09:11Z",
   "catalyst": {
-    "readAt": "2026-12-04T18:26:16Z",
+    "readAt": "2026-12-04T19:09:11Z",
     "project": "contoso-catalyst",
     "servers": [
       {
@@ -62,7 +62,149 @@
         ]
       }
     ],
-    "sqlAssessment": null
+    "sqlAssessment": {
+      "name": "contoso-orders-sql-sql",
+      "group": null,
+      "contract": "V3",
+      "updatedAt": "2026-12-04 19:02 UTC",
+      "sizing": "AsOnPremises",
+      "confidence": 100.0,
+      "entities": [
+        {
+          "kind": "instance",
+          "name": "MSSQLSERVER",
+          "recommended": "Azure SQL Managed Instance for the PaaSPreferred and PaaSCentric strategies",
+          "targets": [
+            {
+              "target": "Azure SQL Database",
+              "readiness": "ConditionallySuitable",
+              "recommendedFor": [],
+              "issues": [
+                {
+                  "category": "Warning",
+                  "description": "TraceFlags",
+                  "impactedObjects": 0
+                },
+                {
+                  "category": "Internal",
+                  "description": "PerformanceDataMissing",
+                  "impactedObjects": 0
+                }
+              ]
+            },
+            {
+              "target": "Azure SQL Managed Instance",
+              "readiness": "Suitable",
+              "recommendedFor": [
+                "PaaSPreferred",
+                "PaaSCentric"
+              ],
+              "issues": [
+                {
+                  "category": "Warning",
+                  "description": "TraceFlags",
+                  "impactedObjects": 0
+                },
+                {
+                  "category": "Internal",
+                  "description": "PerformanceDataMissing",
+                  "impactedObjects": 0
+                }
+              ]
+            },
+            {
+              "target": "SQL Server on Azure VM",
+              "readiness": "Suitable",
+              "recommendedFor": [],
+              "issues": {
+                "category": "Internal",
+                "description": "PerformanceDataMissing",
+                "impactedObjects": 0
+              }
+            }
+          ]
+        },
+        {
+          "kind": "database",
+          "name": "ContosoArchive",
+          "recommended": "Azure SQL Managed Instance for the PaaSPreferred and PaaSCentric strategies",
+          "targets": [
+            {
+              "target": "Azure SQL Database",
+              "readiness": "ConditionallySuitable",
+              "recommendedFor": [],
+              "issues": [
+                {
+                  "category": "Issue",
+                  "description": "ServiceBroker",
+                  "impactedObjects": 0
+                },
+                {
+                  "category": "Internal",
+                  "description": "PerformanceDataMissing",
+                  "impactedObjects": 0
+                }
+              ]
+            },
+            {
+              "target": "Azure SQL Managed Instance",
+              "readiness": "Suitable",
+              "recommendedFor": [
+                "PaaSPreferred",
+                "PaaSCentric"
+              ],
+              "issues": {
+                "category": "Internal",
+                "description": "PerformanceDataMissing",
+                "impactedObjects": 0
+              }
+            }
+          ]
+        },
+        {
+          "kind": "database",
+          "name": "ContosoOrders",
+          "recommended": "Azure SQL Managed Instance for the PaaSPreferred and PaaSCentric strategies",
+          "targets": [
+            {
+              "target": "Azure SQL Database",
+              "readiness": "ConditionallySuitable",
+              "recommendedFor": [],
+              "issues": [
+                {
+                  "category": "Issue",
+                  "description": "ServiceBroker",
+                  "impactedObjects": 0
+                },
+                {
+                  "category": "Issue",
+                  "description": "CrossDatabaseReferences",
+                  "impactedObjects": 0
+                },
+                {
+                  "category": "Internal",
+                  "description": "PerformanceDataMissing",
+                  "impactedObjects": 0
+                }
+              ]
+            },
+            {
+              "target": "Azure SQL Managed Instance",
+              "readiness": "Suitable",
+              "recommendedFor": [
+                "PaaSPreferred",
+                "PaaSCentric"
+              ],
+              "issues": {
+                "category": "Internal",
+                "description": "PerformanceDataMissing",
+                "impactedObjects": 0
+              }
+            }
+          ]
+        }
+      ]
+    }
   },
   "codeAnalysis": {
     "file": "artifacts/02-code-insights/repos/contoso-orders/report.json",
