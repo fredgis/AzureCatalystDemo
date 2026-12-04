@@ -230,6 +230,9 @@ $src = $status.vms | Where-Object role -eq 'source' | Select-Object -First 1
 $apl = $status.vms | Where-Object role -eq 'appliance' | Select-Object -First 1
 Add-Check 'Azure sign-in' $status.azure.signedIn $(if ($status.azure.signedIn) { $account.user.name } else { 'device code sign-in needed' })
 Add-Check 'Customer server running' ([bool]($src -and $src.power -eq 'running')) $(if ($src) { $src.power } else { 'missing' })
+# The tenant governance deletes the Bastion RDP rule now and then; the Start phase puts it back.
+$bastion = Set-BastionAccess -Config $Config -CheckOnly
+Add-Check 'Bastion access to the VMs' ($bastion -eq 'OK') $(if ($bastion -eq 'OK') { 'RDP from Bastion Developer allowed' } else { 'rule removed by the tenant governance: run Start' })
 $legacyOk = "$(Get-Val $status 'legacy.site.status')" -eq 'ok'
 $legacyState = "$(Get-Val $status 'legacy.site.status')"
 Add-Check 'Old website online (SQL 2014)' $legacyOk $(if ($legacyOk) { "$(Get-Val $status 'legacy.site.dbEngine')" } elseif ($legacyState -eq 'maintenance') { 'maintenance page (Freeze): run Reset to reopen it' } elseif (Get-Val $status 'legacy') { 'website in error' } else { 'deep check to run' })

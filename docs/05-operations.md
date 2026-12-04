@@ -57,6 +57,8 @@ In short: a single script, `scripts/demo.ps1`, split into phases. Every phase ca
 | `RequestDisallowedByPolicy` on SQL MI | The tenant requires Microsoft Entra-only authentication at creation | Already handled in `infra/modules/sqlmi.bicep` |
 | `ConflictWithNetworkIntentPolicy` on the network | SQL MI owns its subnet and manages the rules of its NSG and route table | Already handled: `Infra` detects it and no longer redeploys them |
 | A Run Command returns an old result | Azure does not run an unchanged managed Run Command again | Already handled: each call gets a unique marker |
+| Bastion: "The target machine is unreachable 168.63.129.16" | The tenant governance deleted the RDP rule that Bastion Developer needs: it removes RDP opened to a public address, and 168.63.129.16 is one | `demo.ps1 -Phase Start` puts it back. The cockpit check "Bastion access to the VMs" turns red when it is missing |
+| Bastion to the appliance fails even with the rule | Since its registration, the appliance closes RDP in its own firewall | Not needed: the scripts drive the appliance. To see its page, open `https://10.10.2.10:44368` from a Bastion session on CONTOSO-SQL14, as `CONTOSO-APPL\contosoadmin` |
 | The appliance VM shows "VM agent not ready", or stays "Updating" | The appliance installer turns off the Azure agent, by design | Expected ([ADR 0007](adr/0007-appliance-without-azure-agent.md)). Manage this VM through Bastion |
 | Azure sign-in requested again | The token in the isolated profile expired | Open the link shown and enter the device code |
 | Modernize CLI: "Could not determine the installed GitHub Copilot CLI version" | Started from a Copilot CLI session, it uses that session's Copilot CLI | Use `scripts/modernize.ps1` |

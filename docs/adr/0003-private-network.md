@@ -10,7 +10,7 @@ The demo must look like a real customer: their server and their database are not
 
 - **VMs**: no public IP address. The NSGs deny all inbound traffic from the Internet.
 - **Appliance**: only the appliance can reach the server, with WinRM (5985 and 5986) and SQL (1433).
-- **Human access**: through **Bastion Developer**, free.
+- **Human access**: through **Bastion Developer**, free. It comes from the Azure platform address 168.63.129.16, allowed on RDP by the NSGs. The tenant governance deletes that rule from time to time; the `Start` phase puts it back.
 - **VM Internet access**: the free default outbound access, like a customer proxy, rather than a NAT gateway billed by the hour.
 - **SQL Managed Instance**: no public endpoint, Microsoft Entra authentication only.
 - **Storage**: reached through a private endpoint only.

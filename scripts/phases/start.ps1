@@ -15,6 +15,9 @@ foreach ($vm in @(Invoke-Az @('vm', 'list', '-g', $rg, '--subscription', $sub, '
     Write-Done "VM $($vm.name): start requested"
 }
 
+if ((Set-BastionAccess -Config $Config) -eq 'DONE') { Write-Done 'Bastion access to the VMs restored (the tenant governance had removed it)' }
+else { Write-Ok 'Bastion access to the VMs' }
+
 if ($infra) {
     $mi = Invoke-Az @('sql', 'mi', 'show', '-g', $rg, '-n', $infra.sqlMiName, '--subscription', $sub) -AllowFailure
     if (-not $mi) { Write-Skip 'No SQL MI' }

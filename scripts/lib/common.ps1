@@ -216,6 +216,25 @@ function Set-SiteOffline {
     return 'OK'
 }
 
+# Bastion Developer reaches the VMs from the Azure platform address 168.63.129.16. The tenant governance
+# deletes RDP rules opened to a public address, this one included (seen at 11:30 on December 4, a few minutes
+# after a deployment), so the rule of infra/modules/network.bicep is put back when missing. Returns OK or DONE.
+function Set-BastionAccess {
+    param([Parameter(Mandatory)]$Config, [switch]$CheckOnly)
+    $result = 'OK'
+    foreach ($nsg in 'nsg-contoso-servers', 'nsg-contoso-appliance') {
+        $rule = Invoke-Az @('network', 'nsg', 'rule', 'show', '-g', $Config.ResourceGroup, '--nsg-name', $nsg, '-n', 'AllowBastionDeveloperRdp', '--subscription', $Config.SubscriptionId) -AllowFailure
+        if ($rule) { continue }
+        if ($CheckOnly) { return 'MISSING' }
+        Invoke-Az @('network', 'nsg', 'rule', 'create', '-g', $Config.ResourceGroup, '--nsg-name', $nsg, '-n', 'AllowBastionDeveloperRdp', '--subscription', $Config.SubscriptionId,
+            '--priority', '110', '--direction', 'Inbound', '--access', 'Allow', '--protocol', 'Tcp', '--source-address-prefixes', '168.63.129.16',
+            '--source-port-ranges', '*', '--destination-address-prefixes', '*', '--destination-port-ranges', '3389',
+            '--description', 'Bastion Developer reaches the VMs from the Azure platform address') | Out-Null
+        $result = 'DONE'
+    }
+    return $result
+}
+
 # Directory Readers for a service principal (the SQL MI identity needs it to create Microsoft Entra logins).
 # Microsoft Graph, as a tenant administrator. Returns 'OK' or 'DONE'.
 function Grant-DirectoryReaders([string]$PrincipalId) {
