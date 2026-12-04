@@ -1,0 +1,178 @@
+{
+  "builtAt": "2026-12-04T17:18:48Z",
+  "catalyst": {
+    "readAt": "2026-12-04T17:18:48Z",
+    "project": "contoso-catalyst",
+    "servers": [
+      {
+        "name": "CONTOSO-SQL14",
+        "os": "Windows Server 2019 Server Datacenter",
+        "osVersion": "10.0.17763",
+        "cores": 2,
+        "memoryMb": 4040.0
+      }
+    ],
+    "sqlServers": [
+      {
+        "name": "MSSQLSERVER",
+        "host": "CONTOSO-SQL14",
+        "version": "SQL Server 2014",
+        "edition": "Express Edition (64-bit)",
+        "build": "12.3.6024.0",
+        "supportStatus": "OutOfSupport",
+        "esuStatus": "Unknown",
+        "userDatabases": 2,
+        "userDatabasesMb": 12.0,
+        "logins": 17,
+        "logicalCpus": 2,
+        "maxServerMemoryMb": 2147483647.0,
+        "clustered": false,
+        "highAvailability": false
+      }
+    ],
+    "databases": [
+      {
+        "name": "ContosoOrders",
+        "server": "MSSQLSERVER",
+        "sizeMb": 6.0,
+        "compatibilityLevel": "120",
+        "status": "Online"
+      },
+      {
+        "name": "ContosoArchive",
+        "server": "MSSQLSERVER",
+        "sizeMb": 6.0,
+        "compatibilityLevel": "120",
+        "status": "Online"
+      }
+    ],
+    "websites": [
+      {
+        "name": "Default Web Site",
+        "server": "CONTOSO-SQL14",
+        "frameworks": [
+          ".NET 4.7.03190"
+        ]
+      },
+      {
+        "name": "ContosoOrders",
+        "server": "CONTOSO-SQL14",
+        "frameworks": [
+          ".NET 4.7.03190"
+        ]
+      }
+    ],
+    "sqlAssessment": null
+  },
+  "codeAnalysis": {
+    "file": "artifacts/02-code-insights/repos/contoso-orders/report.json",
+    "analysedAt": "2026-12-04 15:49 UTC",
+    "application": "ContosoOrders",
+    "frameworks": ".NET Framework 4.7.2",
+    "languages": "C#",
+    "buildTools": "MSBuild",
+    "issues": [
+      {
+        "rule": "Database.0002",
+        "title": "SQL database connection detected",
+        "severity": "potential",
+        "occurrences": 1,
+        "files": [
+          "ContosoOrders\\Web.config"
+        ]
+      },
+      {
+        "rule": "Local.0007",
+        "title": "Local OS environment access detected",
+        "severity": "potential",
+        "occurrences": 1,
+        "files": [
+          "ContosoOrders\\App_Code\\OrdersRepository.cs"
+        ]
+      },
+      {
+        "rule": "Perf.0001",
+        "title": "Synchronous API usage detected",
+        "severity": "optional",
+        "occurrences": 8,
+        "files": [
+          "ContosoOrders\\App_Code\\OrdersRepository.cs"
+        ]
+      },
+      {
+        "rule": "Scale.0001",
+        "title": "Static content detected",
+        "severity": "optional",
+        "occurrences": 1,
+        "files": [
+          "ContosoOrders\\ContosoOrders.csproj"
+        ]
+      },
+      {
+        "rule": "Security.0002",
+        "title": "Connection strings without configuration builders detected",
+        "severity": "optional",
+        "occurrences": 1,
+        "files": [
+          "ContosoOrders\\Web.config"
+        ]
+      }
+    ]
+  },
+  "customer": {
+    "description": "What the customer, Contoso, answered. The only hand-written input of the demo chain: business answers, never a technical fact. The technical facts come from the outputs of the steps (Azure Catalyst, the Modernize CLI, the demo scripts). 'facts' gives the same answer to generate-migration-prerequisite-plan, under the names of its schema.",
+    "answeredBy": "Contoso IT manager, played by the presenter",
+    "answers": [
+      {
+        "topic": "Why now",
+        "answer": "SQL Server 2014 is out of support since July 2024."
+      },
+      {
+        "topic": "Migration platform",
+        "answer": "We migrate with Azure Catalyst: its waves orchestrate the migration of the databases and the switch-over."
+      },
+      {
+        "topic": "Target",
+        "answer": "Managed PaaS for the database and the website: no server to manage."
+      },
+      {
+        "topic": "Region",
+        "answer": "An EU region: Sweden Central."
+      },
+      {
+        "topic": "Downtime",
+        "answer": "A planned outage of up to 1 hour on a Sunday is accepted: an offline migration is fine.",
+        "facts": {
+          "downtime_tolerance": "Planned offline window of up to 1 hour, on a Sunday"
+        }
+      },
+      {
+        "topic": "RPO and RTO",
+        "answer": "No order may be lost: the website is frozen before the last backup. Back in service within 1 hour.",
+        "facts": {
+          "rpo": "0: the source is frozen before the final backup",
+          "rto": "1 hour"
+        }
+      },
+      {
+        "topic": "Preview features",
+        "answer": "Accepted for this project."
+      },
+      {
+        "topic": "Compliance",
+        "answer": "Standard commercial."
+      },
+      {
+        "topic": "Website scope",
+        "answer": "Keep ASP.NET MVC 5 on .NET Framework 4.7.2 in this wave: no framework upgrade."
+      },
+      {
+        "topic": "Switch-over owner",
+        "answer": "The migration lead, the presenter, decides the go and runs the switch-over.",
+        "facts": {
+          "application_cutover_owner": "Migration lead (the presenter)"
+        }
+      }
+    ]
+  }
+}

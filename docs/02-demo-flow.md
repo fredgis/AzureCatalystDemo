@@ -22,7 +22,7 @@ Nothing is typed between two steps. The only hand-written input is what the cust
 |---|---|---|
 | 1. Discover | The customer's server, through the appliance | In Catalyst: the server, SQL Server, its databases and websites, then the assessments |
 | 2. Read the code | The `contoso-orders` repository | `artifacts/02-code-insights/`, the report of the Modernize CLI |
-| 3. Recommendation | `artifacts/03-input/recommend-profile.md`, built from step 1 (read from Catalyst), step 2 and the customer's answers | `artifacts/03-recommendation.json` |
+| 3. Recommendation | `artifacts/03-input/recommend-profile.md`, built from step 1 (read from Catalyst: the discovery, and the latest completed Azure SQL assessment once it has run), step 2 and the customer's answers | `artifacts/03-recommendation.json` |
 | 3. Prerequisite plan | The recommendation | `artifacts/03-prerequisite-plan.json` |
 
 | 4. Modernization plan | `artifacts/04-input/plan-prompt.txt`, built from the recommendation, the code analysis, the target as deployed and the customer's scope | `artifacts/04-modernization-plan/`: plan and tasks |

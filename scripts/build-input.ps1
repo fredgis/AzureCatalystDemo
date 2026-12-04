@@ -88,18 +88,20 @@ function Get-CatalystDiscovery {
         foreach ($s in (& $get "$base/sqlSites/$($sqlSite.name)/sqlServers?$api")) {
             $p = $s.properties
             if (Get-Val $p 'isDeleted') { continue }
+            # productSupportStatus.supportEndDate is not used: Catalyst fills it with the time of the read.
             $found.sqlServers += [ordered]@{
                 name = "$($p.sqlServerName)"; host = "$($p.hostName)"; version = "$($p.version)"; edition = "$($p.edition)"
-                supportStatus = "$(Get-Val $p 'productSupportStatus.supportStatus')"; supportEnd = "$(Get-Val $p 'productSupportStatus.supportEndDate')"
+                build = "$(Get-Val $p 'productSupportStatus.currentVersion')"; supportStatus = "$(Get-Val $p 'productSupportStatus.supportStatus')"
+                esuStatus = "$(Get-Val $p 'productSupportStatus.esuStatus')"
                 userDatabases = Get-Val $p 'numberOfUserDatabases'; userDatabasesMb = Get-Val $p 'sumOfUserDatabasesSizeInMb'; logins = Get-Val $p 'numOfLogins'
-                logicalCpus = Get-Val $p 'logicalCpuCount'; memoryInUseMb = Get-Val $p 'maxServerMemoryInUseInMb'
+                logicalCpus = Get-Val $p 'logicalCpuCount'; maxServerMemoryMb = Get-Val $p 'maxServerMemoryInUseInMb'
                 clustered = Get-Val $p 'isClustered'; highAvailability = Get-Val $p 'isHighAvailabilityEnabled'
             }
         }
         foreach ($d in (& $get "$base/sqlSites/$($sqlSite.name)/sqlDatabases?$api")) {
             $p = $d.properties
             if ((Get-Val $p 'isDeleted') -or @('master', 'model', 'msdb', 'tempdb') -contains "$($p.databaseName)") { continue }
-            $found.databases += [ordered]@{ name = "$($p.databaseName)"; server = "$($p.sqlServerName)"; sizeMb = Get-Val $p 'sizeMb'; compatibilityLevel = "$($p.compatibilityLevel)"; status = "$($p.status)" }
+            $found.databases += [ordered]@{ name = "$($p.databaseName)"; server = "$($p.sqlServerName)"; sizeMb = Get-Val $p 'sizeMb'; compatibilityLevel = "$($p.compatibilityLevel)" -replace '^CompatLevel', ''; status = "$($p.status)" }
         }
     }
     foreach ($webSite in (& $get "$base/webAppSites?$api")) {
@@ -113,6 +115,42 @@ function Get-CatalystDiscovery {
         throw 'Step 1 is not finished: Azure Catalyst has not discovered SQL Server and its databases yet. The skill waits for what Catalyst measures.'
     }
     $found
+}
+
+# Step 1, continued: the latest completed SQL assessment of the Catalyst project (Assess > Azure SQL), if one was
+# run: readiness of each target for the instance and each database, with the issues Catalyst found. $null otherwise.
+function Get-CatalystSqlAssessment {
+    $api = 'api-version=2024-03-03-preview'
+    foreach ($project in @(Invoke-Az @('resource', 'list', '-g', $rg, '--subscription', $sub, '--resource-type', 'Microsoft.Migrate/assessmentProjects') -AllowFailure | Where-Object { $_ })) {
+        $base = "https://management.azure.com$($project.id)/sqlAssessments"
+        $done = @(Get-Val (Invoke-Az @('rest', '--method', 'get', '--url', "$($base)?$api") -AllowFailure) 'value' |
+            Where-Object { $_ -and "$(Get-Val $_ 'properties.details.status')" -eq 'Completed' } |
+            Sort-Object { try { [datetime](Get-Val $_ 'properties.details.updatedTimestamp') } catch { [datetime]::MinValue } } -Descending)
+        if (-not $done) { continue }
+        $a = $done[0]
+        $entities = foreach ($kind in 'assessedSqlInstances', 'assessedSqlDatabases') {
+            foreach ($e in @(Get-Val (Invoke-Az @('rest', '--method', 'get', '--url', "$base/$($a.name)/$($kind)?$api") -AllowFailure) 'value' | Where-Object { $_ })) {
+                $named = @(Get-Val $e 'properties.linkages' | Where-Object { $_ -and (Get-Val $_ 'workloadName') }) | Select-Object -First 1
+                [ordered]@{
+                    kind    = $(if ($kind -eq 'assessedSqlInstances') { 'instance' } else { 'database' })
+                    name    = "$(if ($named) { $named.workloadName } else { $e.name })"
+                    targets = @(foreach ($r in @(Get-Val $e 'properties.recommendations' | Where-Object { $_ })) {
+                            [ordered]@{
+                                target    = "$(Get-Val $r 'migrationTargetPlatform')"
+                                readiness = "$(Get-Val $r 'migrationSuitability.readiness')"
+                                issues    = @(Get-Val $r 'migrationIssues' | Where-Object { $_ } | ForEach-Object {
+                                        [ordered]@{ category = "$(Get-Val $_ 'issueCategory')"; description = "$(Get-Val $_ 'issueDescription')"; impactedObjects = @(Get-Val $_ 'impactedObjects' | Where-Object { $_ }).Count } })
+                            } })
+                }
+            }
+        }
+        return [ordered]@{
+            name = "$($a.name)"; updatedAt = Format-When (Get-Val $a 'properties.details.updatedTimestamp')
+            sizing = "$(Get-Val $a 'properties.settings.sizingCriterion')"; confidence = Get-Val $a 'properties.details.confidenceRatingInPercentage'
+            entities = @($entities)
+        }
+    }
+    $null
 }
 
 function Format-When($Value) { if ($Value -is [datetime]) { $Value.ToUniversalTime().ToString('yyyy-MM-dd HH:mm') + ' UTC' } else { "$Value" } }
@@ -133,21 +171,38 @@ switch ($For) {
             $lines += "- Server $($s.name): $($s.os) ($($s.osVersion)), $($s.cores) cores, $(Format-Size $s.memoryMb) of memory."
         }
         foreach ($s in $catalyst.sqlServers) {
-            $support = $(if ($s.supportStatus) { " Support status: $($s.supportStatus)$(if ($s.supportEnd) { ", until $(([datetime]$s.supportEnd).ToString('yyyy-MM-dd'))" })." } else { '' })
+            $support = $(if ($s.supportStatus) { " Support status: $($s.supportStatus)$(if ($s.esuStatus) { ", extended security updates: $($s.esuStatus)" })." } else { '' })
+            # 2147483647 MB is SQL Server's default "max server memory": not capped.
+            $memory = $(if ($null -eq $s.maxServerMemoryMb) { $null } elseif ([double]$s.maxServerMemoryMb -ge 2147483647) { 'max server memory not capped (default setting)' } else { "max server memory set to $(Format-Size $s.maxServerMemoryMb)" })
             $measures = @(
                 $(if ($null -ne $s.userDatabases) { "$($s.userDatabases) user databases" }),
                 $(if ($null -ne $s.userDatabasesMb) { "$(Format-Size $s.userDatabasesMb) of user data" }),
                 $(if ($null -ne $s.logins) { "$($s.logins) logins" }),
                 $(if ($null -ne $s.logicalCpus) { "$($s.logicalCpus) logical CPUs" }),
-                $(if ($null -ne $s.memoryInUseMb) { "$(Format-Size $s.memoryInUseMb) of memory in use" }),
+                $memory,
                 $(if ($null -ne $s.clustered) { "clustered: $("$($s.clustered)".ToLower())" }),
                 $(if ($null -ne $s.highAvailability) { "high availability: $("$($s.highAvailability)".ToLower())" })
             ) | Where-Object { $_ }
-            $lines += "- SQL Server instance $($s.name) on $($s.host): version $($s.version), $($s.edition).$support$(if ($measures) { ' ' + (($measures -join ', ').Substring(0, 1).ToUpper() + ($measures -join ', ').Substring(1)) + '.' })"
+            $lines += "- SQL Server instance $($s.name) on $($s.host): version $($s.version)$(if ($s.build) { " (build $($s.build))" }), $($s.edition).$support$(if ($measures) { ' ' + (($measures -join ', ').Substring(0, 1).ToUpper() + ($measures -join ', ').Substring(1)) + '.' })"
         }
         $lines += "- Databases: " + (($catalyst.databases | ForEach-Object { "``$($_.name)`` ($(Format-Size $_.sizeMb), compatibility level $($_.compatibilityLevel), $($_.status))" }) -join '; ') + '.'
         $websites = foreach ($w in $catalyst.websites) { if ($w.frameworks) { '{0} ({1})' -f $w.name, ($w.frameworks -join ', ') } else { $w.name } }
         $lines += $(if ($websites) { '- Websites on IIS: {0}.' -f ($websites -join '; ') } else { '- Websites on IIS: none reported by Catalyst yet.' })
+        # A Catalyst SQL assessment that cannot be read must not stop the chain: the profile says so instead.
+        $assessment = $null; $assessmentError = $null
+        try { $assessment = Get-CatalystSqlAssessment } catch { $assessmentError = $_.Exception.Message }
+        $catalyst.sqlAssessment = $assessment
+        if ($assessment) {
+            $lines += @('', "## Step 1: assessed by Azure Catalyst (SQL assessment ``$($assessment.name)``, sized $($assessment.sizing)$(if ($null -ne $assessment.confidence) { ", confidence $($assessment.confidence)%" }), updated $($assessment.updatedAt))", '')
+            foreach ($e in $assessment.entities) {
+                $verdicts = foreach ($t in $e.targets) {
+                    $issues = @($t.issues | Where-Object { $_.category -ne 'Internal' } | ForEach-Object { "$($_.category): $($_.description)$(if ($_.impactedObjects) { " ($($_.impactedObjects) object$(if ($_.impactedObjects -ne 1) { 's' }))" })" })
+                    "$($t.target): $($t.readiness)$(if ($issues) { ' (' + ($issues -join '; ') + ')' })"
+                }
+                $lines += "- $(if ($e.kind -eq 'instance') { 'Instance' } else { 'Database' }) ``$($e.name)``: $(if ($verdicts) { $verdicts -join '. ' } else { 'no target assessed' })."
+            }
+        }
+        elseif ($assessmentError) { $lines += "- The Catalyst SQL assessment could not be read: $assessmentError" }
         $lines += @('', "## Step 2: found by the Modernize CLI in the code (analysis of $($code.analysedAt), ``$($code.file)``)", '',
             "- Application $($code.application): $($code.languages), $($code.frameworks), built with $($code.buildTools).")
         foreach ($i in $code.issues) {
@@ -156,10 +211,17 @@ switch ($For) {
         }
         $lines += @('', "## Answered by the customer ($($customer.answeredBy))", '')
         foreach ($a in $customer.answers) { $lines += "- **$($a.topic)**: $($a.answer)" }
-        $lines += @('', '## Not measured by the steps before', '',
-            '- Recovery model, encryption (TDE), CLR, SQL Agent jobs, linked servers, Service Broker and cross-database dependencies: Azure Catalyst reports them in its SQL assessment, which has not run yet.',
-            '- Performance (CPU, memory, IOPS, log rate): collected by the appliance, read through the Catalyst assessment, which has not run yet.',
-            '- The authentication of the website to SQL Server (SQL login or Windows): the code analysis sees a connection string in Web.config, not its content.')
+        $lines += @('', '## Not measured by the steps before', '')
+        $lines += $(if ($assessment) {
+                @('- Recovery model, encryption (TDE), CLR, SQL Agent jobs, linked servers, Service Broker and cross-database dependencies: only what the Catalyst SQL assessment above reports as an issue or a warning.',
+                    $(if ($assessment.sizing -eq 'PerformanceBased') { "- Performance (CPU, memory, IOPS, log rate): only through the sizing of the Catalyst SQL assessment above$(if ($null -ne $assessment.confidence) { " (confidence $($assessment.confidence)%)" })." }
+                        else { '- Performance (CPU, memory, IOPS, log rate): the Catalyst SQL assessment above is sized as on premises, not on performance data.' }))
+            }
+            else {
+                @('- Recovery model, encryption (TDE), CLR, SQL Agent jobs, linked servers, Service Broker and cross-database dependencies: Azure Catalyst reports them in its SQL assessment, which has not run yet.',
+                    '- Performance (CPU, memory, IOPS, log rate): collected by the appliance, read through the Catalyst assessment, which has not run yet.')
+            })
+        $lines += '- The authentication of the website to SQL Server (SQL login or Windows): the code analysis sees a connection string in Web.config, not its content.'
 
         $dir = Join-Path (Get-ArtifactsDir) '03-input'
         New-Item -ItemType Directory -Force -Path $dir | Out-Null
