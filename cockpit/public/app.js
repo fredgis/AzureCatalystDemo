@@ -100,6 +100,8 @@ const PREREQ_NAMES = {
   'P23-007': 'TDE certificate moved first', 'P23-008': 'Outage counted from the start', 'P23-009': 'Integration runtime auto-update',
 };
 const EVIDENCE_TYPES = {
+  compatibility_assessment: 'Catalyst Azure SQL assessment', instance_object_inventory: 'Catalyst & DBA instance inventory',
+  code_analysis: 'Modernize CLI code analysis', application_switch_plan: 'Modernize CLI auth switch (step 4)',
   target_instance_state: 'Instance state', role_assignment_export: 'Role assignments', target_login_creation: 'Website login on SQL MI',
   connectivity_test: 'Connectivity test', source_permission_check: 'Source permission check', backup_header_check: 'Backup header check',
   change_rate_measure: 'Change rate measured', provider_registration: 'Provider registration', freeze_rehearsal: 'Freeze rehearsal',

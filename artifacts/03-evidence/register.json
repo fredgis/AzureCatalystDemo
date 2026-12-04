@@ -11,9 +11,12 @@
     "id": "COM-002",
     "title": "Complete a database-feature and instance-object inventory, including blockers, logins, jobs, credentials, linked servers, server configuration, encryption and application dependencies.",
     "blocking": true,
-    "state": "catalyst",
-    "evidence": [],
-    "expected": "Azure SQL assessment in Azure Catalyst"
+    "state": "signoff",
+    "evidence": [
+      "EV-001",
+      "EV-002"
+    ],
+    "expected": "Presenter sign-off in the approval step of the wave"
   },
   {
     "id": "COM-003",
@@ -21,7 +24,7 @@
     "blocking": true,
     "state": "signoff",
     "evidence": [
-      "EV-001"
+      "EV-004"
     ],
     "expected": "Presenter sign-off in the approval step of the wave"
   },
@@ -29,12 +32,12 @@
     "id": "COM-004",
     "title": "Assign least-privilege source, target, Azure, Fabric or Kubernetes roles required for assessment, configuration, copy, monitoring and cutover.",
     "blocking": true,
-    "state": "catalyst",
+    "state": "signoff",
     "evidence": [
-      "EV-002",
-      "EV-003"
+      "EV-005",
+      "EV-006"
     ],
-    "expected": "Roles of the Catalyst migration identity, once the project exists"
+    "expected": "Presenter sign-off in the approval step of the wave"
   },
   {
     "id": "COM-005",
@@ -42,10 +45,10 @@
     "blocking": true,
     "state": "proven",
     "evidence": [
-      "EV-004",
-      "EV-005",
-      "EV-012",
-      "EV-013"
+      "EV-007",
+      "EV-008",
+      "EV-015",
+      "EV-016"
     ],
     "expected": null
   },
@@ -55,7 +58,7 @@
     "blocking": true,
     "state": "na",
     "evidence": [
-      "EV-007"
+      "EV-010"
     ],
     "expected": null
   },
@@ -65,11 +68,11 @@
     "blocking": true,
     "state": "catalyst",
     "evidence": [
-      "EV-008",
       "EV-011",
-      "EV-012"
+      "EV-014",
+      "EV-015"
     ],
-    "expected": "Performance history collected by Azure Catalyst"
+    "expected": "7-day performance baseline in Azure Catalyst (current assessment is AsOnPremises)"
   },
   {
     "id": "COM-008",
@@ -77,8 +80,8 @@
     "blocking": true,
     "state": "signoff",
     "evidence": [
-      "EV-010",
-      "EV-016"
+      "EV-013",
+      "EV-020"
     ],
     "expected": "Presenter sign-off in the approval step of the wave"
   },
@@ -89,7 +92,9 @@
     "state": "signoff",
     "evidence": [
       "EV-003",
-      "EV-013"
+      "EV-006",
+      "EV-016",
+      "EV-019"
     ],
     "expected": "Presenter sign-off in the approval step of the wave"
   },
@@ -99,8 +104,8 @@
     "blocking": true,
     "state": "proven",
     "evidence": [
-      "EV-014",
-      "EV-016"
+      "EV-017",
+      "EV-020"
     ],
     "expected": null
   },
@@ -110,8 +115,8 @@
     "blocking": true,
     "state": "proven",
     "evidence": [
-      "EV-015",
-      "EV-016"
+      "EV-018",
+      "EV-020"
     ],
     "expected": null
   },
@@ -121,7 +126,7 @@
     "blocking": false,
     "state": "proven",
     "evidence": [
-      "EV-016"
+      "EV-020"
     ],
     "expected": null
   },
@@ -131,7 +136,7 @@
     "blocking": true,
     "state": "proven",
     "evidence": [
-      "EV-001"
+      "EV-004"
     ],
     "expected": null
   },
@@ -139,19 +144,23 @@
     "id": "P23-002",
     "title": "Run a compatibility assessment against the source instance and resolve every blocking finding before taking the migration backup.",
     "blocking": true,
-    "state": "catalyst",
-    "evidence": [],
-    "expected": "Azure SQL assessment in Azure Catalyst"
+    "state": "signoff",
+    "evidence": [
+      "EV-001",
+      "EV-002"
+    ],
+    "expected": "Presenter sign-off in the approval step of the wave"
   },
   {
     "id": "P23-003",
     "title": "Grant the source login the `sysadmin` server role or `CONTROL SERVER` permission, and the Azure migration account Contributor on the managed instance and storage account plus Reader on the resource group.",
     "blocking": true,
-    "state": "catalyst",
+    "state": "signoff",
     "evidence": [
-      "EV-006"
+      "EV-005",
+      "EV-009"
     ],
-    "expected": "Roles of the Catalyst migration identity, once the project exists"
+    "expected": "Presenter sign-off in the approval step of the wave"
   },
   {
     "id": "P23-004",
@@ -159,9 +168,9 @@
     "blocking": true,
     "state": "signoff",
     "evidence": [
-      "EV-002",
-      "EV-007",
-      "EV-011"
+      "EV-005",
+      "EV-010",
+      "EV-014"
     ],
     "expected": "Presenter sign-off in the approval step of the wave"
   },
@@ -179,7 +188,7 @@
     "blocking": true,
     "state": "proven",
     "evidence": [
-      "EV-009"
+      "EV-012"
     ],
     "expected": null
   },
@@ -197,7 +206,7 @@
     "blocking": true,
     "state": "signoff",
     "evidence": [
-      "EV-012"
+      "EV-015"
     ],
     "expected": "Signed change request: the outage counts from the start of the migration"
   },

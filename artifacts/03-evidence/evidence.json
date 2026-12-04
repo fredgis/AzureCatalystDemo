@@ -1,9 +1,50 @@
 [
   {
     "id": "EV-001",
+    "type": "compatibility_assessment",
+    "status": "verified",
+    "collectedAt": "2026-12-04T19:02:00Z",
+    "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
+    "tool": "Azure Catalyst Azure SQL assessment",
+    "toolVersion": null,
+    "reference": "artifacts/03-input/recommend-profile.json sha256:de628ce92b6f4810441017c0dc11b8f081e8ed6faba424ea634ca5bce44f4cb1",
+    "supports": [
+      "COM-002",
+      "P23-002"
+    ]
+  },
+  {
+    "id": "EV-002",
+    "type": "instance_object_inventory",
+    "status": "verified",
+    "collectedAt": "2026-12-04T18:59:43Z",
+    "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
+    "tool": "Azure Catalyst discovery + DBA interview",
+    "toolVersion": null,
+    "reference": "artifacts/03-input/recommend-profile.json sha256:de628ce92b6f4810441017c0dc11b8f081e8ed6faba424ea634ca5bce44f4cb1",
+    "supports": [
+      "COM-002",
+      "P23-002"
+    ]
+  },
+  {
+    "id": "EV-003",
+    "type": "code_analysis",
+    "status": "verified",
+    "collectedAt": "2026-12-04T18:20:02Z",
+    "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
+    "tool": "Modernize CLI assess (step 2)",
+    "toolVersion": null,
+    "reference": "artifacts/02-code-insights/repos/contoso-orders/report.json sha256:274d30252fda5430f67782760f47093b4b33cfd9102d8ee6d88305fb92e06278",
+    "supports": [
+      "COM-009"
+    ]
+  },
+  {
+    "id": "EV-004",
     "type": "target_instance_state",
     "status": "verified",
-    "collectedAt": "2026-12-04T15:02:44Z",
+    "collectedAt": "2026-12-04T14:02:44Z",
     "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
     "tool": "az sql mi show",
     "toolVersion": null,
@@ -14,24 +55,25 @@
     ]
   },
   {
-    "id": "EV-002",
+    "id": "EV-005",
     "type": "role_assignment_export",
     "status": "verified",
-    "collectedAt": "2026-12-04T15:07:01Z",
+    "collectedAt": "2026-12-04T14:07:01Z",
     "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
     "tool": "az role assignment list; Microsoft Graph memberOf",
     "toolVersion": null,
     "reference": "artifacts/03-evidence/com-004-roles.json sha256:eda66162bef65670c41865ab3d2a9fa90be4d2078d5fa11c2be2facd33726abc",
     "supports": [
       "COM-004",
+      "P23-003",
       "P23-004"
     ]
   },
   {
-    "id": "EV-003",
+    "id": "EV-006",
     "type": "target_login_creation",
     "status": "verified",
-    "collectedAt": "2026-12-04T15:04:28Z",
+    "collectedAt": "2026-12-04T14:04:28Z",
     "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
     "tool": "T-SQL through the private network, Entra token",
     "toolVersion": null,
@@ -42,10 +84,10 @@
     ]
   },
   {
-    "id": "EV-004",
+    "id": "EV-007",
     "type": "connectivity_test",
     "status": "verified",
-    "collectedAt": "2026-12-04T15:05:59Z",
+    "collectedAt": "2026-12-04T14:05:59Z",
     "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
     "tool": "DNS query, TCP test, SqlClient with Entra token, RESTORE HEADERONLY from the instance",
     "toolVersion": null,
@@ -55,10 +97,10 @@
     ]
   },
   {
-    "id": "EV-005",
+    "id": "EV-008",
     "type": "connectivity_test",
     "status": "verified",
-    "collectedAt": "2026-12-04T15:06:53Z",
+    "collectedAt": "2026-12-04T14:06:53Z",
     "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
     "tool": "Kudu tcpping from the App Service network integration",
     "toolVersion": null,
@@ -68,10 +110,10 @@
     ]
   },
   {
-    "id": "EV-006",
+    "id": "EV-009",
     "type": "source_permission_check",
     "status": "verified",
-    "collectedAt": "2026-12-04T15:05:59Z",
+    "collectedAt": "2026-12-04T14:05:59Z",
     "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
     "tool": "IS_SRVROLEMEMBER('sysadmin')",
     "toolVersion": null,
@@ -81,10 +123,10 @@
     ]
   },
   {
-    "id": "EV-007",
+    "id": "EV-010",
     "type": "backup_header_check",
     "status": "verified",
-    "collectedAt": "2026-12-04T15:05:59Z",
+    "collectedAt": "2026-12-04T14:05:59Z",
     "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
     "tool": "RESTORE HEADERONLY run by the instance",
     "toolVersion": null,
@@ -95,10 +137,10 @@
     ]
   },
   {
-    "id": "EV-008",
+    "id": "EV-011",
     "type": "change_rate_measure",
     "status": "verified",
-    "collectedAt": "2026-12-04T15:05:59Z",
+    "collectedAt": "2026-12-04T14:05:59Z",
     "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
     "tool": "T-SQL count of the last 24 hours",
     "toolVersion": null,
@@ -108,10 +150,10 @@
     ]
   },
   {
-    "id": "EV-009",
+    "id": "EV-012",
     "type": "provider_registration",
     "status": "verified",
-    "collectedAt": "2026-12-04T15:07:01Z",
+    "collectedAt": "2026-12-04T14:07:01Z",
     "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
     "tool": "az provider show",
     "toolVersion": null,
@@ -121,10 +163,10 @@
     ]
   },
   {
-    "id": "EV-010",
+    "id": "EV-013",
     "type": "freeze_rehearsal",
     "status": "verified",
-    "collectedAt": "2026-12-04T11:44:45Z",
+    "collectedAt": "2026-12-04T10:44:45Z",
     "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
     "tool": "demo.ps1 -Phase Freeze",
     "toolVersion": null,
@@ -134,10 +176,10 @@
     ]
   },
   {
-    "id": "EV-011",
+    "id": "EV-014",
     "type": "final_backup_set",
     "status": "verified",
-    "collectedAt": "2026-12-04T11:46:36Z",
+    "collectedAt": "2026-12-04T10:46:36Z",
     "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
     "tool": "BACKUP WITH CHECKSUM, RESTORE VERIFYONLY, upload over HTTPS with an Entra token",
     "toolVersion": null,
@@ -148,10 +190,10 @@
     ]
   },
   {
-    "id": "EV-012",
+    "id": "EV-015",
     "type": "dry_run_restore",
     "status": "verified",
-    "collectedAt": "2026-12-04T11:49:08Z",
+    "collectedAt": "2026-12-04T10:49:08Z",
     "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
     "tool": "Log Replay Service with the instance managed identity",
     "toolVersion": null,
@@ -163,10 +205,10 @@
     ]
   },
   {
-    "id": "EV-013",
+    "id": "EV-016",
     "type": "application_switch_rehearsal",
     "status": "verified",
-    "collectedAt": "2026-12-04T11:51:05Z",
+    "collectedAt": "2026-12-04T10:51:05Z",
     "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
     "tool": "demo.ps1 -Phase Cutover, website health endpoint",
     "toolVersion": null,
@@ -177,10 +219,10 @@
     ]
   },
   {
-    "id": "EV-014",
+    "id": "EV-017",
     "type": "data_validation_rehearsal",
     "status": "verified",
-    "collectedAt": "2026-12-04T11:53:21Z",
+    "collectedAt": "2026-12-04T10:53:21Z",
     "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
     "tool": "RowCount profile of validate-post-migration-data, by script",
     "toolVersion": null,
@@ -190,10 +232,10 @@
     ]
   },
   {
-    "id": "EV-015",
+    "id": "EV-018",
     "type": "rollback_rehearsal",
     "status": "verified",
-    "collectedAt": "2026-12-04T11:56:35Z",
+    "collectedAt": "2026-12-04T10:56:35Z",
     "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
     "tool": "demo.ps1 -Phase Reset",
     "toolVersion": null,
@@ -203,10 +245,23 @@
     ]
   },
   {
-    "id": "EV-016",
+    "id": "EV-019",
+    "type": "application_switch_plan",
+    "status": "verified",
+    "collectedAt": "2026-12-04T19:36:57Z",
+    "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
+    "tool": "Modernize CLI, plan execute (step 4)",
+    "toolVersion": null,
+    "reference": "artifacts/04-modernization-plan/tasks.json sha256:3d751765079c893f2f87b758cf5f0108e4c4e03a17724af879765d3d3c9c7077",
+    "supports": [
+      "COM-009"
+    ]
+  },
+  {
+    "id": "EV-020",
     "type": "cutover_runbook",
     "status": "reported",
-    "collectedAt": "2026-12-04T10:40:52Z",
+    "collectedAt": "2026-12-04T09:40:52Z",
     "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
     "tool": "Document in the repository",
     "toolVersion": null,

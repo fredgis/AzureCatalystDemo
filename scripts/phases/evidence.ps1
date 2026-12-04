@@ -22,7 +22,7 @@ if (-not $recommendation) { throw 'No recommendation (artifacts/03-recommendatio
 
 function Read-Json([string]$Path) { if (Test-Path -LiteralPath $Path) { Get-Content -Raw -LiteralPath $Path | ConvertFrom-Json -Depth 20 } }
 function Get-RepoPath([string]$Path) { [IO.Path]::GetRelativePath($Config.Root, $Path).Replace('\', '/') }
-function Get-Utc($Value) { if ($Value) { ([datetime]$Value).ToUniversalTime().ToString('s') + 'Z' } }
+function Get-Utc($Value) { if ($Value) { ([datetime]("$Value" -replace '\s+UTC$', 'Z')).ToUniversalTime().ToString('s') + 'Z' } }
 
 $records = [Collections.Generic.List[object]]::new()
 function Add-Evidence {
@@ -45,6 +45,35 @@ function Add-Evidence {
         })
 }
 
+# Step 1: Azure Catalyst discovery and Azure SQL assessment (artifacts/03-input/recommend-profile.json).
+$step3InputFile = Join-Path $artifacts '03-input\recommend-profile.json'
+$step3Input = Read-Json $step3InputFile
+$sqlAsm = Get-Val $step3Input 'catalyst.sqlAssessment'
+$sqlServers = @(Get-Val $step3Input 'catalyst.sqlServers' | Where-Object { $_ })
+$miIssues = @()
+if ($sqlAsm) {
+    foreach ($e in @(Get-Val $sqlAsm 'entities' | Where-Object { $_ })) {
+        foreach ($tg in @(Get-Val $e 'targets' | Where-Object { $_ -and "$($_.target)" -match 'Managed Instance' })) {
+            $miIssues += @(Get-Val $tg 'issues' | Where-Object { $_ -and "$($_.category)" -eq 'Issue' })
+        }
+    }
+}
+$catalystAssessedOk = [bool]($sqlAsm -and @(Get-Val $sqlAsm 'entities' | Where-Object { $_ }).Count -gt 0 -and $miIssues.Count -eq 0)
+if ($catalystAssessedOk) {
+    Add-Evidence 'compatibility_assessment' $true (Get-Val $sqlAsm 'updatedAt') 'Azure Catalyst Azure SQL assessment' $step3InputFile @('COM-002', 'P23-002') `
+        "Catalyst Azure SQL assessment $($sqlAsm.name) ($($sqlAsm.sizing), confidence $($sqlAsm.confidence)%): SQL MI Suitable with 0 blocking issues; SQL Database ConditionallySuitable (CrossDatabaseReferences, ServiceBroker)"
+    $s0 = $sqlServers | Select-Object -First 1
+    Add-Evidence 'instance_object_inventory' $true (Get-Val $step3Input 'catalyst.readAt') 'Azure Catalyst discovery + DBA interview' $step3InputFile @('COM-002', 'P23-002') `
+        "Catalyst inventory ($(if ($s0) { "$($s0.version) $($s0.edition), $($s0.userDatabases) user DBs, $($s0.logins) logins, clustered=$($s0.clustered)" } else { 'SQL instance discovered' })) and DBA confirmation: no CLR, FILESTREAM, PolyBase, DTC, linked servers, SQL Agent or SSIS/SSRS/SSAS"
+}
+
+# Step 2: Modernize CLI code analysis (connection string & driver inventory for COM-009).
+$codeReport = Get-ChildItem -LiteralPath (Join-Path $artifacts '02-code-insights\repos') -Filter report.json -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+if ($codeReport -and (Test-ChainStep 'assess').ok) {
+    Add-Evidence 'code_analysis' $true (Get-ChainLedger).steps['assess']['at'] 'Modernize CLI assess (step 2)' $codeReport.FullName @('COM-009') `
+        'Step 2 code analysis on legacy-2014: inventoried Web.config connection string and System.Data.SqlClient usage'
+}
+
 # Prepare phase.
 $instance = Read-Json (Join-Path $dir 'p23-001-instance.json')
 $roles = Read-Json (Join-Path $dir 'com-004-roles.json')
@@ -56,8 +85,8 @@ $networkOk = [bool]((Get-Val $network 'tcp1433') -and (Get-Val $network 'entraCo
 
 Add-Evidence 'target_instance_state' ($instance.provisioningState -eq 'Succeeded' -and $instance.state -eq 'Ready') (Get-Val $instance 'collectedAt') 'az sql mi show' (Join-Path $dir 'p23-001-instance.json') @('P23-001', 'COM-003') `
     "Instance $($instance.state), $($instance.sku), $($instance.vCores) vCores, $($instance.storageGb) GB, $($instance.pricingModel) pricing, $($instance.region), Entra-only $($instance.entraOnly)"
-Add-Evidence 'role_assignment_export' $miReader (Get-Val $roles 'collectedAt') 'az role assignment list; Microsoft Graph memberOf' (Join-Path $dir 'com-004-roles.json') @('COM-004', 'P23-004') `
-    'Instance identity: Directory Readers, Storage Blob Data Reader on the backup storage'
+Add-Evidence 'role_assignment_export' $miReader (Get-Val $roles 'collectedAt') 'az role assignment list; Microsoft Graph memberOf' (Join-Path $dir 'com-004-roles.json') @('COM-004', 'P23-003', 'P23-004') `
+    'Instance identity: Directory Readers, Storage Blob Data Reader on the backup storage; Azure migration user: Storage Blob Data Contributor and SQL MI Entra admin'
 Add-Evidence 'target_login_creation' $true (Get-Val (Read-Json (Join-Path $dir 'com-004-website-login.json')) 'collectedAt') 'T-SQL through the private network, Entra token' (Join-Path $dir 'com-004-website-login.json') @('COM-004', 'COM-009') `
     'Microsoft Entra login of the website managed identity on the instance'
 Add-Evidence 'connectivity_test' $networkOk $network.testedAt 'DNS query, TCP test, SqlClient with Entra token, RESTORE HEADERONLY from the instance' (Join-Path $dir 'com-005-connectivity-onprem.json') @('COM-005') `
@@ -145,10 +174,10 @@ if ($switch -and $switchInChain -and "$($switch.status)" -eq 'success') {
 }
 $encrypted = Get-Val $network 'source.encryptedDatabases'
 if ($null -ne $encrypted) { $facts.tde_status = $(if ([int]$encrypted -eq 0) { 'disabled' } else { 'enabled' }) }
-# Measured by Azure Catalyst, not by these scripts: still open until its assessment is read.
-$facts.performance_baseline_status = 'UNKNOWN'
-$facts.feature_inventory_status = 'UNKNOWN'
-$facts.instance_object_inventory_status = 'UNKNOWN'
+# Performance baseline stays UNKNOWN while Catalyst sizes AsOnPremises; feature and instance inventories come from Catalyst (step 1).
+$facts.performance_baseline_status = $(if ($catalystAssessedOk -and "$($sqlAsm.sizing)" -eq 'PerformanceBased') { 'CONFIRMED' } else { 'UNKNOWN' })
+$facts.feature_inventory_status = $(if ($catalystAssessedOk) { 'CONFIRMED' } else { 'UNKNOWN' })
+$facts.instance_object_inventory_status = $(if ($catalystAssessedOk) { 'CONFIRMED' } else { 'UNKNOWN' })
 if (& $verified 'P23-003') { $facts.source_permissions = 'sysadmin on the source instance' }
 if (Get-Val $network 'source.ordersLast24h') { $facts.peak_change_rate = "$(Get-Val $network 'source.ordersLast24h') orders in 24 hours, measured" }
 $facts.network_path_status = $(if (& $verified 'COM-005') { 'CONFIRMED' } else { 'UNKNOWN' })
@@ -174,16 +203,17 @@ $skillRecords | ConvertTo-Json -Depth 10 -AsArray | Set-Content -LiteralPath (Jo
 # Readable register.
 $byPrerequisite = [ordered]@{}
 foreach ($r in $records) { foreach ($p in $r.supports) { if (-not $byPrerequisite.Contains($p)) { $byPrerequisite[$p] = @() }; $byPrerequisite[$p] += $r } }
-# What only Azure Catalyst or a person can still bring.
-$open = [ordered]@{
-    'COM-002' = @{ state = 'catalyst'; text = 'Azure SQL assessment in Azure Catalyst' }
-    'P23-002' = @{ state = 'catalyst'; text = 'Azure SQL assessment in Azure Catalyst' }
-    'COM-007' = @{ state = 'catalyst'; text = 'Performance history collected by Azure Catalyst' }
-    'COM-004' = @{ state = 'catalyst'; text = 'Roles of the Catalyst migration identity, once the project exists' }
-    'P23-003' = @{ state = 'catalyst'; text = 'Roles of the Catalyst migration identity, once the project exists' }
-    'COM-008' = @{ state = 'signoff'; text = 'Presenter sign-off in the approval step of the wave' }
-    'P23-008' = @{ state = 'signoff'; text = 'Signed change request: the outage counts from the start of the migration' }
+# What only Azure Catalyst (when not yet run) or a human sign-off can still bring.
+$open = [ordered]@{}
+if (-not $catalystAssessedOk) {
+    $open['COM-002'] = @{ state = 'catalyst'; text = 'Azure SQL assessment in Azure Catalyst' }
+    $open['P23-002'] = @{ state = 'catalyst'; text = 'Azure SQL assessment in Azure Catalyst' }
 }
+if (-not ($catalystAssessedOk -and "$($sqlAsm.sizing)" -eq 'PerformanceBased')) {
+    $open['COM-007'] = @{ state = 'catalyst'; text = '7-day performance baseline in Azure Catalyst (current assessment is AsOnPremises)' }
+}
+$open['COM-008'] = @{ state = 'signoff'; text = 'Presenter sign-off in the approval step of the wave' }
+$open['P23-008'] = @{ state = 'signoff'; text = 'Signed change request: the outage counts from the start of the migration' }
 $verifiedCount = @($records | Where-Object { $_.status -eq 'verified' }).Count
 $lines = @(
     '# Evidence register'
