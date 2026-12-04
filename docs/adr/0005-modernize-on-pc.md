@@ -17,3 +17,7 @@ On the presenter's PC, we install:
 
 - **Cost**: no extra VM.
 - **PC**: a few gigabytes of tools to install.
+- **Launcher**: the Modernize CLI runs through `scripts/modernize.ps1`, which handles two issues seen on this PC:
+  - started from a Copilot CLI session, the Modernize CLI picks that session's newer Copilot CLI (`COPILOT_CLI_PATH`) and stops on an SDK protocol version mismatch: the launcher clears the `COPILOT_*` variables;
+  - on the corporate network, nuget.org is blocked and the Modernize CLI cannot install .NET AppCAT: the launcher installs it from the enabled internal NuGet feed.
+- **Reports**: the Modernize CLI keeps its reports out of git in the application repository. The launcher copies them to `artifacts/02-code-insights/`, with the local path replaced.

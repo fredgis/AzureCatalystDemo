@@ -10,6 +10,10 @@ Plugin: <https://github.com/microsoft/microsoft-sql/tree/main/plugins/microsoft-
 | `generate-migration-prerequisite-plan` | 3 | The recommendation | The list of what must be prepared, each item with the expected evidence. Then a verdict: "blocked", or "ready" once the evidence is provided | The "ready" verdict is the go decision for the migration in the Catalyst wave |
 | `validate-post-migration-data` | 6 | The old database and the new one | Same tables and same row counts: OK or not OK | It is the last approval of the wave |
 
+## Seen in rehearsal
+
+On its own, the Modernize CLI assessment recommends **Azure SQL Database** for the data, and App Service for the website ([artifacts/02-code-insights/index.md](../artifacts/02-code-insights/index.md)). It does not see that the customer history view joins the two databases. `recommend-migration-path` brings the SQL Managed Instance decision, which is then given to the Modernize CLI plan.
+
 ## Why not the other options
 
 - **SQL Database is ruled out**: a view in `ContosoOrders` reads `ContosoArchive`, and these cross-database queries do not work on SQL Database.

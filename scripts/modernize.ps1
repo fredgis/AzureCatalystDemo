@@ -1,0 +1,67 @@
+#Requires -Version 7.2
+<#
+.SYNOPSIS
+    Runs the Modernize CLI on the Contoso Orders repository, with the workarounds this PC needs.
+
+.DESCRIPTION
+    - Runs in the contoso-orders clone created by the App phase.
+    - Clears the COPILOT_* variables that a Copilot CLI session sets for its child processes. Otherwise the
+      Modernize CLI uses that (newer) Copilot CLI instead of its bundled one, and stops on an SDK protocol
+      version mismatch.
+    - Installs the .NET AppCAT tool, where the Modernize CLI expects it, from the first enabled NuGet
+      source when nuget.org is not reachable (corporate networks).
+    - Copies each new assessment report to artifacts/02-code-insights/ (the Modernize CLI keeps its
+      outputs out of git in the application repository).
+
+.EXAMPLE
+    ./scripts/modernize.ps1 assess --source . --format markdown --no-tty
+    ./scripts/modernize.ps1 plan create "Move to App Service and SQL Managed Instance" --plan-name to-azure
+#>
+param([Parameter(ValueFromRemainingArguments)][string[]]$Arguments)
+
+. (Join-Path $PSScriptRoot 'lib\common.ps1')
+$config = Import-DemoConfig
+
+$exe = Join-Path $env:LOCALAPPDATA 'Programs\modernize\modernize.exe'
+if (-not (Test-Path -LiteralPath $exe)) { throw 'Modernize CLI not installed: winget install GitHub.Copilot.modernization.agent' }
+$app = Read-State 'app'
+if (-not $app -or -not (Test-Path -LiteralPath (Join-Path $app.clone '.git'))) { throw 'No contoso-orders clone: run the App phase first.' }
+
+# .NET AppCAT, used by the assessment.
+$toolPath = Join-Path $env:LOCALAPPDATA 'Microsoft\VisualStudio\AppModernizationExtension\Tools'
+if (-not (Test-Path -LiteralPath (Join-Path $toolPath 'appcat.exe'))) {
+    $feed = (& dotnet nuget list source --format Short 2>$null | Where-Object { $_ -match '^\s*E\s+(\S+)' } | ForEach-Object { $Matches[1] } | Select-Object -First 1)
+    if (-not $feed) { $feed = 'https://api.nuget.org/v3/index.json' }
+    & dotnet tool install --tool-path $toolPath --source $feed dotnet-appcat | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "Cannot install dotnet-appcat from $feed." }
+    Write-Done "dotnet-appcat installed from $feed"
+}
+
+$reports = Join-Path $app.clone '.github\modernize\assessment'
+$before = @(Get-ChildItem -LiteralPath $reports -Directory -ErrorAction SilentlyContinue | ForEach-Object Name)
+
+# Child process without the variables of the calling Copilot CLI session.
+$saved = @{}
+Get-ChildItem env: | Where-Object { $_.Name -eq 'COPILOT_CLI' -or $_.Name -like 'COPILOT_*' } | ForEach-Object {
+    $saved[$_.Name] = $_.Value
+    Remove-Item "env:$($_.Name)"
+}
+Push-Location $app.clone
+try {
+    & $exe @Arguments
+    $code = $LASTEXITCODE
+}
+finally {
+    Pop-Location
+    foreach ($k in $saved.Keys) { Set-Item "env:$k" $saved[$k] }
+}
+
+$new = @(Get-ChildItem -LiteralPath $reports -Directory -ErrorAction SilentlyContinue | Where-Object { $before -notcontains $_.Name } | Sort-Object Name)
+if ($new.Count -gt 0) {
+    $target = Join-Path (Get-ArtifactsDir) '02-code-insights'
+    if (Test-Path -LiteralPath $target) { Remove-Item -LiteralPath $target -Recurse -Force }
+    Copy-Item -LiteralPath $new[-1].FullName -Destination $target -Recurse
+    Protect-ArtifactPaths -Path $target -LocalPath $app.clone -Placeholder '<contoso-orders>'
+    Write-Done "Assessment report copied to artifacts/02-code-insights"
+}
+exit $code

@@ -109,6 +109,17 @@ function Save-Artifact([string]$Name, $Content) {
     else { $Content | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $path -Encoding utf8 }
 }
 
+# Replaces a local path (which contains the Windows user name) with a placeholder in copied reports.
+function Protect-ArtifactPaths([string]$Path, [string]$LocalPath, [string]$Placeholder) {
+    $variants = @($LocalPath, $LocalPath.Replace('\', '\\'), $LocalPath.Replace('\', '/')) | Sort-Object Length -Descending -Unique
+    foreach ($file in Get-ChildItem -LiteralPath $Path -Recurse -File -Include *.json, *.md, *.html, *.txt) {
+        $text = Get-Content -Raw -LiteralPath $file.FullName
+        $clean = $text
+        foreach ($v in $variants) { $clean = $clean.Replace($v, $Placeholder) }
+        if ($clean -ne $text) { Set-Content -LiteralPath $file.FullName -Value $clean -NoNewline -Encoding utf8 }
+    }
+}
+
 function Read-Artifact([string]$Name) {
     $path = Join-Path (Get-ArtifactsDir) $Name
     if (-not (Test-Path -LiteralPath $path)) { return $null }

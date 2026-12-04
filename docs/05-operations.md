@@ -55,3 +55,5 @@ In short: a single script, `scripts/demo.ps1`, split into phases. Every phase ca
 | A Run Command returns an old result | Azure does not run an unchanged managed Run Command again | Already handled: each call gets a unique marker |
 | The appliance VM shows "VM agent not ready", or stays "Updating" | The appliance installer turns off the Azure agent, by design | Expected ([ADR 0007](adr/0007-appliance-without-azure-agent.md)). Manage this VM through Bastion |
 | Azure sign-in requested again | The token in the isolated profile expired | Open the link shown and enter the device code |
+| Modernize CLI: "Could not determine the installed GitHub Copilot CLI version" | Started from a Copilot CLI session, it uses that session's Copilot CLI | Use `scripts/modernize.ps1` |
+| Modernize CLI: "Failed to install .NET AppCAT tool" | nuget.org blocked on the corporate network | Use `scripts/modernize.ps1` |
