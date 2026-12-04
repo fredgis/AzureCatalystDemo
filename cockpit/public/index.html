@@ -43,11 +43,109 @@
           <button class="tab" role="tab" type="button" id="tab-before" data-view="before" aria-selected="false" aria-controls="arch-figure">Before</button>
           <button class="tab" role="tab" type="button" id="tab-during" data-view="during" aria-selected="true" aria-controls="arch-figure">During the migration, live</button>
           <button class="tab" role="tab" type="button" id="tab-after" data-view="after" aria-selected="false" aria-controls="arch-figure">After</button>
+          <button class="tab" role="tab" type="button" id="tab-tools" data-view="tools" aria-selected="false" aria-controls="arch-tools">Tools &amp; roles</button>
         </div>
       </div>
       <div class="arch-body">
         <div class="arch-figure" id="arch-figure" role="tabpanel" aria-labelledby="tab-during"></div>
         <ol class="arch-legend" id="arch-legend"></ol>
+        <div class="arch-tools" id="arch-tools" role="tabpanel" aria-labelledby="tab-tools" hidden>
+          <p class="tools-lead">
+            <strong>Three complementary layers, not an either-or choice:</strong>
+            Azure Catalyst sees and migrates what runs in production; Modernize CLI adapts the code when source is available; SQL skills decide and prove.
+          </p>
+
+          <div class="layers-grid" aria-label="The three migration layers">
+            <article class="layer-box t-catalyst">
+              <header class="layer-head">
+                <span class="layer-icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-catalyst"/></svg></span>
+                <div>
+                  <h3>Azure Catalyst</h3>
+                  <span class="layer-scope">Portfolio &amp; production · Steps 1 &amp; 5</span>
+                </div>
+              </header>
+              <p class="layer-when">Always there, even without source code.</p>
+              <ul class="layer-points">
+                <li>Observes what runs: servers, SQL Server, databases, IIS, dependencies, performance, and cost.</li>
+                <li>Orchestrates migration waves and database migration (DMS).</li>
+                <li>Covers black-box workloads: VM rehost, SQL replatform, off-the-shelf apps.</li>
+              </ul>
+            </article>
+
+            <div class="layer-join" aria-hidden="true"><svg class="icon"><use href="icons.svg#i-arrow"/></svg></div>
+
+            <article class="layer-box t-modernize">
+              <header class="layer-head">
+                <span class="layer-icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-code"/></svg></span>
+                <div>
+                  <h3>Modernize CLI</h3>
+                  <span class="layer-scope">Application code · Steps 2 &amp; 4</span>
+                </div>
+              </header>
+              <p class="layer-when">Whenever source code is available (Git or local folder).</p>
+              <ul class="layer-points">
+                <li>Reads and transforms .NET, Java, and JS/TS code for Azure.</li>
+                <li>Handles managed identity, secrets, framework upgrades, and pull requests.</li>
+                <li>Does not see infrastructure or SQL Server internals.</li>
+              </ul>
+            </article>
+
+            <div class="layer-join" aria-hidden="true"><svg class="icon"><use href="icons.svg#i-arrow"/></svg></div>
+
+            <article class="layer-box t-skills">
+              <header class="layer-head">
+                <span class="layer-icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-sparkle"/></svg></span>
+                <div>
+                  <h3>SQL skills</h3>
+                  <span class="layer-scope">Decision &amp; governance · Steps 3 &amp; 6</span>
+                </div>
+              </header>
+              <p class="layer-when">Covers what neither Catalyst nor Modernize does alone.</p>
+              <ul class="layer-points">
+                <li>Picks target and migration method from Catalyst, code insights, and business constraints.</li>
+                <li>Builds and verifies the prerequisite checklist before Go/No-Go.</li>
+                <li>Validates tables and row counts after cutover.</li>
+              </ul>
+            </article>
+          </div>
+
+          <section class="webapp-split" aria-labelledby="webapp-split-title">
+            <div class="webapp-split-head">
+              <h3 id="webapp-split-title">For the web application alone: with or without source code?</h3>
+              <span class="hint">Runtime visibility vs. source-code modernization</span>
+            </div>
+
+            <div class="webapp-paths">
+              <div class="path-card">
+                <div class="path-flow">
+                  <span class="path-pill"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-server"/></svg>No source code</span>
+                  <svg class="icon path-arrow" aria-hidden="true"><use href="icons.svg#i-arrow"/></svg>
+                  <span class="chip t-catalyst"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-catalyst"/></svg>Catalyst alone</span>
+                </div>
+                <p>Or when no code change is wanted. Inspects the production runtime (IIS or Tomcat, AppPool, bindings, performance, App Service sizing) and can move binaries as-is to App Service on VMware.</p>
+              </div>
+
+              <div class="path-card">
+                <div class="path-flow">
+                  <span class="path-pill"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-repo"/></svg>Git or local source</span>
+                  <svg class="icon path-arrow" aria-hidden="true"><use href="icons.svg#i-arrow"/></svg>
+                  <span class="chip t-modernize"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-code"/></svg>Modernize CLI</span>
+                </div>
+                <p>Inspects inside the code (Web.config, packages, OS calls, SQL authentication) and rewrites the application for Azure: managed identity, Key Vault, .NET upgrade, or containerization.</p>
+              </div>
+            </div>
+
+            <div class="path-bridge">
+              <div class="path-bridge-badges">
+                <span class="chip t-catalyst"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-catalyst"/></svg>Catalyst</span>
+                <span class="bridge-plus" aria-hidden="true">+</span>
+                <span class="chip t-modernize"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-code"/></svg>Modernize CLI</span>
+                <span class="bridge-tag">Add code insights</span>
+              </div>
+              <p>Used together, Catalyst folds Modernize CLI code findings into its IIS runtime view to refine App Service readiness and estimate remediation effort.</p>
+            </div>
+          </section>
+        </div>
 
       </div>
     </section>

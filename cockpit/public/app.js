@@ -229,11 +229,17 @@ function showArchitecture(view) {
     tab.setAttribute('aria-selected', String(on));
     tab.tabIndex = on ? 0 : -1;
   }
+  const isTools = view === 'tools';
   const figure = $('arch-figure');
+  const legend = $('arch-legend');
+  const tools = $('arch-tools');
+  figure.hidden = isTools;
+  legend.hidden = isTools;
+  if (tools) tools.hidden = !isTools;
+  if (isTools) return;
   figure.setAttribute('aria-labelledby', `tab-${view}`);
   figure.replaceChildren(archSvgs[view]);
   const d = Architecture.DIAGRAMS[view];
-  const legend = $('arch-legend');
   legend.replaceChildren();
   for (const item of d.legend) {
     const li = el('li');
@@ -603,7 +609,7 @@ function restoreUi() {
   try { ui = JSON.parse(sessionStorage.getItem(UI_KEY) || 'null'); } catch (e) { /* ignored */ }
   sessionStorage.removeItem(UI_KEY);
   if (!ui) return;
-  if (Architecture.DIAGRAMS[ui.archView]) archView = ui.archView;
+  if (Architecture.DIAGRAMS[ui.archView] || ui.archView === 'tools') archView = ui.archView;
   selectedStep = ui.selectedStep ?? null;
   focusPinned = Boolean(ui.focusPinned);
   for (const id of ui.open || []) { const d = $(id); if (d) d.open = true; }
