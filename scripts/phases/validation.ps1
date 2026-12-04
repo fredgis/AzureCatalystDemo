@@ -72,6 +72,10 @@ foreach ($db in $check.databases) {
     if ($db.result -eq 'Passed') { Write-Ok $line } else { Write-Attention "$($db.database): $($db.result) $($db | ConvertTo-Json -Compress -Depth 5)" }
 }
 
+if ($env:DEMO_VALIDATE_COLLECT_ONLY -eq '1') {
+    Write-Done "Snapshot collected in artifacts/06-validation-script.json ($($check.result)); handed to validate-post-migration-data"
+    return
+}
 if ($skillReport) {
     Save-Artifact '06-validation.md' $skillReport
     Write-Done 'Skill report kept in artifacts/06-validation.md, script check in artifacts/06-validation-script.json'
