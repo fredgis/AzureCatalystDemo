@@ -45,5 +45,10 @@
   },
   "bastion": {
     "sku": "Developer"
+  },
+  "catalyst": {
+    "projectName": "contoso-catalyst",
+    "location": "swedencentral",
+    "applianceName": "contosoappl"
   }
 }

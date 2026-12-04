@@ -290,7 +290,7 @@
     else setNode(svg, 'appliance', 'todo', 'to check', 'Not checked inside the VMs yet: use Check.');
 
     const cat = st.catalyst;
-    if (!cat) setNode(svg, 'catalyst', 'todo', 'project to create', 'Manual step, once: create the Azure Catalyst project in the FGI-CATALYSTDEMO resource group (docs/06-preparation.md, step 6).');
+    if (!cat) setNode(svg, 'catalyst', 'todo', 'project to create', 'Created by the Catalyst phase: ./scripts/demo.ps1 -Phase Catalyst (docs/06-preparation.md, step 6).');
     else setNode(svg, 'catalyst', cat.discovered ? 'ok' : 'warn', `${cat.discovered} server(s) discovered`);
 
     const run = st.run && st.run.source === 'current' ? Object.fromEntries(st.run.items.map((i) => [i.key, i])) : {};

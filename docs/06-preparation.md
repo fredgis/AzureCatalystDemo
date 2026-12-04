@@ -19,11 +19,15 @@ In short: the order of operations, from deployment to rehearsal. Manual steps ar
 | 13 | D-1 | Catalyst wave and full rehearsal, then Reset | Catalyst portal, `demo.ps1 -Phase Reset` |
 | 14 | D-day | Final check | Cockpit: "Ready for the demo" |
 
-## Step 6: Catalyst project (manual, about 5 minutes)
+## Step 6: Catalyst project (script, under a minute)
 
-1. In the Azure portal, open **Azure Catalyst** and create a project in the `FGI-CATALYSTDEMO` resource group.
-2. In the project, choose **Discover** with an appliance, for **physical servers** ("Physical or other").
-3. Name the appliance `contosoappl`, select **Generate key**, and keep the key for step 8.
+```powershell
+./scripts/demo.ps1 -Phase Catalyst
+```
+
+It creates the Azure Catalyst project `contoso-catalyst` in the `FGI-CATALYSTDEMO` resource group, with its discovery, assessment and migration tools, through Azure Resource Manager (the same resources as the portal). Run again, it changes nothing.
+
+Then the appliance key: in the project, **Discover** with an appliance, for **physical servers** ("Physical or other"), appliance name `contosoappl`, **Generate key**. Keep the key for step 8.
 
 ## Step 7: private access to the Catalyst Key Vault
 

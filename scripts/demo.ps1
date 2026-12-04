@@ -15,7 +15,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)]
-    [ValidateSet('Bootstrap', 'Infra', 'Source', 'App', 'Appliance', 'Status', 'Start', 'Stop',
+    [ValidateSet('Bootstrap', 'Infra', 'Source', 'App', 'Catalyst', 'Appliance', 'Status', 'Start', 'Stop',
         'Deploy', 'Prepare', 'Freeze', 'Backup', 'Restore', 'Cutover', 'Validation', 'Evidence', 'Reset', 'Teardown')]
     [string]$Phase,
 

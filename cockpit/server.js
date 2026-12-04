@@ -21,7 +21,7 @@ const RESULT_FILE = /\.(md|json|txt|html)$/i;
 const IDLE_SECONDS = Number(process.env.COCKPIT_REFRESH_SECONDS ?? 60);
 const BUSY_SECONDS = Number(process.env.COCKPIT_REFRESH_BUSY_SECONDS ?? 15);
 const VIEWER_GONE_MS = 3 * 60 * 1000;
-const ALLOWED_PHASES = new Set(['Status', 'Start', 'Stop', 'Reset', 'Source', 'App', 'Appliance',
+const ALLOWED_PHASES = new Set(['Status', 'Start', 'Stop', 'Reset', 'Source', 'App', 'Catalyst', 'Appliance',
   'Prepare', 'Freeze', 'Backup', 'Restore', 'Cutover', 'Validation', 'Evidence']);
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png' };
 

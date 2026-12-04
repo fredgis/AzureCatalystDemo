@@ -29,7 +29,7 @@ Last update: December 4, 2026.
 
 ## Next, in order
 
-1. **Manual, portal**: create the Catalyst project and generate the appliance key ([06-preparation.md](06-preparation.md), step 6).
+1. **Done by script** (`Catalyst` phase): the Catalyst project `contoso-catalyst` and its tools. **Next**: generate the appliance key, by script if possible ([06-preparation.md](06-preparation.md), step 6).
 2. **Script**: `Appliance` phase again, then **manual, Bastion**: register the appliance and start the discovery (step 8).
 3. **Skills**: once Catalyst has assessed the server, add its assessment and baseline to the evidence, then run the prerequisite plan once more. The target verdict is `ready`, after the sign-off in the wave.
 4. **Catalyst wave**: build it with the approval and manual steps of [02-demo-flow.md](02-demo-flow.md), rehearse, then `Reset`.
