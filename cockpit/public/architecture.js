@@ -113,7 +113,6 @@
       edges: [
         { id: 'discovery', step: 1, badge: true, points: [[414, 225], [600, 225], [600, 126]], label: 'inventory, performance', at: [446, 210] },
         { id: 'winrm', step: 1, dashed: true, points: [[380, 302], [380, 352]] },
-        { id: 'insights', step: 2, badge: true, dashed: true, points: [[846, 42], [636, 42]], label: 'code insights', at: [700, 26] },
         { id: 'pr', step: 4, badge: true, points: [[914, 42], [1072, 42]], label: 'pull request', at: [948, 26] },
         { id: 'deploy', step: 4, badge: true, points: [[1100, 112], [1100, 196]], label: 'deploy', at: [1132, 154] },
         { id: 'backup', step: 5, badge: true, points: [[414, 385], [784, 385]], label: 'final backups', at: [446, 369] },
@@ -122,11 +121,12 @@
         { id: 'validate', step: 6, badge: true, dashed: true, points: [[380, 464], [380, 530], [1100, 530], [1100, 486]], label: 'same tables, same rows?', at: [560, 514] },
       ],
       badges: [
+        { n: 2, step: 2, x: 1062, y: 14 },
         { n: 3, step: 3, x: 841, y: 14 },
       ],
       legend: [
         { n: 1, step: 1, text: 'The appliance sends the inventory and the performance of the server to Catalyst.' },
-        { n: 2, step: 2, text: 'The Modernize CLI sends its analysis of the website code to Catalyst.' },
+        { n: 2, step: 2, text: 'The Modernize CLI reads the website code in GitHub, as it runs on the old server (tag legacy-2014). Not sent to Catalyst yet.' },
         { n: 3, step: 3, text: 'The SQL skills choose the target and list the prerequisites.' },
         { n: 4, step: 4, text: 'The modernized code goes to GitHub as a pull request, then to App Service.' },
         { n: 5, step: 5, text: 'The Catalyst wave moves the databases: final backups, then a restore on SQL Managed Instance.' },
@@ -325,7 +325,6 @@
     const sqlSeen = Boolean(cat && cat.discovered && (cat.sqlDatabases || []).length);
     setEdge(svg, 'discovery', gate(1, registered && on(apl) ? (sqlSeen ? 'done' : 'active') : null));
     setEdge(svg, 'winrm', gate(1, registered && on(apl) ? 'done' : null));
-    setEdge(svg, 'insights', gate(2, 'active'));
     setEdge(svg, 'pr', gate(4, deployed ? 'done' : 'active'));
     setEdge(svg, 'deploy', gate(4, deployed ? 'done' : 'active'));
     setEdge(svg, 'backup', gate(5, backedUp || migrated ? 'done' : 'active'));
@@ -343,7 +342,7 @@
   // The demo in 6 steps, for the README: who acts, what the audience sees, how long it takes.
   const FLOW = [
     { n: 1, title: 'Discover', tool: 'catalyst', toolName: 'Azure Catalyst', icon: 'az-migrate', see: ['The server, its databases', 'and its website appear'], min: 5 },
-    { n: 2, title: 'Read the code', tool: 'modernize', toolName: 'Modernize CLI', icon: 'gh-copilot', see: ['What must change in the', 'code, shown in Catalyst'], min: 4 },
+    { n: 2, title: 'Read the code', tool: 'modernize', toolName: 'Modernize CLI', icon: 'gh-copilot', see: ['What must change in the', 'code of the old website'], min: 4 },
     { n: 3, title: 'Decide', tool: 'skills', toolName: 'SQL skills', icon: 'az-sqlserver', see: ['The target, the method', 'and the checklist'], min: 8 },
     { n: 4, title: 'Adapt the code', tool: 'modernize', toolName: 'Modernize CLI', icon: 'gh-copilot', see: ['A pull request: no more', 'password in the code'], min: 5 },
     { n: 5, title: 'Migrate', tool: 'catalyst', toolName: 'Catalyst wave', icon: 'az-migrate', see: ['The databases move, the', 'new website opens'], min: 10 },

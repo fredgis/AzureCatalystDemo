@@ -269,7 +269,7 @@ $seen = "Server, SQL Server and its 2 databases$(if ([int](Get-Val $status 'cata
 $steps = @(
     [ordered]@{ id = 1; title = 'Discover'; tool = 'Catalyst'; done = ($discovered -and $sqlSeen -and $assessed)
         summary = $(if ($discovered -and $sqlSeen -and $assessed) { "$seen; assessed for Azure SQL" } elseif ($discovered -and $sqlSeen) { "$seen discovered; Azure SQL assessment to create in Catalyst" } elseif ($discovered) { 'Server found; SQL inventory in progress' } elseif ($status.catalyst) { 'Discovery in progress' } else { 'Catalyst project to create' }) },
-    [ordered]@{ id = 2; title = 'Read the code'; tool = 'Catalyst + Modernize CLI'; done = $chain['assess']
+    [ordered]@{ id = 2; title = 'Read the code'; tool = 'Modernize CLI'; done = $chain['assess']
         summary = $(if ($chain['assess']) { 'Code analysed by the Modernize CLI' } elseif ($rerun['assess']) { $again } elseif ($status.artifacts.Contains('codeInsights')) { 'Rehearsed; run it in the Live CLI' } else { 'Code analysis to run' }) },
     [ordered]@{ id = 3; title = 'Decide'; tool = 'SQL skills'; done = ($chain['recommend'] -and $chain['prerequisites'])
         summary = $(if ($chain['recommend'] -and -not $hasTarget) { "$decision; $(if ($assessed) { 'no target yet: see what separates them in the recommendation' } else { 'no target until Catalyst has assessed the databases' })" } elseif ($chain['recommend'] -and $chain['prerequisites']) { "$decision; $verdictText" } elseif ($chain['recommend']) { "$decision; checklist to build" } elseif ($rerun['recommend']) { $again } elseif ($status.artifacts.Contains('recommendation')) { 'Rehearsed; run it in the Live CLI' } else { 'Recommendation to ask for' }) },

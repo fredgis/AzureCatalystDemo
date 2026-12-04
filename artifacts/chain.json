@@ -1,6 +1,13 @@
 {
   "description": "Register of the chain: what each step of the live CLI panel read and wrote, by sha256 (scripts/lib/common.ps1, Save-ChainStep).",
   "steps": {
+    "assess": {
+      "at": "2026-12-04T19:20:02Z",
+      "inputs": {},
+      "outputs": {
+        "artifacts/02-code-insights/aggregate-report.json": "3c390cc11aff16205ed784629f642f388e6904ec4c89d2925f0fdc8b0229b714"
+      }
+    },
     "recommend": {
       "at": "2026-12-04T18:33:47Z",
       "inputs": {

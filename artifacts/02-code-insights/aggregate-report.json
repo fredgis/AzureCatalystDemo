@@ -2,8 +2,8 @@
   "version": "1.0.0",
   "producer": "GitHub Copilot Modernization CLI",
   "metadata": {
-    "analysisStartTime": "2026-12-04T18:24:29.7075475Z",
-    "analysisEndTime": "2026-12-04T18:24:29.7075475Z",
+    "analysisStartTime": "2026-12-04T19:19:47.0526005Z",
+    "analysisEndTime": "2026-12-04T19:19:47.0526005Z",
     "privacyMode": "Restricted",
     "privacyModeHelpUrl": "https://go.microsoft.com/fwlink/?linkid=2271074",
     "targetIds": [
@@ -46,21 +46,20 @@
   "summary": {
     "totalProjects": 1,
     "totalIssues": 5,
-    "totalIncidents": 12,
-    "totalEffort": 18,
+    "totalIncidents": 35,
+    "totalEffort": 103,
     "charts": {
       "severity": {
         "mandatory": 0,
-        "optional": 10,
+        "optional": 33,
         "potential": 2,
         "information": 0
       },
       "category": {
         "Scale": 1,
-        "Database": 1,
+        "Database": 32,
         "Security": 1,
-        "Local": 1,
-        "Perf": 8
+        "Local": 1
       }
     }
   },
@@ -68,7 +67,7 @@
     {
       "path": "ContosoOrders\\ContosoOrders.csproj",
       "issues": 5,
-      "storyPoints": 18,
+      "storyPoints": 103,
       "properties": {
         "appName": "ContosoOrders",
         "frameworks": [
@@ -89,7 +88,7 @@
       "incidents": [
         {
           "ruleId": "Scale.0001",
-          "incidentId": "8b4d851e-8e5f-4391-aadc-63dd04d2c184",
+          "incidentId": "4f2b3e49-edbc-474c-ba5b-4f53bf6e80a7",
           "location": "ContosoOrders\\ContosoOrders.csproj",
           "locationKind": "File",
           "targets": {
@@ -130,7 +129,7 @@
         },
         {
           "ruleId": "Database.0002",
-          "incidentId": "992b2377-4875-4642-a8b6-1ee41365fa95",
+          "incidentId": "35a69b2c-ac11-4274-9ac4-5aaeede26b81",
           "location": "ContosoOrders\\Web.config",
           "locationKind": "File",
           "targets": {
@@ -170,10 +169,1341 @@
           "labels": []
         },
         {
-          "ruleId": "Security.0002",
-          "incidentId": "4bc6b211-de47-4439-b4bd-5f6badf0adfe",
+          "ruleId": "Database.0003",
+          "incidentId": "750172df-7134-4708-a936-6296586b4077",
           "location": "ContosoOrders\\Web.config",
           "locationKind": "File",
+          "targets": {
+            "AppService.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppService.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "ACA": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceManagedInstance.Windows": {
+              "severity": "optional",
+              "effort": 3
+            }
+          },
+          "labels": []
+        },
+        {
+          "ruleId": "Security.0002",
+          "incidentId": "47efa672-643d-43a4-b580-566222092531",
+          "location": "ContosoOrders\\Web.config",
+          "locationKind": "File",
+          "targets": {
+            "AppService.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppService.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "ACA": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceManagedInstance.Windows": {
+              "severity": "optional",
+              "effort": 3
+            }
+          },
+          "labels": []
+        },
+        {
+          "ruleId": "Database.0003",
+          "incidentId": "b499babc-8ce1-4cab-8e1f-69f315fa2f21",
+          "location": "ContosoOrders\\App_Code\\OrdersRepository.cs",
+          "locationKind": "File",
+          "line": 17,
+          "column": 12,
+          "targets": {
+            "AppService.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppService.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "ACA": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceManagedInstance.Windows": {
+              "severity": "optional",
+              "effort": 3
+            }
+          },
+          "labels": []
+        },
+        {
+          "ruleId": "Database.0003",
+          "incidentId": "a185aa04-da7a-4000-bd65-7f7ae9facddb",
+          "location": "ContosoOrders\\App_Code\\OrdersRepository.cs",
+          "locationKind": "File",
+          "line": 17,
+          "column": 35,
+          "targets": {
+            "AppService.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppService.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "ACA": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceManagedInstance.Windows": {
+              "severity": "optional",
+              "effort": 3
+            }
+          },
+          "labels": []
+        },
+        {
+          "ruleId": "Database.0003",
+          "incidentId": "9f5cf08d-1626-43c9-90d9-f19b833db313",
+          "location": "ContosoOrders\\App_Code\\OrdersRepository.cs",
+          "locationKind": "File",
+          "line": 138,
+          "column": 48,
+          "targets": {
+            "AppService.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppService.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "ACA": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceManagedInstance.Windows": {
+              "severity": "optional",
+              "effort": 3
+            }
+          },
+          "labels": []
+        },
+        {
+          "ruleId": "Database.0003",
+          "incidentId": "a3214a2d-0e5f-4234-8c2f-3d2c56092341",
+          "location": "ContosoOrders\\App_Code\\OrdersRepository.cs",
+          "locationKind": "File",
+          "line": 15,
+          "column": 23,
+          "targets": {
+            "AppService.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppService.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "ACA": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceManagedInstance.Windows": {
+              "severity": "optional",
+              "effort": 3
+            }
+          },
+          "labels": []
+        },
+        {
+          "ruleId": "Database.0003",
+          "incidentId": "c09747d8-6cc9-4475-b9b2-74eb5eece47c",
+          "location": "ContosoOrders\\App_Code\\OrdersRepository.cs",
+          "locationKind": "File",
+          "line": 29,
+          "column": 23,
+          "targets": {
+            "AppService.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppService.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "ACA": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceManagedInstance.Windows": {
+              "severity": "optional",
+              "effort": 3
+            }
+          },
+          "labels": []
+        },
+        {
+          "ruleId": "Database.0003",
+          "incidentId": "82c9629d-d30d-4d11-83ff-acf5b7a12444",
+          "location": "ContosoOrders\\App_Code\\OrdersRepository.cs",
+          "locationKind": "File",
+          "line": 29,
+          "column": 44,
+          "targets": {
+            "AppService.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppService.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "ACA": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceManagedInstance.Windows": {
+              "severity": "optional",
+              "effort": 3
+            }
+          },
+          "labels": []
+        },
+        {
+          "ruleId": "Database.0003",
+          "incidentId": "9ec7c9fe-a202-4a98-afe4-924133d67261",
+          "location": "ContosoOrders\\App_Code\\OrdersRepository.cs",
+          "locationKind": "File",
+          "line": 93,
+          "column": 23,
+          "targets": {
+            "AppService.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppService.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "ACA": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceManagedInstance.Windows": {
+              "severity": "optional",
+              "effort": 3
+            }
+          },
+          "labels": []
+        },
+        {
+          "ruleId": "Database.0003",
+          "incidentId": "8cbc7fe8-fd18-409a-80b6-1568ce657206",
+          "location": "ContosoOrders\\App_Code\\OrdersRepository.cs",
+          "locationKind": "File",
+          "line": 93,
+          "column": 44,
+          "targets": {
+            "AppService.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppService.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "ACA": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceManagedInstance.Windows": {
+              "severity": "optional",
+              "effort": 3
+            }
+          },
+          "labels": []
+        },
+        {
+          "ruleId": "Database.0003",
+          "incidentId": "4ac24c16-7f78-463c-b168-c762107d671f",
+          "location": "ContosoOrders\\App_Code\\OrdersRepository.cs",
+          "locationKind": "File",
+          "line": 42,
+          "column": 23,
+          "targets": {
+            "AppService.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppService.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "ACA": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceManagedInstance.Windows": {
+              "severity": "optional",
+              "effort": 3
+            }
+          },
+          "labels": []
+        },
+        {
+          "ruleId": "Database.0003",
+          "incidentId": "b19007d4-176f-428d-a47b-e72ce85283b8",
+          "location": "ContosoOrders\\App_Code\\OrdersRepository.cs",
+          "locationKind": "File",
+          "line": 42,
+          "column": 44,
+          "targets": {
+            "AppService.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppService.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "ACA": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceManagedInstance.Windows": {
+              "severity": "optional",
+              "effort": 3
+            }
+          },
+          "labels": []
+        },
+        {
+          "ruleId": "Database.0003",
+          "incidentId": "776a5b6b-7502-444d-91f6-ed0681b67c52",
+          "location": "ContosoOrders\\App_Code\\OrdersRepository.cs",
+          "locationKind": "File",
+          "line": 144,
+          "column": 19,
+          "targets": {
+            "AppService.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppService.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "ACA": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceManagedInstance.Windows": {
+              "severity": "optional",
+              "effort": 3
+            }
+          },
+          "labels": []
+        },
+        {
+          "ruleId": "Database.0003",
+          "incidentId": "e94ba715-00e0-44ea-8c0a-2131164c6c98",
+          "location": "ContosoOrders\\App_Code\\OrdersRepository.cs",
+          "locationKind": "File",
+          "line": 144,
+          "column": 40,
+          "targets": {
+            "AppService.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppService.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "ACA": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceManagedInstance.Windows": {
+              "severity": "optional",
+              "effort": 3
+            }
+          },
+          "labels": []
+        },
+        {
+          "ruleId": "Database.0003",
+          "incidentId": "0c167f7b-060d-4360-8521-15879dcf3256",
+          "location": "ContosoOrders\\App_Code\\OrdersRepository.cs",
+          "locationKind": "File",
+          "line": 120,
+          "column": 19,
+          "targets": {
+            "AppService.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppService.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "ACA": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceManagedInstance.Windows": {
+              "severity": "optional",
+              "effort": 3
+            }
+          },
+          "labels": []
+        },
+        {
+          "ruleId": "Database.0003",
+          "incidentId": "e61ff6a8-1108-4ab0-8aa7-4e2d785a744e",
+          "location": "ContosoOrders\\App_Code\\OrdersRepository.cs",
+          "locationKind": "File",
+          "line": 120,
+          "column": 40,
+          "targets": {
+            "AppService.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppService.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "ACA": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceManagedInstance.Windows": {
+              "severity": "optional",
+              "effort": 3
+            }
+          },
+          "labels": []
+        },
+        {
+          "ruleId": "Database.0003",
+          "incidentId": "030fd11f-b50c-4276-b0d6-a47960319799",
+          "location": "ContosoOrders\\App_Code\\OrdersRepository.cs",
+          "locationKind": "File",
+          "line": 86,
+          "column": 23,
+          "targets": {
+            "AppService.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppService.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "ACA": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceManagedInstance.Windows": {
+              "severity": "optional",
+              "effort": 3
+            }
+          },
+          "labels": []
+        },
+        {
+          "ruleId": "Database.0003",
+          "incidentId": "e1675f60-4b8d-4489-a6e5-23c267b0dbf6",
+          "location": "ContosoOrders\\App_Code\\OrdersRepository.cs",
+          "locationKind": "File",
+          "line": 86,
+          "column": 44,
+          "targets": {
+            "AppService.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppService.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "ACA": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceManagedInstance.Windows": {
+              "severity": "optional",
+              "effort": 3
+            }
+          },
+          "labels": []
+        },
+        {
+          "ruleId": "Database.0003",
+          "incidentId": "88b3483c-ded6-4012-a830-1bba3f0f01f0",
+          "location": "ContosoOrders\\App_Code\\OrdersRepository.cs",
+          "locationKind": "File",
+          "line": 68,
+          "column": 23,
+          "targets": {
+            "AppService.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppService.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "ACA": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceManagedInstance.Windows": {
+              "severity": "optional",
+              "effort": 3
+            }
+          },
+          "labels": []
+        },
+        {
+          "ruleId": "Database.0003",
+          "incidentId": "3a1401bf-82a0-4087-95c9-13a0b3a1bfa6",
+          "location": "ContosoOrders\\App_Code\\OrdersRepository.cs",
+          "locationKind": "File",
+          "line": 68,
+          "column": 44,
+          "targets": {
+            "AppService.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppService.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "ACA": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceManagedInstance.Windows": {
+              "severity": "optional",
+              "effort": 3
+            }
+          },
+          "labels": []
+        },
+        {
+          "ruleId": "Database.0003",
+          "incidentId": "37d7269c-f067-43e7-8650-9f63db5d5f26",
+          "location": "ContosoOrders\\App_Code\\OrdersRepository.cs",
+          "locationKind": "File",
+          "line": 62,
+          "column": 23,
+          "targets": {
+            "AppService.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppService.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "ACA": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceManagedInstance.Windows": {
+              "severity": "optional",
+              "effort": 3
+            }
+          },
+          "labels": []
+        },
+        {
+          "ruleId": "Database.0003",
+          "incidentId": "f6de8acd-eaa1-494e-abb7-2bbcbd957216",
+          "location": "ContosoOrders\\App_Code\\OrdersRepository.cs",
+          "locationKind": "File",
+          "line": 62,
+          "column": 44,
+          "targets": {
+            "AppService.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppService.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "ACA": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceManagedInstance.Windows": {
+              "severity": "optional",
+              "effort": 3
+            }
+          },
+          "labels": []
+        },
+        {
+          "ruleId": "Database.0003",
+          "incidentId": "73f234f9-bdda-40c3-980c-d32ca1e2a52d",
+          "location": "ContosoOrders\\App_Code\\OrdersRepository.cs",
+          "locationKind": "File",
+          "line": 25,
+          "column": 19,
+          "targets": {
+            "AppService.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppService.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "ACA": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceManagedInstance.Windows": {
+              "severity": "optional",
+              "effort": 3
+            }
+          },
+          "labels": []
+        },
+        {
+          "ruleId": "Database.0003",
+          "incidentId": "9a62e4e0-a47b-40fb-baf9-a001a9889c22",
+          "location": "ContosoOrders\\App_Code\\OrdersRepository.cs",
+          "locationKind": "File",
+          "line": 82,
+          "column": 19,
+          "targets": {
+            "AppService.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppService.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "ACA": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceManagedInstance.Windows": {
+              "severity": "optional",
+              "effort": 3
+            }
+          },
+          "labels": []
+        },
+        {
+          "ruleId": "Database.0003",
+          "incidentId": "3cd61c64-c6b0-446a-a1d0-960adcee2ab6",
+          "location": "ContosoOrders\\App_Code\\OrdersRepository.cs",
+          "locationKind": "File",
+          "line": 132,
+          "column": 19,
+          "targets": {
+            "AppService.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppService.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "ACA": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceManagedInstance.Windows": {
+              "severity": "optional",
+              "effort": 3
+            }
+          },
+          "labels": []
+        },
+        {
+          "ruleId": "Database.0003",
+          "incidentId": "2a203a42-fb6d-40ed-b8e8-dfe0ee063e95",
+          "location": "ContosoOrders\\App_Code\\OrdersRepository.cs",
+          "locationKind": "File",
+          "line": 119,
+          "column": 19,
+          "targets": {
+            "AppService.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppService.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "ACA": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceManagedInstance.Windows": {
+              "severity": "optional",
+              "effort": 3
+            }
+          },
+          "labels": []
+        },
+        {
+          "ruleId": "Database.0003",
+          "incidentId": "16641a14-cb6c-4452-a637-94513fe02821",
+          "location": "ContosoOrders\\App_Code\\OrdersRepository.cs",
+          "locationKind": "File",
+          "line": 98,
+          "column": 27,
+          "targets": {
+            "AppService.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppService.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "ACA": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceManagedInstance.Windows": {
+              "severity": "optional",
+              "effort": 3
+            }
+          },
+          "labels": []
+        },
+        {
+          "ruleId": "Database.0003",
+          "incidentId": "d8992f63-d553-4d8f-b728-4fbfd4210ca6",
+          "location": "ContosoOrders\\App_Code\\OrdersRepository.cs",
+          "locationKind": "File",
+          "line": 33,
+          "column": 23,
+          "targets": {
+            "AppService.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppService.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "ACA": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceManagedInstance.Windows": {
+              "severity": "optional",
+              "effort": 3
+            }
+          },
+          "labels": []
+        },
+        {
+          "ruleId": "Database.0003",
+          "incidentId": "2588ebb1-a2db-4f4d-90cf-eeecb3e2ae76",
+          "location": "ContosoOrders\\App_Code\\OrdersRepository.cs",
+          "locationKind": "File",
+          "line": 46,
+          "column": 23,
+          "targets": {
+            "AppService.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppService.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "ACA": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceManagedInstance.Windows": {
+              "severity": "optional",
+              "effort": 3
+            }
+          },
+          "labels": []
+        },
+        {
+          "ruleId": "Database.0003",
+          "incidentId": "74899fec-85dd-47f4-aeaf-e376703cda35",
+          "location": "ContosoOrders\\App_Code\\OrdersRepository.cs",
+          "locationKind": "File",
+          "line": 63,
+          "column": 23,
+          "targets": {
+            "AppService.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppService.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "ACA": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceManagedInstance.Windows": {
+              "severity": "optional",
+              "effort": 3
+            }
+          },
+          "labels": []
+        },
+        {
+          "ruleId": "Database.0003",
+          "incidentId": "cee2104e-4b92-4f72-bf9d-cf786b0d9d99",
+          "location": "ContosoOrders\\App_Code\\OrdersRepository.cs",
+          "locationKind": "File",
+          "line": 69,
+          "column": 23,
+          "targets": {
+            "AppService.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppService.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AKS.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "ACA": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Linux": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceContainer.Windows": {
+              "severity": "optional",
+              "effort": 3
+            },
+            "AppServiceManagedInstance.Windows": {
+              "severity": "optional",
+              "effort": 3
+            }
+          },
+          "labels": []
+        },
+        {
+          "ruleId": "Database.0003",
+          "incidentId": "7b2bf196-2d79-447f-810a-52089ecad35a",
+          "location": "ContosoOrders\\App_Code\\OrdersRepository.cs",
+          "locationKind": "File",
+          "line": 147,
+          "column": 19,
           "targets": {
             "AppService.Windows": {
               "severity": "optional",
@@ -212,10 +1542,10 @@
         },
         {
           "ruleId": "Local.0007",
-          "incidentId": "af8b799c-d49a-455a-adb5-ed78fd6af2ef",
+          "incidentId": "dc9fc406-ecb8-432b-8802-5fb3f1d90eaa",
           "location": "ContosoOrders\\App_Code\\OrdersRepository.cs",
           "locationKind": "File",
-          "line": 144,
+          "line": 142,
           "column": 68,
           "targets": {
             "AppService.Windows": {
@@ -248,350 +1578,6 @@
             },
             "AppServiceManagedInstance.Windows": {
               "severity": "information",
-              "effort": 1
-            }
-          },
-          "labels": []
-        },
-        {
-          "ruleId": "Perf.0001",
-          "incidentId": "d7519b2e-11f6-4452-a4f0-46bfd67ec44e",
-          "location": "ContosoOrders\\App_Code\\OrdersRepository.cs",
-          "locationKind": "File",
-          "line": 91,
-          "column": 34,
-          "targets": {
-            "AppService.Windows": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "AppService.Linux": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "AKS.Linux": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "AKS.Windows": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "ACA": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "AppServiceContainer.Linux": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "AppServiceContainer.Windows": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "AppServiceManagedInstance.Windows": {
-              "severity": "optional",
-              "effort": 1
-            }
-          },
-          "labels": []
-        },
-        {
-          "ruleId": "Perf.0001",
-          "incidentId": "8ff80d5e-1952-4dea-a52a-f5eb26be1d57",
-          "location": "ContosoOrders\\App_Code\\OrdersRepository.cs",
-          "locationKind": "File",
-          "line": 128,
-          "column": 39,
-          "targets": {
-            "AppService.Windows": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "AppService.Linux": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "AKS.Linux": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "AKS.Windows": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "ACA": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "AppServiceContainer.Linux": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "AppServiceContainer.Windows": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "AppServiceManagedInstance.Windows": {
-              "severity": "optional",
-              "effort": 1
-            }
-          },
-          "labels": []
-        },
-        {
-          "ruleId": "Perf.0001",
-          "incidentId": "57ca4cc2-fc85-4601-8e68-5368cc71d9ba",
-          "location": "ContosoOrders\\App_Code\\OrdersRepository.cs",
-          "locationKind": "File",
-          "line": 100,
-          "column": 45,
-          "targets": {
-            "AppService.Windows": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "AppService.Linux": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "AKS.Linux": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "AKS.Windows": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "ACA": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "AppServiceContainer.Linux": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "AppServiceContainer.Windows": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "AppServiceManagedInstance.Windows": {
-              "severity": "optional",
-              "effort": 1
-            }
-          },
-          "labels": []
-        },
-        {
-          "ruleId": "Perf.0001",
-          "incidentId": "c8f0e75f-8d56-4290-9be6-f8927814d019",
-          "location": "ContosoOrders\\App_Code\\OrdersRepository.cs",
-          "locationKind": "File",
-          "line": 35,
-          "column": 41,
-          "targets": {
-            "AppService.Windows": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "AppService.Linux": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "AKS.Linux": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "AKS.Windows": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "ACA": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "AppServiceContainer.Linux": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "AppServiceContainer.Windows": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "AppServiceManagedInstance.Windows": {
-              "severity": "optional",
-              "effort": 1
-            }
-          },
-          "labels": []
-        },
-        {
-          "ruleId": "Perf.0001",
-          "incidentId": "dfbdb21b-e539-475e-8595-adfd2819d4a5",
-          "location": "ContosoOrders\\App_Code\\OrdersRepository.cs",
-          "locationKind": "File",
-          "line": 48,
-          "column": 41,
-          "targets": {
-            "AppService.Windows": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "AppService.Linux": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "AKS.Linux": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "AKS.Windows": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "ACA": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "AppServiceContainer.Linux": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "AppServiceContainer.Windows": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "AppServiceManagedInstance.Windows": {
-              "severity": "optional",
-              "effort": 1
-            }
-          },
-          "labels": []
-        },
-        {
-          "ruleId": "Perf.0001",
-          "incidentId": "a6b282e9-a53e-415a-be77-2e604fd29298",
-          "location": "ContosoOrders\\App_Code\\OrdersRepository.cs",
-          "locationKind": "File",
-          "line": 65,
-          "column": 41,
-          "targets": {
-            "AppService.Windows": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "AppService.Linux": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "AKS.Linux": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "AKS.Windows": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "ACA": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "AppServiceContainer.Linux": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "AppServiceContainer.Windows": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "AppServiceManagedInstance.Windows": {
-              "severity": "optional",
-              "effort": 1
-            }
-          },
-          "labels": []
-        },
-        {
-          "ruleId": "Perf.0001",
-          "incidentId": "e94961ec-f1c5-49fc-84e1-5dcf2583cd96",
-          "location": "ContosoOrders\\App_Code\\OrdersRepository.cs",
-          "locationKind": "File",
-          "line": 71,
-          "column": 41,
-          "targets": {
-            "AppService.Windows": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "AppService.Linux": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "AKS.Linux": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "AKS.Windows": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "ACA": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "AppServiceContainer.Linux": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "AppServiceContainer.Windows": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "AppServiceManagedInstance.Windows": {
-              "severity": "optional",
-              "effort": 1
-            }
-          },
-          "labels": []
-        },
-        {
-          "ruleId": "Perf.0001",
-          "incidentId": "0ae87c6d-c847-4293-a163-8f8579298862",
-          "location": "ContosoOrders\\App_Code\\OrdersRepository.cs",
-          "locationKind": "File",
-          "line": 149,
-          "column": 37,
-          "targets": {
-            "AppService.Windows": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "AppService.Linux": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "AKS.Linux": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "AKS.Windows": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "ACA": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "AppServiceContainer.Linux": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "AppServiceContainer.Windows": {
-              "severity": "optional",
-              "effort": 1
-            },
-            "AppServiceManagedInstance.Windows": {
-              "severity": "optional",
               "effort": 1
             }
           },
@@ -641,6 +1627,19 @@
       ],
       "labels": []
     },
+    "Database.0003": {
+      "id": "Database.0003",
+      "description": "System.Data.SqlClient dependency is detected.\n\nWhile System.Data.SqlClient will work in Azure, the newer Microsoft.Data.SqlClient package is the primary .NET SQL client moving forward and receiving the latest features. For example, Microsoft.Data.SqlClient easily allows use of Azure Managed Identity from a connection string.",
+      "title": "System.Data.SqlClient dependency detected",
+      "severity": "optional",
+      "effort": 3,
+      "links": [
+        {
+          "url": "https://go.microsoft.com/fwlink/?LinkID=2242668"
+        }
+      ],
+      "labels": []
+    },
     "Security.0002": {
       "id": "Security.0002",
       "description": "Connection strings without configuration builders detected.  \n\n Keeping connection strings directly in the app is not the best practice and might introduce security risks, increased maintenance, scalability challenges or compliance standards (such as PCI DSS, GDPR, etc.). \n\n Instead, it is recommended to use configuration builders to get secrets from secure sources in Azure environment.",
@@ -681,24 +1680,6 @@
         {
           "title": "Design to scale out",
           "url": "https://go.microsoft.com/fwlink/?linkid=2251007"
-        }
-      ],
-      "labels": []
-    },
-    "Perf.0001": {
-      "id": "Perf.0001",
-      "description": "Synchronous API usage detected.\n\nUsing synchronous APIs can lead to more performance issues in Azure compared to on-premises environments due to different latency profiles. Consider adopting asynchronous code patterns.\n\nIn heavily loaded systems, especially where the I/O is substantial, using asynchronous patterns can improve overall throughput and performance. Asynchronous APIs enable a small pool of threads to manage thousands of concurrent requests without waiting on blocking calls. Instead of waiting for a long-running synchronous task to finish, the thread can handle another request. Conversely, numerous synchronous blocking calls can cause thread pool starvation and degrade response times.\n\nRefer to the links below to learn more about asynchronous programming.",
-      "title": "Synchronous API usage detected",
-      "severity": "optional",
-      "effort": 1,
-      "links": [
-        {
-          "title": "Asynchronous programming",
-          "url": "https://go.microsoft.com/fwlink/?linkid=2294824"
-        },
-        {
-          "title": "ASP.NET Core Best Practices: avoid blocking calls",
-          "url": "https://go.microsoft.com/fwlink/?linkid=2294727"
         }
       ],
       "labels": []
