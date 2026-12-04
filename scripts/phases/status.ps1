@@ -90,12 +90,27 @@ if ($status.azure.resourceGroup) {
         }
         # The appliance VM has no Azure guest agent once installed: its registration is read from Catalyst.
         $status.appliance = [ordered]@{ registered = [bool]$heartbeat; lastHeartbeat = $heartbeat }
+        # Inside the server: SQL instances and databases, IIS websites (they come after the server itself).
+        $sqlInstances = 0; $sqlDatabases = @(); $webApps = 0
+        foreach ($ms in @(Invoke-Az @('resource', 'list', '-g', $rg, '--subscription', $sub, '--resource-type', 'Microsoft.OffAzure/masterSites') -AllowFailure | Where-Object { $_ })) {
+            $msUrl = "https://management.azure.com$($ms.id)"
+            foreach ($ss in @(Get-Val (Invoke-Az @('rest', '--method', 'get', '--url', "$msUrl/sqlSites?api-version=2024-12-01-preview") -AllowFailure) 'value' | Where-Object { $_ })) {
+                $sqlInstances += @(Get-Val (Invoke-Az @('rest', '--method', 'get', '--url', "$msUrl/sqlSites/$($ss.name)/sqlServers?api-version=2024-12-01-preview") -AllowFailure) 'value' | Where-Object { $_ }).Count
+                $sqlDatabases += @(Get-Val (Invoke-Az @('rest', '--method', 'get', '--url', "$msUrl/sqlSites/$($ss.name)/sqlDatabases?api-version=2024-12-01-preview") -AllowFailure) 'value' | Where-Object { $_ } | ForEach-Object { "$(Get-Val $_ 'properties.databaseName')" })
+            }
+            foreach ($ws in @(Get-Val (Invoke-Az @('rest', '--method', 'get', '--url', "$msUrl/webAppSites?api-version=2024-12-01-preview") -AllowFailure) 'value' | Where-Object { $_ })) {
+                $webApps += @(Get-Val (Invoke-Az @('rest', '--method', 'get', '--url', "$msUrl/webAppSites/$($ws.name)/iisWebApplications?api-version=2024-12-01-preview") -AllowFailure) 'value' | Where-Object { $_ }).Count
+            }
+        }
         $waves = Invoke-Az @('rest', '--method', 'get', '--url', "https://management.azure.com$($p.id)/waves?api-version=2026-09-01-preview") -AllowFailure
         $status.catalyst = [ordered]@{
             project    = $p.name
             portalUrl  = "https://portal.azure.com/#@$($Config.TenantId)/resource$($p.id)/overview"
             keyVaults  = @(Invoke-Az @('keyvault', 'list', '-g', $rg, '--subscription', $sub) -AllowFailure | Where-Object { $_ }).Count
             discovered = $machines
+            sqlInstances = $sqlInstances
+            sqlDatabases = @($sqlDatabases | Where-Object { $_ } | Sort-Object -Unique)
+            webApps    = $webApps
             waves      = @(if (Get-Val $waves 'value') { $waves.value | ForEach-Object { [ordered]@{ name = $_.name; state = "$(Get-Val $_ 'properties.provisioningState')" } } })
         }
     }
@@ -206,11 +221,14 @@ $migrated = ($miDbs -contains 'ContosoOrders') -and ($miDbs -contains 'ContosoAr
 $onAppService = "$(Get-Val $status 'appService.health.webHost')" -eq 'Azure App Service'
 $onMi = [bool](Get-Val $status 'appService.health.isAzure')
 $discovered = [int](Get-Val $status 'catalyst.discovered') -gt 0
+# Discovery is complete once Catalyst also sees inside the server: SQL Server and both databases.
+$catalystDbs = @(Get-Val $status 'catalyst.sqlDatabases')
+$sqlSeen = ($catalystDbs -contains 'ContosoOrders') -and ($catalystDbs -contains 'ContosoArchive')
 $steps = @(
-    [ordered]@{ id = 1; title = 'Discover'; tool = 'Catalyst'; done = $discovered
-        summary = $(if ($discovered) { "$($status.catalyst.discovered) server(s) discovered" } elseif ($status.catalyst) { 'Discovery in progress' } else { 'Catalyst project to create' }) },
+    [ordered]@{ id = 1; title = 'Discover'; tool = 'Catalyst'; done = ($discovered -and $sqlSeen)
+        summary = $(if ($discovered -and $sqlSeen) { "Server, SQL Server and its 2 databases$(if ([int](Get-Val $status 'catalyst.webApps') -gt 0) { ', website' })" } elseif ($discovered) { 'Server found; SQL inventory in progress' } elseif ($status.catalyst) { 'Discovery in progress' } else { 'Catalyst project to create' }) },
     [ordered]@{ id = 2; title = 'Read the code'; tool = 'Catalyst + Modernize CLI'; done = $status.artifacts.Contains('codeInsights')
-        summary = $(if ($status.artifacts.Contains('codeInsights')) { 'Code analysis in Catalyst' } else { 'Code analysis to run' }) },
+        summary = $(if ($status.artifacts.Contains('codeInsights')) { 'Code analysed by the Modernize CLI' } else { 'Code analysis to run' }) },
     [ordered]@{ id = 3; title = 'Decide'; tool = 'SQL skills'; done = ($status.artifacts.Contains('recommendation') -and $status.artifacts.Contains('prerequisites'))
         summary = $(if ($status.artifacts.Contains('prerequisites')) { "SQL MI, offline; $verdictText" } elseif ($status.artifacts.Contains('recommendation')) { 'Checklist to build' } else { 'Recommendation to ask for' }) },
     [ordered]@{ id = 4; title = 'Adapt the code'; tool = 'Modernize CLI'; done = ($onAppService -or $status.artifacts.Contains('deploy'))
@@ -220,6 +238,14 @@ $steps = @(
     [ordered]@{ id = 6; title = 'Check'; tool = 'validate-post-migration-data skill'; done = $status.artifacts.Contains('validation')
         summary = $(if ($status.artifacts.Contains('validation')) { 'Same tables, same rows' } else { 'After the migration' }) }
 )
+# The steps follow each other: one counts as done only once all the previous ones are. Results kept from a
+# rehearsal for a later step stay in its summary ("Rehearsed"), but the step waits for its turn.
+$rehearsed = @{ 2 = 'Rehearsed; to send to Catalyst'; 3 = 'Rehearsed; SQL MI, offline'; 4 = 'Rehearsed; pull request merged'; 5 = 'Rehearsed'; 6 = 'Rehearsed' }
+$reached = $true
+foreach ($st in $steps) {
+    if (-not $reached -and $st.done) { $st.done = $false; $st.rehearsed = $true; $st.summary = $rehearsed[[int]$st.id] }
+    if (-not $st.done) { $reached = $false }
+}
 $current = $steps | Where-Object { -not $_.done } | Select-Object -First 1
 foreach ($st in $steps) { $st.state = $(if ($st.done) { 'done' } elseif ($current -and $st.id -eq $current.id) { 'current' } else { 'next' }) }
 $status.steps = $steps
@@ -241,6 +267,7 @@ $aplInstalled = [bool](Get-Val $status 'legacy.applianceListening')
 Add-Check 'Appliance installed' $aplInstalled $(if ($aplInstalled) { 'configuration manager listening' } elseif (Get-Val $status 'legacy') { 'not reachable on port 44368' } else { 'deep check to run' })
 $aplOk = [bool](Get-Val $status 'appliance.registered')
 Add-Check 'Appliance registered' $aplOk $(if ($aplOk) { "last heartbeat $(Get-Val $status 'appliance.lastHeartbeat')" } else { 'manual registration to do' })
+Add-Check 'SQL Server and its databases seen by Catalyst' $sqlSeen $(if ($sqlSeen) { "$($catalystDbs -join ', ')" } elseif ($discovered) { 'SQL inventory in progress (up to 24 hours)' } else { 'server not discovered yet' })
 Add-Check 'Server discovered by Catalyst' $discovered $(if ($status.catalyst) { "$(Get-Val $status 'catalyst.discovered') server(s)" } else { 'no project' })
 $miState = "$(Get-Val $status 'sqlmi.state')"
 Add-Check 'SQL MI ready' ($miState -eq 'Ready') $(if ($miState) { $miState } else { 'missing' })

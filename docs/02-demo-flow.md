@@ -57,7 +57,7 @@ Then `demo.ps1 -Phase Validation` copies the report into `artifacts/06-validatio
 
 - **2 days before**: deployment, appliance registration, discovery start. Catalyst needs time to collect SQL data and performance history.
 - **The day before**: Catalyst assessments, one full rehearsal, then a Reset.
-- **On the day**: the cockpit must show "Ready for the demo".
+- **On the day**: the "Rehearsal tools" drawer of the cockpit must say "Ready for the demo".
 
 ## Short version (15 min)
 

@@ -291,7 +291,12 @@
 
     const cat = st.catalyst;
     if (!cat) setNode(svg, 'catalyst', 'todo', 'project to create', 'Created by the Catalyst phase: ./scripts/demo.ps1 -Phase Catalyst (docs/06-preparation.md, step 6).');
-    else setNode(svg, 'catalyst', cat.discovered ? 'ok' : 'warn', `${cat.discovered} server(s) discovered`);
+    else if (!cat.discovered) setNode(svg, 'catalyst', 'warn', 'discovery in progress');
+    else if (!(cat.sqlDatabases || []).length) {
+      setNode(svg, 'catalyst', 'warn', 'server found, SQL pending',
+        'Catalyst has found the server. The SQL Server instance and its databases come next, through the appliance: up to 24 hours according to Microsoft.');
+    }
+    else setNode(svg, 'catalyst', 'ok', `${cat.discovered} server, ${cat.sqlDatabases.length} databases`);
 
     const run = st.run && st.run.source === 'current' ? Object.fromEntries(st.run.items.map((i) => [i.key, i])) : {};
     const backedUp = Boolean(run.backup && run.backup.at);
@@ -313,17 +318,20 @@
     else if (deployed) setNode(svg, 'newSite', 'warn', '"coming soon" page');
     else setNode(svg, 'newSite', 'todo', 'waiting for the code');
 
-    const steps = Object.fromEntries((st.steps || []).map((s) => [s.id, s.state]));
-    const byStep = (n) => (steps[n] === 'done' ? 'done' : steps[n] === 'current' ? 'active' : null);
-    setEdge(svg, 'discovery', registered && on(apl) ? (cat && cat.discovered ? 'done' : 'active') : byStep(1) === 'done' ? 'done' : null);
-    setEdge(svg, 'winrm', registered && on(apl) ? 'done' : null);
-    setEdge(svg, 'insights', byStep(2));
-    setEdge(svg, 'pr', deployed ? 'done' : byStep(4));
-    setEdge(svg, 'deploy', deployed ? 'done' : byStep(4));
-    setEdge(svg, 'backup', backedUp || migrated ? 'done' : null);
-    setEdge(svg, 'restore', migrated ? 'done' : (backedUp ? 'active' : null));
-    setEdge(svg, 'switch', health && health.isAzure ? 'done' : (migrated ? 'active' : null));
-    setEdge(svg, 'validate', st.artifacts && st.artifacts.validation ? 'done' : (health && health.isAzure ? 'active' : null));
+    // Each flow belongs to a step, and follows the journey: done once its step is behind, live on the current
+    // step, not drawn yet after it, even when a rehearsal left results (the journey says "Rehearsed").
+    const current = ((st.steps || []).find((s) => s.state === 'current') || { id: 7 }).id;
+    const gate = (n, live) => (n < current ? 'done' : n > current ? null : live);
+    const sqlSeen = Boolean(cat && cat.discovered && (cat.sqlDatabases || []).length);
+    setEdge(svg, 'discovery', gate(1, registered && on(apl) ? (sqlSeen ? 'done' : 'active') : null));
+    setEdge(svg, 'winrm', gate(1, registered && on(apl) ? 'done' : null));
+    setEdge(svg, 'insights', gate(2, 'active'));
+    setEdge(svg, 'pr', gate(4, deployed ? 'done' : 'active'));
+    setEdge(svg, 'deploy', gate(4, deployed ? 'done' : 'active'));
+    setEdge(svg, 'backup', gate(5, backedUp || migrated ? 'done' : 'active'));
+    setEdge(svg, 'restore', gate(5, migrated ? 'done' : (backedUp ? 'active' : null)));
+    setEdge(svg, 'switch', gate(5, health && health.isAzure ? 'done' : (migrated ? 'active' : null)));
+    setEdge(svg, 'validate', gate(6, st.artifacts && st.artifacts.validation ? 'done' : 'active'));
   }
 
   function focus(svg, step) {

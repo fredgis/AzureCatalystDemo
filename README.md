@@ -66,9 +66,9 @@ node cockpit/server.js        # then open http://localhost:8080
 
 ### The cockpit
 
-![The cockpit: ready for the demo, the 6 steps, and the architecture live](docs/media/cockpit.png)
+![The cockpit: the 6 steps and the architecture live](docs/media/cockpit.png)
 
-From top to bottom: whether the demo is ready and how fresh the state is (it updates by itself), the 6 steps with their result, the architecture with the live state of every part, the links to open, then the prerequisites and the migration run. Details in [04-cockpit.md](docs/04-cockpit.md).
+From top to bottom: how fresh the state is (it updates by itself), the 6 steps with their result, the architecture with the live state of every part, the links to open, the prerequisites and the migration run, then the rehearsal tools, which also say whether the demo is ready. Details in [04-cockpit.md](docs/04-cockpit.md), buttons [at the end](#cockpit-buttons).
 
 ### How it moves
 
@@ -117,7 +117,7 @@ After a rehearsal or a session, one command puts the demo back at its starting p
 | The "coming soon" page on the new website | The analysis results: code insights, recommendation, prerequisite plans |
 | | The evidence of the run, filed under `artifacts/runs/<date>/` |
 
-Then the cockpit shows "Ready for the demo" again. Two rules:
+Then the rehearsal tools of the cockpit say "Ready for the demo" again. Two rules:
 
 1. **Catalyst wave**: in a rehearsal, stop before the final sign-off and cancel the run. A signed-off wave is locked for good, so a new run starts from the same wave after the Reset.
 2. **Everything else** (an interrupted phase, a failed step) is fixed by running the same phase again.
@@ -134,3 +134,25 @@ To delete everything instead: `./scripts/demo.ps1 -Phase Teardown`.
 | The cockpit | [04-cockpit.md](docs/04-cockpit.md) |
 | The preparation, two days before | [06-preparation.md](docs/06-preparation.md) |
 | Where we are | [07-progress.md](docs/07-progress.md) |
+
+## Cockpit buttons
+
+<sub>At the bottom of the cockpit, under "Rehearsal tools". Each button runs one phase of <code>scripts/demo.ps1</code>, the same as in a terminal, one at a time; each one can run again safely.</sub>
+
+| <sub>Demo environment</sub> | <sub>What it does</sub> |
+|---|---|
+| <sub>**Check**</sub> | <sub>Reads Azure, then looks inside the VMs: SQL Server, the old website, the appliance (about a minute). The checks of the same drawer say whether the demo is ready.</sub> |
+| <sub>**Refresh**</sub> | <sub>Reads Azure and the result files again, without looking inside the VMs. The cockpit also does it by itself while the page is open.</sub> |
+| <sub>**Start**</sub> | <sub>Starts the VMs and SQL Managed Instance, and puts back the Bastion access when the tenant governance has removed it.</sub> |
+| <sub>**Stop**</sub> | <sub>Stops what is billed by the hour: the VMs and SQL Managed Instance. Nothing is deleted.</sub> |
+| <sub>**Reset**</sub> | <sub>Puts the demo back at its starting point: old website online, SQL Managed Instance empty, "coming soon" page on the new website ([Play it again](#play-it-again)).</sub> |
+
+| <sub>Wave steps by script, in order</sub> | <sub>What it does</sub> |
+|---|---|
+| <sub>**Prepare**</sub> | <sub>Closes the technical prerequisites before the wave (Entra role and logins, network paths, access to the backups) and keeps the evidence.</sub> |
+| <sub>**Evidence**</sub> | <sub>Turns that evidence into the input of <code>generate-migration-prerequisite-plan</code>, in <code>artifacts/03-evidence/</code>. Reads files only.</sub> |
+| <sub>**Freeze**</sub> | <sub>Starts the planned downtime: maintenance page on the old website, background activity stopped.</sub> |
+| <sub>**Backup**</sub> | <sub>Final full backups of both databases, with checksum, sent to the private storage.</sub> |
+| <sub>**Restore (fallback)**</sub> | <sub>Restores these backups on SQL Managed Instance by script, when the Catalyst wave does not migrate the databases.</sub> |
+| <sub>**Switch over**</sub> | <sub>Connects the new website to SQL Managed Instance with its managed identity, and removes the "coming soon" page.</sub> |
+| <sub>**Validation**</sub> | <sub>Files the data check of step 6: the report of the validation skill, or the same row counts by script.</sub> |

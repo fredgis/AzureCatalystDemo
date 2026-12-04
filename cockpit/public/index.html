@@ -16,11 +16,6 @@
     </div>
   </header>
   <div class="status-strip">
-    <div class="ready" id="ready" role="status" aria-live="polite">
-      <svg class="icon" aria-hidden="true"><use id="ready-icon" href="icons.svg#i-wait"/></svg>
-      <span id="ready-text">Loading the demo state</span>
-    </div>
-    <span class="ready-why" id="ready-why"></span>
     <span class="fresh" id="fresh">
       <svg class="icon" aria-hidden="true"><use href="icons.svg#i-refresh"/></svg>
       <span id="fresh-text">Connecting to the cockpit</span>
@@ -60,6 +55,7 @@
     <nav class="links" aria-label="Open">
       <a class="btn" id="open-catalyst" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-catalyst"/></svg>Catalyst</a>
       <button class="btn" id="open-skills" type="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-document"/></svg>Results</button>
+      <button class="btn" id="open-cli" type="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-play"/></svg>Live CLI</button>
       <a class="btn" id="open-repo" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-repo"/></svg>Code repository</a>
       <a class="btn" id="open-pr" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-code"/></svg>Pull request</a>
       <a class="btn" id="open-site" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-globe"/></svg>New website</a>
@@ -136,6 +132,38 @@
     <span>Local page, nothing exposed to the Internet</span>
     <a href="?mode=present" id="mode-link">Presentation mode</a>
   </footer>
+
+  <!-- Live CLI: runs the skills (Copilot CLI) and the Modernize CLI from the page, output shown as it comes. -->
+  <aside class="cli" id="cli" aria-labelledby="cli-title" hidden>
+    <div class="cli-resize" id="cli-resize" role="separator" aria-orientation="vertical" aria-label="Panel width: drag, or use the arrow keys" tabindex="0"></div>
+    <header class="cli-head">
+      <h2 id="cli-title" class="visually-hidden">Live command line</h2>
+      <div class="cli-tabs" role="tablist" aria-label="Tool">
+        <button class="cli-tab" role="tab" type="button" data-tool="copilot" aria-selected="true"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-sparkle"/></svg>Copilot CLI, SQL skills</button>
+        <button class="cli-tab" role="tab" type="button" data-tool="modernize" aria-selected="false"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-code"/></svg>Modernize CLI</button>
+      </div>
+      <button class="btn subtle" id="cli-close" type="button">Close</button>
+    </header>
+    <div class="cli-presets" id="cli-presets" role="list"></div>
+    <div class="cli-editor">
+      <label class="cli-label" for="cli-text" id="cli-text-label">Prompt</label>
+      <textarea id="cli-text" rows="5" spellcheck="false"></textarea>
+      <div class="cli-actions">
+        <button class="btn primary" id="cli-run" type="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-play"/></svg>Run live</button>
+        <button class="btn" id="cli-replay" type="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-refresh"/></svg>Replay the rehearsal</button>
+        <button class="btn danger" id="cli-stop" type="button" hidden><svg class="icon" aria-hidden="true"><use href="icons.svg#i-stop"/></svg>Stop</button>
+        <button class="btn subtle" id="cli-result" type="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-document"/></svg>Open the result</button>
+      </div>
+    </div>
+    <div class="cli-term">
+      <p class="cli-status" id="cli-status">Pick a step, then run it live or replay the rehearsal.</p>
+      <pre class="cli-out" id="cli-out" tabindex="0" aria-label="Output"></pre>
+    </div>
+    <form class="cli-follow" id="cli-follow">
+      <input id="cli-follow-text" type="text" autocomplete="off" placeholder="Ask a follow-up question in the same conversation" aria-label="Follow-up question">
+      <button class="btn" type="submit">Ask</button>
+    </form>
+  </aside>
 
   <dialog id="viewer" aria-labelledby="viewer-title">
     <div class="viewer">

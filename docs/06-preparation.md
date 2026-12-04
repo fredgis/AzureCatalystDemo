@@ -17,7 +17,7 @@ In short: the order of operations, from deployment to rehearsal. Manual steps ar
 | 11 | D-1 | Decision and prerequisites | SQL skills in Copilot CLI |
 | 12 | D-1 | Code changes and deployment to App Service | Modernize CLI |
 | 13 | D-1 | Catalyst wave and full rehearsal, then Reset | Catalyst portal, `demo.ps1 -Phase Reset` |
-| 14 | D-day | Final check | Cockpit: "Ready for the demo" |
+| 14 | D-day | Final check | Cockpit, "Rehearsal tools" drawer: "Ready for the demo" |
 
 ## Steps 6 to 8: Catalyst, by script (about 10 minutes, one sign-in)
 

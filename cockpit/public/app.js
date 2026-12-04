@@ -52,13 +52,13 @@ const STEPS = {
   1: { icon: 'catalyst', tool: 't-catalyst', toolName: 'Azure Catalyst', open: ['open-catalyst'],
     what: 'The appliance inventories the customer server: SQL Server 2014, its 2 databases and the IIS website, with their performance.',
     look: 'Catalyst, inventory and assessments' },
-  2: { icon: 'code', tool: 't-mixed', toolName: 'Catalyst + Modernize CLI', open: ['open-catalyst', 'open-skills'],
+  2: { icon: 'code', tool: 't-mixed', toolName: 'Catalyst + Modernize CLI', open: ['open-catalyst', 'open-cli', 'open-skills'],
     what: 'The Modernize CLI analyses the website code and sends the result to Catalyst: what must change to run on Azure.',
     look: 'Catalyst, code insights' },
-  3: { icon: 'sparkle', tool: 't-skills', toolName: 'SQL skills', open: ['open-skills'],
+  3: { icon: 'sparkle', tool: 't-skills', toolName: 'SQL skills', open: ['open-cli', 'open-skills'],
     what: 'The skills recommend SQL Managed Instance with an offline migration, then list every prerequisite, its owner and the evidence it needs.',
     look: 'the skill results, and the "Ready to migrate?" panel' },
-  4: { icon: 'code', tool: 't-modernize', toolName: 'Modernize CLI', open: ['open-pr', 'open-site'],
+  4: { icon: 'code', tool: 't-modernize', toolName: 'Modernize CLI', open: ['open-cli', 'open-pr', 'open-site'],
     what: 'The Modernize CLI changes the website to sign in with its own Azure identity, with no password, opens a pull request, and deploys it to App Service.',
     look: 'the pull request, then the new website' },
   5: { icon: 'catalyst', tool: 't-catalyst', toolName: 'Azure Catalyst', open: ['open-catalyst', 'open-site'],
@@ -189,7 +189,7 @@ function renderNow(step) {
     b.type = 'button';
     b.append(...Array.from(src.childNodes).map((n) => n.cloneNode(true)));
     if (src.getAttribute('aria-disabled') === 'true') b.disabled = true;
-    b.addEventListener('click', () => (id === 'open-skills' ? openResults(STEP_RESULT[step.id]) : openTarget(id)));
+    b.addEventListener('click', () => (id === 'open-skills' ? openResults(STEP_RESULT[step.id]) : id === 'open-cli' ? openCli(step.id) : openTarget(id)));
     actions.append(b);
   }
   now.append(badge, el('p', 'now-title', `${prefix}: step ${step.id}, ${step.title}`), actions,
@@ -274,6 +274,11 @@ function verdictPill(value) {
   return pill;
 }
 
+const planFromRehearsal = (st) => {
+  const step = (st.steps || []).find((s) => s.id === 3);
+  return Boolean((st.prerequisites || {}).verdict) && !(step && step.state === 'done');
+};
+
 function renderReadiness(st) {
   const p = st.prerequisites || {};
   const verdict = $('verdict');
@@ -292,6 +297,14 @@ function renderReadiness(st) {
 
   verdict.append(verdictPill(p.verdict));
   if (p.verdictWithEvidence) verdict.append(icon('arrow', 'icon arrow'), verdictPill(p.verdictWithEvidence));
+  // The plan belongs to step 3: before the journey gets there, what shows is the plan of a rehearsal.
+  const fromRehearsal = planFromRehearsal(st);
+  if (fromRehearsal) {
+    const tag = el('span', 'pill is-rehearsal');
+    tag.append(icon('prepare'), document.createTextNode('From the rehearsal'));
+    tag.title = 'Built during a rehearsal. On stage, step 3 shows the skills building it.';
+    verdict.append(tag);
+  }
 
   const register = p.register || [];
   const counts = {};
@@ -417,6 +430,8 @@ function renderRun(st) {
   const items = run ? Object.fromEntries(run.items.map((i) => [i.key, i])) : {};
   const steps = RUN_STEPS.filter((r) => !(r.key === 'rollback' && run && run.source === 'current' && !(items.rollback && items.rollback.at)));
   list.style.setProperty('--n', steps.length);
+  // A rehearsal keeps its times but not the green: nothing has moved in this session yet.
+  list.classList.toggle('is-rehearsal', Boolean(run && run.source !== 'current'));
   const start = items.freeze && items.freeze.at ? Date.parse(items.freeze.at) : null;
   for (const r of steps) {
     const it = items[r.key] || {};
@@ -449,13 +464,14 @@ function renderDrawerHints(st, runHint) {
   const settled = register.filter((r) => r.state === 'proven' || r.state === 'na').length;
   const verdict = (VERDICTS[p.verdictWithEvidence || p.verdict] || {}).label;
   const parts = [];
-  if (verdict) parts.push(`Plan: ${verdict.toLowerCase()}`);
+  if (verdict) parts.push(`${planFromRehearsal(st) ? 'Rehearsal plan' : 'Plan'}: ${verdict.toLowerCase()}`);
   if (register.length) parts.push(`${settled} of ${register.length} prerequisites settled`);
   const took = /: (.+) from the freeze/.exec(runHint || '');
   if (st.run) parts.push(st.run.source === 'current' ? 'live run in progress' : `last rehearsal${took ? `: ${took[1]}` : ''}`);
   $('drawer-hint').textContent = parts.join('  |  ');
   const failing = (st.checks || []).filter((c) => !c.ok).length;
-  $('rehearsal-hint').textContent = failing ? `${failing} check${failing === 1 ? '' : 's'} to fix` : 'all checks pass';
+  // Whether the demo is ready shows here only, at the bottom: the stage page stays about the demo itself.
+  $('rehearsal-hint').textContent = failing ? `Not ready: ${failing} check${failing === 1 ? '' : 's'} to fix` : 'Ready for the demo';
 }
 
 /* Rehearsal */
@@ -480,23 +496,9 @@ function renderChecks(st) {
     : 'No look inside the VMs yet: use Check.';
 }
 
-function renderReady(st) {
-  const ready = $('ready');
-  const failing = (st.checks || []).filter((c) => !c.ok).length;
-  ready.className = `ready ${st.ready ? 'is-ok' : 'is-ko'}`;
-  $('ready-icon').setAttribute('href', `icons.svg#i-${st.ready ? 'ok' : 'warning'}`);
-  $('ready-text').textContent = st.ready ? 'Ready for the demo' : `Not ready: ${failing} check${failing === 1 ? '' : 's'} to fix`;
-  $('ready-why').textContent = st.ready ? '' : (st.checks || []).filter((c) => !c.ok).map((c) => c.name).join(', ');
-}
-
 function render(st) {
-  if (!st) {
-    $('ready').className = 'ready';
-    $('ready-text').textContent = 'No state yet: use Check';
-    return;
-  }
+  if (!st) return;
   lastStatus = st;
-  renderReady(st);
   setLink('open-catalyst', st.catalyst && st.catalyst.portalUrl);
   setLink('open-site', st.appService && st.appService.url);
   setLink('open-rg', st.azure && st.azure.portalRg);
@@ -535,6 +537,7 @@ let pageVersion = null;
 let artifactsVersion = null;
 let reloadWanted = false;
 let pendingScroll = 0;
+let pendingCli = null;
 const UI_KEY = 'cockpit-ui';
 
 function fmtAge(seconds) {
@@ -584,6 +587,7 @@ function checkVersions(v) {
 function saveUi() {
   sessionStorage.setItem(UI_KEY, JSON.stringify({
     archView, selectedStep, focusPinned, y: Math.round(window.scrollY),
+    cli: cli.open ? { tool: cli.tool, selected: cli.selected } : null,
     open: [...document.querySelectorAll('details.drawer[id]')].filter((d) => d.open).map((d) => d.id),
   }));
 }
@@ -605,6 +609,7 @@ function restoreUi() {
   focusPinned = Boolean(ui.focusPinned);
   for (const id of ui.open || []) { const d = $(id); if (d) d.open = true; }
   pendingScroll = ui.y || 0;
+  pendingCli = ui.cli || null;
 }
 
 async function refresh() {
@@ -638,8 +643,6 @@ async function refresh() {
   } catch (e) {
     offline = true;
     renderedAt = null; // draw everything again once the server answers
-    $('ready').className = 'ready is-ko';
-    $('ready-text').textContent = 'Cockpit server unreachable';
     renderLive();
   }
 }
@@ -809,6 +812,235 @@ async function updateResults() {
 }
 
 $('open-skills').addEventListener('click', () => openResults());
+
+/* Live CLI panel: runs the steps of config/cli-presets.json (the SQL skills in Copilot CLI, the Modernize CLI)
+   through the cockpit server and shows the output as it comes. A recorded rehearsal can be replayed, faster,
+   when a live run would be too long on stage. Follow-up questions carry on the same Copilot conversation. */
+const cli = { open: false, tool: 'copilot', presets: [], selected: null, run: null, lineCount: 0, timer: null, edited: {}, canFollowUp: false, seq: 0 };
+const cliPreset = (id) => cli.presets.find((p) => p.id === id);
+const shorten = (s, n) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+
+async function openCli(step) {
+  const seq = ++cli.seq;
+  const data = await (await fetch('/api/cli')).json();
+  if (seq !== cli.seq) return;
+  cli.presets = data.presets || [];
+  cli.canFollowUp = Boolean(data.canFollowUp);
+  const wanted = step ? cli.presets.find((p) => p.step === step) : null;
+  if (wanted) { cli.tool = wanted.tool; cli.selected = wanted.id; }
+  if (!cliPreset(cli.selected) || cliPreset(cli.selected).tool !== cli.tool) cli.selected = (cli.presets.find((p) => p.tool === cli.tool) || {}).id;
+  $('cli').hidden = false;
+  document.body.classList.add('cli-open');
+  cli.open = true;
+  renderCliTabs();
+  renderCliPresets();
+  selectCliPreset(cli.selected);
+  applyCliRun(data.run, true);
+  scheduleCliPoll(700);
+}
+
+function closeCli() {
+  saveCliEdit();
+  $('cli').hidden = true;
+  document.body.classList.remove('cli-open');
+  cli.open = false;
+  clearTimeout(cli.timer);
+}
+
+function renderCliTabs() {
+  for (const t of document.querySelectorAll('.cli-tab')) {
+    const on = t.dataset.tool === cli.tool;
+    t.setAttribute('aria-selected', String(on));
+    t.tabIndex = on ? 0 : -1;
+  }
+}
+
+function renderCliPresets() {
+  const box = $('cli-presets');
+  box.replaceChildren();
+  for (const p of cli.presets.filter((x) => x.tool === cli.tool)) {
+    const b = el('button', 'cli-preset');
+    b.type = 'button';
+    b.setAttribute('role', 'listitem');
+    b.dataset.id = p.id;
+    b.setAttribute('aria-current', String(p.id === cli.selected));
+    const tag = p.live === false ? 'Replay only' : p.hasReplay ? 'Rehearsal recorded' : '';
+    b.append(el('span', 'step', `Step ${p.step}`), el('span', 'title', p.title), el('span', `tag${p.hasReplay ? ' recorded' : ''}`, tag), el('span', 'summary', p.summary || ''));
+    b.addEventListener('click', () => selectCliPreset(p.id));
+    box.append(b);
+  }
+}
+
+function saveCliEdit() {
+  const p = cliPreset(cli.selected);
+  if (p && p.tool === 'copilot') cli.edited[p.id] = $('cli-text').value;
+}
+
+function selectCliPreset(id) {
+  const p = cliPreset(id);
+  if (!p) return;
+  if (cli.selected !== id) saveCliEdit();
+  cli.selected = id;
+  for (const b of document.querySelectorAll('.cli-preset')) b.setAttribute('aria-current', String(b.dataset.id === id));
+  const text = $('cli-text');
+  text.readOnly = p.tool !== 'copilot';
+  text.value = p.tool === 'copilot' ? (cli.edited[id] ?? p.prompt) : p.command;
+  $('cli-text-label').textContent = p.tool === 'copilot' ? 'Prompt (you can edit it before running)' : 'Command';
+  updateCliButtons();
+}
+
+function cliLine(text) {
+  const t = text.trim();
+  const cls = /^●/.test(t) ? 'tool' : /^(Changes|AI Credits|Tokens|Resume)\b/.test(t) ? 'meta' : /^(ERROR|Error:|error:|Exception|throw)/.test(t) ? 'err' : '';
+  return el('span', cls, `${text}\n`);
+}
+
+function applyCliRun(run, reset) {
+  const out = $('cli-out');
+  if (!run) { cli.run = null; renderCliStatus(); updateCliButtons(); return; }
+  if (reset || !cli.run || run.id !== cli.run.id) {
+    out.replaceChildren();
+    const cmd = run.tool === 'copilot' ? `copilot${run.model ? ` --model ${run.model}` : ''} -p "${shorten(run.text.replace(/\s+/g, ' '), 220)}"${run.followUp ? ' --resume' : ''}` : run.text;
+    out.append(el('span', 'cmd', `${run.mode === 'replay' ? 'Replay of the rehearsal\n' : ''}> ${cmd}`));
+    cli.lineCount = 0;
+  }
+  if (run.lines && run.lines.length) {
+    const atBottom = out.scrollTop + out.clientHeight >= out.scrollHeight - 40;
+    const frag = document.createDocumentFragment();
+    for (const l of run.lines) frag.append(cliLine(l.text));
+    out.append(frag);
+    if (atBottom) out.scrollTop = out.scrollHeight;
+  }
+  cli.lineCount = run.lineCount ?? cli.lineCount;
+  cli.run = run;
+  renderCliStatus();
+  updateCliButtons();
+}
+
+function renderCliStatus() {
+  const s = $('cli-status');
+  const r = cli.run;
+  s.replaceChildren();
+  if (!r) { s.className = 'cli-status'; s.append('Pick a step, then run it live or replay the rehearsal.'); return; }
+  const p = cliPreset(r.presetId);
+  const name = r.followUp ? 'follow-up question' : p ? p.title : r.presetId;
+  const elapsed = (r.endedAt ? Date.parse(r.endedAt) : Date.now()) - Date.parse(r.startedAt);
+  let cls = 'cli-status';
+  let ic;
+  let text;
+  if (r.running) { cls += ' is-running'; ic = 'refresh'; text = r.mode === 'replay' ? `Replaying the rehearsal: ${name}` : `Running live, ${fmtDuration(elapsed)}: ${name}`; }
+  else if (r.exitCode === 0) { cls += ' is-ok'; ic = 'ok'; text = r.mode === 'replay' ? `Rehearsal of ${fmtTime(r.recordedAt)}, ${fmtDuration(r.recordedMs)} live: ${name}` : `Done in ${fmtDuration(elapsed)}: ${name}`; }
+  else if (r.stopped) { cls += ' is-ko'; ic = 'stop'; text = `Stopped: ${name}`; }
+  else { cls += ' is-ko'; ic = 'error'; text = `Failed (code ${r.exitCode}): ${name}`; }
+  s.className = cls;
+  s.append(icon(ic), document.createTextNode(text));
+}
+
+function updateCliButtons() {
+  const running = Boolean(cli.run && cli.run.running);
+  const p = cliPreset(cli.selected);
+  $('cli-stop').hidden = !running;
+  $('cli-run').hidden = running;
+  $('cli-run').disabled = !p || p.live === false;
+  $('cli-run').title = p && p.live === false ? 'Too long for the stage: replay the rehearsal' : '';
+  $('cli-replay').disabled = running || !p || !p.hasReplay;
+  $('cli-replay').title = p && !p.hasReplay ? 'No recorded run yet: run it live once in a rehearsal' : '';
+  $('cli-result').disabled = !p || !p.result;
+  const done = Boolean(cli.run && !cli.run.running && cli.run.exitCode === 0 && p && cli.run.presetId === p.id);
+  $('cli-result').classList.toggle('primary', done);
+  $('cli-result').classList.toggle('subtle', !done);
+  $('cli-follow').hidden = !p || p.tool !== 'copilot' || !cli.canFollowUp;
+  $('cli-follow').querySelector('button').disabled = running;
+}
+
+function scheduleCliPoll(ms) {
+  clearTimeout(cli.timer);
+  if (cli.open) cli.timer = setTimeout(pollCli, ms);
+}
+
+// Polls can overlap (a click asks for one at once): only the latest one is applied, so a late answer never puts
+// an older run back on screen.
+async function pollCli() {
+  const seq = ++cli.seq;
+  try {
+    let data = await (await fetch(`/api/cli?from=${cli.lineCount}`)).json();
+    if (seq !== cli.seq) return;
+    if (data.run && cli.run && data.run.id !== cli.run.id) data = await (await fetch('/api/cli?from=0')).json();
+    if (seq !== cli.seq) return;
+    const recorded = (list) => list.map((p) => `${p.id}:${p.hasReplay}`).join();
+    const presetsChanged = recorded(data.presets || []) !== recorded(cli.presets);
+    cli.presets = data.presets || cli.presets;
+    cli.canFollowUp = Boolean(data.canFollowUp);
+    if (presetsChanged) { renderCliPresets(); selectCliPreset(cli.selected); }
+    applyCliRun(data.run, Boolean(data.run && (!cli.run || data.run.id !== cli.run.id)));
+  } catch (e) { /* the state poll already says when the cockpit server is away */ }
+  if (seq === cli.seq) scheduleCliPoll(cli.run && cli.run.running ? 700 : 4000);
+}
+
+async function cliPost(action, body) {
+  cli.seq += 1;
+  const r = await fetch(`/api/cli/${action}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+  const s = $('cli-status');
+  if (r.status === 409) { s.className = 'cli-status is-ko'; s.textContent = 'Another run is in progress: stop it first.'; }
+  else if (r.status === 404 && action === 'replay') { s.className = 'cli-status is-ko'; s.textContent = 'No recorded run for this step yet: run it live once in a rehearsal.'; }
+  else if (r.status >= 400) { s.className = 'cli-status is-ko'; s.textContent = `The cockpit refused it (${r.status}).`; }
+  scheduleCliPoll(150);
+}
+
+// Panel width: half the screen by default; drag its left edge, or use the arrow keys on it. Remembered.
+const CLI_WIDTH_KEY = 'cockpit-cli-width';
+function setCliWidth(px, save) {
+  const w = Math.round(Math.max(480, Math.min(px, innerWidth - 420)));
+  document.documentElement.style.setProperty('--cli-w', `${w}px`);
+  if (save) localStorage.setItem(CLI_WIDTH_KEY, String(w));
+}
+if (Number(localStorage.getItem(CLI_WIDTH_KEY)) && innerWidth > 1100) setCliWidth(Number(localStorage.getItem(CLI_WIDTH_KEY)), false);
+$('cli-resize').addEventListener('pointerdown', (e) => {
+  const grip = e.currentTarget;
+  grip.setPointerCapture(e.pointerId);
+  document.body.classList.add('cli-resizing');
+  const move = (ev) => setCliWidth(innerWidth - ev.clientX, false);
+  const up = (ev) => {
+    grip.removeEventListener('pointermove', move);
+    grip.removeEventListener('pointerup', up);
+    document.body.classList.remove('cli-resizing');
+    setCliWidth(innerWidth - ev.clientX, true);
+  };
+  grip.addEventListener('pointermove', move);
+  grip.addEventListener('pointerup', up);
+});
+$('cli-resize').addEventListener('keydown', (e) => {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  e.preventDefault();
+  setCliWidth($('cli').getBoundingClientRect().width + (e.key === 'ArrowLeft' ? 40 : -40), true);
+});
+$('open-cli').addEventListener('click', () => (cli.open ? closeCli() : openCli()));
+$('cli-close').addEventListener('click', closeCli);
+for (const t of document.querySelectorAll('.cli-tab')) {
+  t.addEventListener('click', () => {
+    saveCliEdit();
+    cli.tool = t.dataset.tool;
+    renderCliTabs();
+    renderCliPresets();
+    selectCliPreset((cli.presets.find((p) => p.tool === cli.tool) || {}).id);
+  });
+}
+$('cli-run').addEventListener('click', () => {
+  saveCliEdit();
+  const p = cliPreset(cli.selected);
+  if (p) cliPost('run', { presetId: p.id, text: p.tool === 'copilot' ? $('cli-text').value : undefined });
+});
+$('cli-replay').addEventListener('click', () => { if (cli.selected) cliPost('replay', { presetId: cli.selected }); });
+$('cli-stop').addEventListener('click', () => cliPost('stop'));
+$('cli-result').addEventListener('click', () => { const p = cliPreset(cli.selected); if (p && p.result) openResults(p.result); });
+$('cli-follow').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const q = $('cli-follow-text').value.trim();
+  const p = cliPreset(cli.selected);
+  if (!q || !p) return;
+  cliPost('run', { presetId: p.id, text: q, followUp: true });
+  $('cli-follow-text').value = '';
+});
 $('viewer').addEventListener('close', () => { if (reloadWanted) reloadPage(); });
 window.addEventListener('pagehide', saveUi);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
@@ -816,4 +1048,7 @@ setInterval(() => { if (!document.hidden && lastData) renderLive(); }, 1000);
 
 history.scrollRestoration = 'manual';
 restoreUi();
-initArchitecture().then(poll);
+initArchitecture().then(() => {
+  poll();
+  if (pendingCli) { cli.tool = pendingCli.tool; cli.selected = pendingCli.selected; openCli(); }
+});

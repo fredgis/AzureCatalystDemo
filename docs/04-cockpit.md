@@ -2,7 +2,7 @@
 
 In short: a local web page that shows, in pictures, where the demo stands: the 6 steps and the architecture before, during and after the migration. The details stay in drawers, closed until needed. Nothing is exposed to the Internet.
 
-![The cockpit: ready for the demo, the 6 steps, and the architecture live](media/cockpit.png)
+![The cockpit: the 6 steps and the architecture live](media/cockpit.png)
 
 ## Start it
 
@@ -18,13 +18,24 @@ node cockpit/server.js
 
 | Part | What you see | Where it comes from |
 |---|---|---|
-| Header | The README banner, with "Ready for the demo" on it, or the checks that still fail. Next to it, how fresh the state is: green "Live, updated 20 s ago", blue while the cockpit reads Azure again, amber when the state is late (hover it for the reason) | The checks of the `Status` phase |
-| The 6 steps | One circle per step, coloured by tool (blue Catalyst, grey Modernize CLI, green SQL skills), with a tick when done and a pulse on the current one. Click a step to read what happens and where to look, with the buttons to open it | The steps of the `Status` phase |
-| Architecture | Three tabs: **Before** (the server at Contoso and its problems), **During the migration, live** (every part of the demo, with its state and the numbered flows of the 6 steps), **After** (Azure and what it brings). Clicking a step highlights its flows | `cockpit/public/architecture.js`, with the official Azure architecture icons |
-| Open | Catalyst, the results, the code repository, the pull request, the new website, how to reach the old one, the resource group | The `Status` phase |
+| Header | The README banner, and under it how fresh the state is: green "Live, updated 20 s ago", blue while the cockpit reads Azure again, amber when the state is late (hover it for the reason). Whether the demo is ready is not shown here, only in the "Rehearsal tools" drawer: the stage page stays about the demo | The `Status` phase |
+| The 6 steps | One circle per step, coloured by tool (blue Catalyst, grey Modernize CLI, green SQL skills), with a tick when done and a pulse on the current one. Click a step to read what happens and where to look, with the buttons to open it. The steps follow each other: one is done only once the previous ones are, so a result kept from a rehearsal for a later step reads "Rehearsed" until the journey gets there | The steps of the `Status` phase |
+| Architecture | Three tabs: **Before** (the server at Contoso and its problems), **During the migration, live** (every part of the demo, with its state and the numbered flows of the 6 steps), **After** (Azure and what it brings). The flows follow the steps too: done behind the current step, live on it, not drawn after it. Clicking a step highlights its flows | `cockpit/public/architecture.js`, with the official Azure architecture icons |
+| Open | Catalyst, the results, the live CLI panel, the code repository, the pull request, the new website, how to reach the old one, the resource group | The `Status` phase |
 | Results | A wide window: the outputs of the skills and tools grouped by step (code analysis, recommendation, prerequisite plans, evidence register, modernization plan, validations), rendered like on GitHub. The raw JSON files are folded at the end. The "Results" button of a step opens its own result | `artifacts/` |
-| Drawer "Prerequisites and migration run" | **Ready to migrate?**: the verdict of the prerequisite plan, then one tile per prerequisite (proven, not applicable, waiting for Catalyst, waiting for a sign-off; hover a tile, or focus it with the keyboard, to see which prerequisite it is: its short name, the text of the skill, its state, and the evidence that proves it or what is still expected). **Migration run**: freeze, backup, restore, switch-over, check and rollback, with their times, live during the demo, otherwise the last rehearsal. Closed, it shows a one-line summary | `artifacts/03-evidence/register.json` (`Evidence` phase); `artifacts/05-*`, `06-*` or the last folder of `artifacts/runs/` |
-| Drawer "Rehearsal tools" | The checks still to fix (the others fold into one line), the environment actions (Check, Refresh, Start, Stop, Reset), the wave steps by script (Prepare, Evidence, Freeze, Backup, Restore as a fallback, Switch over, Validation), and the log of the running action | Hidden in presentation mode |
+| Drawer "Prerequisites and migration run" | **Ready to migrate?**: the verdict of the prerequisite plan, then one tile per prerequisite (proven, not applicable, waiting for Catalyst, waiting for a sign-off; hover a tile, or focus it with the keyboard, to see which prerequisite it is: its short name, the text of the skill, its state, and the evidence that proves it or what is still expected). Until step 3 is reached, the plan shown is the one of a rehearsal, tagged "From the rehearsal". **Migration run**: freeze, backup, restore, switch-over, check and rollback, with their times, live during the demo, otherwise the last rehearsal, in grey. Closed, it shows a one-line summary | `artifacts/03-evidence/register.json` (`Evidence` phase); `artifacts/05-*`, `06-*` or the last folder of `artifacts/runs/` |
+| Drawer "Rehearsal tools" | Closed, whether the demo is ready: "Ready for the demo", or "Not ready" with the number of checks to fix. Open, the checks still to fix (the others fold into one line), the environment actions (Check, Refresh, Start, Stop, Reset), the wave steps by script (Prepare, Evidence, Freeze, Backup, Restore as a fallback, Switch over, Validation), and the log of the running action | Hidden in presentation mode |
+
+## Live CLI
+
+The **Live CLI** button, or the CLI button of steps 2 to 4, opens a terminal panel on the right of the page, for the tools the audience should see at work. Drag its left edge (or use the arrow keys on it) to change its width; the width is kept.
+
+- **Two tabs**: Copilot CLI with the SQL skills, and the Modernize CLI. Each step has its commands, in `config/cli-presets.json`: the code analysis (step 2), the three skill runs of step 3 (recommendation, plan from the recommendation, plan with the evidence), the modernization plan and its execution (step 4).
+- **Run live** shows the output as it comes. A Copilot CLI prompt can be edited first. Copilot CLI runs with Claude Haiku 5.5 by default (`copilotModel` in the same file): the skills run well with it, for fewer AI credits.
+- **Replay the rehearsal** plays the last successful run again, in 30 seconds at most, for what is too long on stage: the execution of the modernization plan (about 20 minutes, which opens a pull request) is replay only.
+- **Stop** ends a run; **Open the result** opens the file the command writes, in the results window.
+- After a Copilot CLI run, a question box goes on with the same conversation, for the questions of the audience.
+- Runs go through `scripts/cli-run.ps1`. The last successful run of each command is kept in `.state/cli-runs/`, outside Git.
 
 ## How it knows
 

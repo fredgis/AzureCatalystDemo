@@ -138,6 +138,105 @@ function treeVersion(dirs, filter) {
   return hash.digest('hex').slice(0, 12);
 }
 
+/* Live CLI panel: runs a preset of config/cli-presets.json (a Copilot CLI prompt or a Modernize CLI command)
+   through scripts/cli-run.ps1 and keeps its output for the page. Each successful run is recorded in
+   .state/cli-runs/, so it can be replayed, faster, when a live run would be too long on stage. */
+const PRESETS_FILE = path.join(ROOT, 'config', 'cli-presets.json');
+const CLI_RUNS = path.join(ROOT, '.state', 'cli-runs');
+const REPLAY_MAX_MS = 30000;
+let cli = null; // { id, presetId, tool, mode, text, followUp, startedAt, endedAt, exitCode, stopped, lines[], partial }
+
+function loadPresetsFile() {
+  try { return JSON.parse(fs.readFileSync(PRESETS_FILE, 'utf8').replace(/^\uFEFF/, '')); } catch { return {}; }
+}
+const loadPresets = () => loadPresetsFile().presets || [];
+const transcriptFile = (presetId) => path.join(CLI_RUNS, `${presetId.replace(/[^a-z0-9-]/gi, '')}.json`);
+const cliRunning = () => Boolean(cli && cli.endedAt === null);
+const cleanLine = (s) => s.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '').replace(/\r/g, '').trimEnd();
+
+// The Copilot CLI session of the last live run of the panel: follow-up questions resume that one.
+let copilotSession = null;
+
+function startCli(preset, text, followUp) {
+  const started = Date.now();
+  const model = preset.tool === 'copilot' ? loadPresetsFile().copilotModel || '' : '';
+  const run = { id: String(started), presetId: preset.id, tool: preset.tool, mode: 'live', text, followUp, model, startedAt: new Date(started).toISOString(), endedAt: null, exitCode: null, stopped: false, lines: [], partial: '' };
+  cli = run;
+  const args = ['-NoProfile', '-File', path.join(ROOT, 'scripts', 'cli-run.ps1')];
+  if (preset.tool === 'copilot') {
+    const promptFile = path.join(ROOT, '.state', 'cli-prompt.txt');
+    fs.mkdirSync(path.dirname(promptFile), { recursive: true });
+    fs.writeFileSync(promptFile, text, 'utf8');
+    args.push('-Tool', 'copilot', '-PromptFile', promptFile);
+    if (followUp && copilotSession) args.push('-Resume', copilotSession);
+    if (model) args.push('-Model', model);
+  } else args.push('-Tool', 'command', '-Command', preset.command);
+  const child = spawn('pwsh', args, { cwd: ROOT, windowsHide: true, env: { ...process.env, NO_COLOR: '1' } });
+  run.pid = child.pid;
+  const push = (line) => { run.lines.push({ t: Date.now() - started, text: cleanLine(line) }); if (run.lines.length > 4000) run.lines.splice(0, run.lines.length - 4000); };
+  const collect = (chunk) => {
+    const parts = (run.partial + chunk.toString('utf8')).split('\n');
+    run.partial = parts.pop();
+    parts.forEach(push);
+  };
+  let ended = false;
+  const end = (code) => {
+    if (ended) return;
+    ended = true;
+    if (run.partial) { push(run.partial); run.partial = ''; }
+    run.exitCode = code;
+    run.endedAt = new Date().toISOString();
+    if (preset.tool === 'copilot') {
+      const resume = run.lines.map((l) => /--resume[= ]([0-9a-f-]{36})/i.exec(l.text)).filter(Boolean).pop();
+      if (resume) copilotSession = resume[1];
+    }
+    if (code === 0 && !run.stopped && !followUp) {
+      fs.mkdirSync(CLI_RUNS, { recursive: true });
+      fs.writeFileSync(transcriptFile(preset.id), JSON.stringify({ presetId: preset.id, tool: preset.tool, text, model, startedAt: run.startedAt, durationMs: Date.now() - started, lines: run.lines }));
+    }
+  };
+  child.stdout.on('data', collect);
+  child.stderr.on('data', collect);
+  child.on('close', end);
+  child.on('error', (err) => { push(String(err)); end(-1); });
+}
+
+function startReplay(preset) {
+  let saved;
+  try { saved = JSON.parse(fs.readFileSync(transcriptFile(preset.id), 'utf8')); } catch { return false; }
+  const started = Date.now();
+  const run = { id: String(started), presetId: preset.id, tool: preset.tool, mode: 'replay', text: saved.text, model: saved.model || '', followUp: false, recordedAt: saved.startedAt, recordedMs: saved.durationMs, startedAt: new Date(started).toISOString(), endedAt: null, exitCode: null, stopped: false, lines: [], partial: '' };
+  cli = run;
+  const scale = Math.min(1, REPLAY_MAX_MS / Math.max(1, saved.durationMs));
+  let i = 0;
+  const tick = () => {
+    if (run.stopped) return;
+    const elapsed = Date.now() - started;
+    while (i < saved.lines.length && saved.lines[i].t * scale <= elapsed) run.lines.push(saved.lines[i++]);
+    if (i >= saved.lines.length) { run.exitCode = 0; run.endedAt = new Date().toISOString(); return; }
+    run.timer = setTimeout(tick, 80);
+  };
+  tick();
+  return true;
+}
+
+function stopCli() {
+  if (!cliRunning()) return false;
+  cli.stopped = true;
+  if (cli.mode === 'replay') { clearTimeout(cli.timer); cli.exitCode = -2; cli.endedAt = new Date().toISOString(); }
+  else if (cli.pid) spawn('taskkill', ['/PID', String(cli.pid), '/T', '/F'], { windowsHide: true });
+  return true;
+}
+
+function readJsonBody(req) {
+  return new Promise((resolve) => {
+    let data = '';
+    req.on('data', (c) => { data += c; if (data.length > 64000) req.destroy(); });
+    req.on('end', () => { try { resolve(JSON.parse(data || '{}')); } catch { resolve({}); } });
+    req.on('error', () => resolve({}));
+  });
+}
+
 const versionCache = {};
 function cachedVersion(key, compute) {
   const hit = versionCache[key];
@@ -214,6 +313,29 @@ const server = http.createServer((req, res) => {
     if (phase === 'Status' && !deep) { refreshNow('Refresh button'); return send(res, 202, { started: 'refresh' }); }
     const started = runPhase(phase, deep);
     return send(res, started ? 202 : 409, started ? { started: phase } : { error: 'busy', phase: job.phase });
+  }
+  if (url.pathname === '/api/cli' && req.method === 'GET') {
+    const from = Math.max(0, Number(url.searchParams.get('from')) || 0);
+    const presets = loadPresets().map((p) => ({ ...p, hasReplay: fs.existsSync(transcriptFile(p.id)) }));
+    const run = cli && { ...cli, timer: undefined, lines: cli.lines.slice(from), lineCount: cli.lines.length, running: cli.endedAt === null };
+    return send(res, 200, { presets, run, canFollowUp: Boolean(copilotSession) });
+  }
+  if (url.pathname.startsWith('/api/cli/') && req.method === 'POST') {
+    const action = url.pathname.slice('/api/cli/'.length);
+    if (action === 'stop') return send(res, stopCli() ? 202 : 409, { stopped: true });
+    return readJsonBody(req).then((body) => {
+      const preset = loadPresets().find((p) => p.id === body.presetId);
+      if (!preset) return send(res, 400, { error: 'preset' });
+      if (cliRunning()) return send(res, 409, { error: 'busy', presetId: cli.presetId });
+      if (action === 'replay') return send(res, startReplay(preset) ? 202 : 404, { replay: preset.id });
+      if (action !== 'run') return send(res, 404, { error: 'action' });
+      if (preset.live === false) return send(res, 400, { error: 'replay only' });
+      if (body.followUp && (preset.tool !== 'copilot' || !copilotSession)) return send(res, 400, { error: 'no conversation to follow' });
+      // Copilot CLI prompts can be edited in the page; Modernize CLI commands always come from the presets file.
+      const text = preset.tool === 'copilot' ? String(body.text || preset.prompt).slice(0, 8000) : preset.command;
+      startCli(preset, text, preset.tool === 'copilot' && Boolean(body.followUp));
+      return send(res, 202, { started: preset.id });
+    });
   }
   if (url.pathname === '/api/artifacts' && req.method === 'GET') {
     return send(res, 200, listArtifacts());
