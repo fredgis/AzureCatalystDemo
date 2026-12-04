@@ -105,6 +105,23 @@
       ],
       "result": "artifacts/03-prerequisite-plan-with-evidence.md",
       "live": true
+    },
+    {
+      "id": "validate",
+      "step": 6,
+      "tool": "copilot",
+      "title": "Validate post-migration data",
+      "summary": "validate-post-migration-data: compare tables and row counts between SQL 2014 and SQL MI.",
+      "before": "./scripts/demo.ps1 -Phase Validation",
+      "prompt": "Use the skill validate-post-migration-data of the microsoft-sql-migration plugin (RowCount profile, quiesced comparison). Because both SQL Server 2014 and Azure SQL Managed Instance are private-only, the before step just ran the read-only RowCount queries inside CONTOSO-SQL14 (Windows auth on source, Microsoft Entra token on SQL MI) and saved the live cutoff snapshot to artifacts/06-validation-script.json. Read artifacts/06-validation-script.json along with artifacts/05-freeze.json, artifacts/05-backup.json, artifacts/05-restore.json and artifacts/05-cutover.json (do not try to open direct SQL connections from this PC, and do not ask questions). Write the skill's post-migration validation report to artifacts/06-validation.md (verdict Passed/Failed, databases and tables compared, exact source vs target row counts, backup LSN cutoff, quiesced consistency note, and the private-network collection note). End with three short lines: overall verdict, tables and rows matched, and whether the wave can be signed off.",
+      "inputs": [
+        "artifacts/06-validation-script.json"
+      ],
+      "outputs": [
+        "artifacts/06-validation.md"
+      ],
+      "result": "artifacts/06-validation.md",
+      "live": true
     }
   ]
 }

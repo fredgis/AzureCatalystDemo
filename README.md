@@ -157,4 +157,3 @@ To delete everything instead: `./scripts/demo.ps1 -Phase Teardown`.
 | <sub>**Backup**</sub> | <sub>Final full backups of both databases, with checksum, sent to the private storage.</sub> |
 | <sub>**Restore (DMS offline)**</sub> | <sub>Restores these backups on SQL Managed Instance with Azure Database Migration Service (offline) and the instance managed identity over the private keyless storage, matching the exact method recommended in step 3.</sub> |
 | <sub>**Switch over**</sub> | <sub>Connects the new website to SQL Managed Instance with its managed identity, and removes the "coming soon" page.</sub> |
-| <sub>**Validation**</sub> | <sub>Files the data check of step 6: the report of the validation skill, or the same row counts by script.</sub> |

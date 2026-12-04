@@ -199,7 +199,7 @@ $status.prerequisites.register = @(Get-Val $skillPlan 'prerequisites' | Where-Ob
 # written by the chain from inputs that have not changed since. The others come from a rehearsal.
 $chain = [ordered]@{}
 $rerun = @{}
-foreach ($id in 'assess', 'recommend', 'prerequisites', 'prerequisites-evidence', 'plan', 'execute') {
+foreach ($id in 'assess', 'recommend', 'prerequisites', 'prerequisites-evidence', 'plan', 'execute', 'validate') {
     $test = Test-ChainStep $id
     $chain[$id] = $test.ok
     # Ran in the chain, but what it read or wrote has changed since: it must run again.
@@ -277,8 +277,8 @@ $steps = @(
         summary = $(if ($chain['execute'] -and $onAppService) { 'Live on App Service' } elseif ($chain['execute']) { 'PR opened' } elseif ($chain['plan']) { 'Plan ready' } elseif ($status.artifacts.Contains('deploy')) { 'Run in Live CLI' } else { 'Not started' }) },
     [ordered]@{ id = 5; title = 'Migrate'; tool = 'Catalyst'; done = ($migrated -and $onMi)
         summary = $(if ($migrated -and $onMi) { 'On SQL MI, switched' } elseif ($migrated) { 'On SQL MI, switch next' } elseif ($goText) { "$goText" } else { 'Still on SQL 2014' }) },
-    [ordered]@{ id = 6; title = 'Check'; tool = 'validate-post-migration-data skill'; done = $status.artifacts.Contains('validation')
-        summary = $(if ($status.artifacts.Contains('validation')) { 'Validated' } else { 'After migration' }) }
+    [ordered]@{ id = 6; title = 'Check'; tool = 'validate-post-migration-data skill'; done = ($chain['validate'] -or $status.artifacts.Contains('validation'))
+        summary = $(if ($chain['validate']) { 'Validated by skill' } elseif ($status.artifacts.Contains('validation')) { 'Validated' } else { 'Run in Live CLI' }) }
 )
 # The steps follow each other: one counts as done only once all the previous ones are. A step done ahead of
 # the journey says so, and waits for its turn.

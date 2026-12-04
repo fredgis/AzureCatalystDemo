@@ -64,8 +64,8 @@ const STEPS = {
   5: { icon: 'catalyst', tool: 't-catalyst', toolName: 'Azure Catalyst', open: ['open-cli', 'open-catalyst', 'open-site'],
     what: 'First the go: the prerequisite plan again, with the evidence of the scripts, of Catalyst and of the code adapted in step 4. Then the Catalyst wave runs: approval, freeze, final backup, migration of the databases to the target and with the method chosen in step 3, then the website switches over.',
     look: 'the wave in Catalyst, and the "Migration run" panel' },
-  6: { icon: 'sparkle', tool: 't-skills', toolName: 'SQL skills', open: ['open-skills'],
-    what: 'The validation skill compares the tables and the row counts of both sides. The wave then gets its last approval.',
+  6: { icon: 'sparkle', tool: 't-skills', toolName: 'SQL skills', open: ['open-cli', 'open-skills'],
+    what: 'The validate-post-migration-data skill compares the tables and the row counts of both sides (collected from CONTOSO-SQL14 on the private network). The wave then gets its last approval.',
     look: 'the validation report in the results' },
 };
 
@@ -690,6 +690,7 @@ const CHAIN_OUTPUTS = [
   [/^artifacts\/04-modernization-plan\/(plan\.md|tasks\.json)$/, 'plan'],
   [/^artifacts\/04-input\/execute-prompt\.txt$/, 'execute'],
   [/^artifacts\/04-modernization-plan\/\d{3}[^/]*\//, 'execute'],
+  [/^artifacts\/06-validation\.md$/, 'validate'],
 ];
 function staleStep(path) {
   const hit = CHAIN_OUTPUTS.find(([re]) => re.test(path));
