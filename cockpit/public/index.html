@@ -53,6 +53,15 @@
         <button class="btn" data-phase="Stop" type="button">Stop</button>
         <button class="btn danger" data-phase="Reset" type="button">Reset</button>
       </div>
+      <div class="actions wave-actions">
+        <h2>Wave steps by script</h2>
+        <button class="btn" data-phase="Prepare" type="button">Prepare</button>
+        <button class="btn" data-phase="Freeze" type="button">Freeze</button>
+        <button class="btn" data-phase="Backup" type="button">Backup</button>
+        <button class="btn" data-phase="Restore" type="button" title="Fallback when the wave does not migrate the databases">Restore (fallback)</button>
+        <button class="btn" data-phase="Cutover" type="button">Cutover</button>
+        <button class="btn" data-phase="Validation" type="button">Validation</button>
+      </div>
       <p class="hint" id="job-line">No action running.</p>
       <pre class="log" id="log" hidden></pre>
     </section>

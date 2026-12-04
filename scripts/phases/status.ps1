@@ -186,7 +186,8 @@ $apl = $status.vms | Where-Object role -eq 'appliance' | Select-Object -First 1
 Add-Check 'Azure sign-in' $status.azure.signedIn $(if ($status.azure.signedIn) { $account.user.name } else { 'device code sign-in needed' })
 Add-Check 'Customer server running' ([bool]($src -and $src.power -eq 'running')) $(if ($src) { $src.power } else { 'missing' })
 $legacyOk = "$(Get-Val $status 'legacy.site.status')" -eq 'ok'
-Add-Check 'Old website online (SQL 2014)' $legacyOk $(if ($legacyOk) { "$(Get-Val $status 'legacy.site.dbEngine')" } elseif (Get-Val $status 'legacy') { 'website in error' } else { 'deep check to run' })
+$legacyState = "$(Get-Val $status 'legacy.site.status')"
+Add-Check 'Old website online (SQL 2014)' $legacyOk $(if ($legacyOk) { "$(Get-Val $status 'legacy.site.dbEngine')" } elseif ($legacyState -eq 'maintenance') { 'maintenance page (Freeze): run Reset to reopen it' } elseif (Get-Val $status 'legacy') { 'website in error' } else { 'deep check to run' })
 Add-Check 'Appliance running' ([bool]($apl -and $apl.power -eq 'running')) $(if ($apl) { $apl.power } else { 'missing' })
 $aplInstalled = [bool](Get-Val $status 'legacy.applianceListening')
 Add-Check 'Appliance installed' $aplInstalled $(if ($aplInstalled) { 'configuration manager listening' } elseif (Get-Val $status 'legacy') { 'not reachable on port 44368' } else { 'deep check to run' })
@@ -203,5 +204,5 @@ $status.ready = -not ($status.checks | Where-Object { -not $_.ok })
 Save-State 'status' $status
 
 foreach ($c in $status.checks) { if ($c.ok) { Write-Ok "$($c.name): $($c.detail)" } else { Write-Attention "$($c.name): $($c.detail)" } }
-foreach ($st in $status.steps) { Write-Host ("  {0}. {1,-20} {2,-9} {3}" -f $st.id, $st.title, $st.state, $st.summary) }
+foreach ($st in $status.steps) { Write-Host ("  {0}. {1,-26} {2,-9} {3}" -f $st.id, $st.title, $st.state, $st.summary) }
 if ($status.ready) { Write-Ok 'Ready for the demo' } else { Write-Attention 'Not ready for the demo yet' }

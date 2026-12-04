@@ -1,0 +1,22 @@
+{
+  "instance": "fgicat-sqlmi-pl7gxq",
+  "restoredAt": "2026-12-04T11:29:53Z",
+  "databases": [
+    {
+      "name": "ContosoOrders",
+      "backupFile": "ContosoOrders_full_20261204112713.bak",
+      "status": "Online",
+      "onlineAt": "2026-12-04T11:29:50Z",
+      "restoreMethod": "Log Replay Service, autocomplete, managed identity",
+      "collation": "SQL_Latin1_General_CP1_CI_AS"
+    },
+    {
+      "name": "ContosoArchive",
+      "backupFile": "ContosoArchive_full_20261204112713.bak",
+      "status": "Online",
+      "onlineAt": "2026-12-04T11:29:53Z",
+      "restoreMethod": "Log Replay Service, autocomplete, managed identity",
+      "collation": "SQL_Latin1_General_CP1_CI_AS"
+    }
+  ]
+}

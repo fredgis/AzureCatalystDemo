@@ -200,14 +200,15 @@ function Grant-DirectoryReaders([string]$PrincipalId) {
             $role = Invoke-Az @('rest', '--method', 'post', '--url', 'https://graph.microsoft.com/v1.0/directoryRoles', '--body', "@$body", '--headers', 'Content-Type=application/json')
         }
         $roleUrl = "https://graph.microsoft.com/v1.0/directoryRoles/$($role.id)"
-        $ids = @(); $page = "$roleUrl/members?`$select=id"
+        # Checked from the principal side: the role member list can come back empty for service principals.
+        $ids = @(); $page = "https://graph.microsoft.com/v1.0/directoryObjects/$PrincipalId/memberOf?`$select=id"
         while ($page) {
             $result = Invoke-Az @('rest', '--method', 'get', '--url', $page)
             $ids += @($result.value | ForEach-Object { $_.id })
             $next = $result.PSObject.Properties['@odata.nextLink']
             $page = $(if ($next) { $next.Value } else { $null })
         }
-        if ($ids -contains $PrincipalId) { return 'OK' }
+        if ($ids -contains $role.id) { return 'OK' }
         @{ '@odata.id' = "https://graph.microsoft.com/v1.0/directoryObjects/$PrincipalId" } | ConvertTo-Json | Set-Content -LiteralPath $body -Encoding utf8
         Invoke-Az @('rest', '--method', 'post', '--url', "$roleUrl/members/`$ref", '--body', "@$body", '--headers', 'Content-Type=application/json') -NoJson | Out-Null
         return 'DONE'

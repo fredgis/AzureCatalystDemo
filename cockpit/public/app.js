@@ -136,6 +136,7 @@ document.querySelectorAll('[data-phase]').forEach((button) => {
   button.addEventListener('click', async () => {
     const phase = button.dataset.phase;
     if (phase === 'Reset' && !confirm('Put the demo back in its starting state?')) return;
+    if (phase === 'Freeze' && !confirm('Start the planned downtime? The old website shows a maintenance page.')) return;
     const qs = new URLSearchParams({ phase });
     if (button.dataset.deep) qs.set('deep', '1');
     const r = await fetch(`/api/run?${qs}`, { method: 'POST' });

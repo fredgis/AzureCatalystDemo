@@ -1,0 +1,76 @@
+{
+  "checkedAt": "2026-12-04T11:15:10Z",
+  "profile": "RowCount",
+  "source": "SQL Server 2014 on the customer server, Windows authentication",
+  "target": "Azure SQL Managed Instance, Microsoft Entra authentication",
+  "databases": [
+    {
+      "database": "ContosoOrders",
+      "tablesSource": 4,
+      "tablesTarget": 4,
+      "missingOnTarget": [],
+      "extraOnTarget": [],
+      "tables": [
+        {
+          "table": "dbo.Customers",
+          "source": 200,
+          "target": 200,
+          "match": true
+        },
+        {
+          "table": "dbo.OrderLines",
+          "source": 10045,
+          "target": 10045,
+          "match": true
+        },
+        {
+          "table": "dbo.Orders",
+          "source": 5045,
+          "target": 5045,
+          "match": true
+        },
+        {
+          "table": "dbo.Products",
+          "source": 40,
+          "target": 40,
+          "match": true
+        }
+      ],
+      "result": "Passed"
+    },
+    {
+      "database": "ContosoArchive",
+      "tablesSource": 1,
+      "tablesTarget": 1,
+      "missingOnTarget": [],
+      "extraOnTarget": [],
+      "tables": [
+        {
+          "table": "dbo.ArchivedOrders",
+          "source": 8000,
+          "target": 8000,
+          "match": true
+        }
+      ],
+      "result": "Passed"
+    }
+  ],
+  "result": "Passed",
+  "comparison": {
+    "mode": "Quiesced: the source is frozen since the Freeze step",
+    "finalBackups": [
+      {
+        "database": "ContosoOrders",
+        "file": "ContosoOrders_full_20261204105210.bak",
+        "lastLsn": "50000000012800001",
+        "finishedAt": "2026-12-04T10:52:10Z"
+      },
+      {
+        "database": "ContosoArchive",
+        "file": "ContosoArchive_full_20261204105210.bak",
+        "lastLsn": "40000000034400001",
+        "finishedAt": "2026-12-04T10:52:11Z"
+      }
+    ]
+  }
+}

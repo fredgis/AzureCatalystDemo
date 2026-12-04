@@ -31,7 +31,11 @@ try {
     $h = Invoke-WebRequest -UseBasicParsing -Uri 'http://localhost/Home/Health' -TimeoutSec 60
     $result.site = $h.Content | ConvertFrom-Json
 }
-catch { $result.site = [ordered]@{ status = 'down'; error = $_.Exception.Message } }
+catch {
+    # The Freeze phase puts app_offline.htm in place: that is planned downtime, not a failure.
+    $status = $(if (Test-Path 'C:\inetpub\ContosoOrders\app_offline.htm') { 'maintenance' } else { 'down' })
+    $result.site = [ordered]@{ status = $status; error = $_.Exception.Message }
+}
 
 $task = Get-ScheduledTask -TaskName 'ContosoOrdersActivity' -ErrorAction SilentlyContinue
 if ($task) { $result.activity = "$($task.State)" }

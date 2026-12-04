@@ -51,7 +51,7 @@ On `CONTOSO-SQL14`, through Bastion, start `copilot` in PowerShell and ask:
 
 > Validate the migration with the validate-post-migration-data skill. Source: this server, SQL Server 2014, Windows authentication. Target: Azure SQL Managed Instance `<instance FQDN>`, Microsoft Entra authentication through the Azure CLI sign-in. Databases: ContosoOrders and ContosoArchive, same names on both sides. Quiesced comparison: the source is frozen since the Freeze step. RowCount profile. Save the report to `C:\ContosoOps\06-validation.md`.
 
-Then `demo.ps1 -Phase Validation` copies the report into `artifacts/06-validation.md`.
+Then `demo.ps1 -Phase Validation` copies the report into `artifacts/06-validation.md`. In a rehearsal without the skill, the same phase compares the tables and row counts itself (same `RowCount` profile) and labels the result as a rehearsal check.
 
 ## Before the demo
 

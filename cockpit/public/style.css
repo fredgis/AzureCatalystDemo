@@ -70,6 +70,7 @@ main { max-width: 1280px; margin: 24px auto; padding: 0 32px; display: grid; gap
 
 .rehearsal .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .rehearsal .actions h2 { margin: 0 12px 0 0; }
+.rehearsal .wave-actions { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .log { max-height: 280px; overflow: auto; margin: 12px 0 0; padding: 12px; background: #10161d; color: #d6dde5; border-radius: 6px; font: 12px/1.5 Consolas, monospace; white-space: pre-wrap; }
 .hint { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
 
