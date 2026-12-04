@@ -85,7 +85,7 @@
         "artifacts/04-modernization-plan/tasks.json"
       ],
       "result": "artifacts/04-modernization-plan/plan.md",
-      "live": false
+      "live": true
     },
     {
       "id": "prerequisites-evidence",
