@@ -7,7 +7,9 @@
 param(
     [Parameter(Mandatory)][string]$MiFqdn,
     [Parameter(Mandatory)][string]$Principal,
-    [Parameter(Mandatory)][string]$SqlToken
+    [Parameter(Mandatory)][string]$SqlToken,
+    # 'true' before the migration: only the server login, the databases are not there yet.
+    [string]$LoginOnly = 'false'
 )
 $ErrorActionPreference = 'Stop'
 
@@ -27,6 +29,7 @@ try {
     }
     # Same rights as contoso_app on SQL Server 2014.
     $grants = [ordered]@{ ContosoOrders = @('db_datareader', 'db_datawriter'); ContosoArchive = @('db_datareader') }
+    if ($LoginOnly -eq 'true') { $grants = [ordered]@{} }
     foreach ($db in $grants.Keys) {
         $cn.ChangeDatabase($db)
         if (-not (Invoke-Scalar "SELECT 1 FROM sys.database_principals WHERE name = N'$literal'")) {

@@ -24,26 +24,9 @@ foreach ($db in 'ContosoOrders', 'ContosoArchive') {
 }
 Write-Ok "Both databases online on $mi"
 
-# 1. Directory Readers for the instance identity (Microsoft Graph, as a tenant administrator).
-$directoryReaders = '88d8e3e3-8f55-4a1e-953a-9b9898b8876b'
-$miPrincipal = $instance.identity.principalId
-$roleUrl = "https://graph.microsoft.com/v1.0/directoryRoles(roleTemplateId='$directoryReaders')"
-$members = Invoke-Az @('rest', '--method', 'get', '--url', "$roleUrl/members?`$select=id") -AllowFailure
-if (-not $members) {
-    $body = Join-Path (Get-StateDir) 'graph-body.json'
-    @{ roleTemplateId = $directoryReaders } | ConvertTo-Json | Set-Content -LiteralPath $body -Encoding utf8
-    try { Invoke-Az @('rest', '--method', 'post', '--url', 'https://graph.microsoft.com/v1.0/directoryRoles', '--body', "@$body", '--headers', 'Content-Type=application/json') | Out-Null }
-    finally { Remove-Item -LiteralPath $body -ErrorAction SilentlyContinue }
-    $members = Invoke-Az @('rest', '--method', 'get', '--url', "$roleUrl/members?`$select=id")
-}
-if (@($members.value.id) -contains $miPrincipal) { Write-Ok "Directory Readers: instance identity already a member" }
-else {
-    $body = Join-Path (Get-StateDir) 'graph-body.json'
-    @{ '@odata.id' = "https://graph.microsoft.com/v1.0/directoryObjects/$miPrincipal" } | ConvertTo-Json | Set-Content -LiteralPath $body -Encoding utf8
-    try { Invoke-Az @('rest', '--method', 'post', '--url', "$roleUrl/members/`$ref", '--body', "@$body", '--headers', 'Content-Type=application/json') -NoJson | Out-Null }
-    finally { Remove-Item -LiteralPath $body -ErrorAction SilentlyContinue }
-    Write-Done 'Directory Readers granted to the instance identity'
-}
+# 1. Directory Readers for the instance identity (normally already granted by the Prepare phase).
+if ((Grant-DirectoryReaders $instance.identity.principalId) -eq 'DONE') { Write-Done 'Directory Readers granted to the instance identity' }
+else { Write-Ok 'Directory Readers: instance identity already a member' }
 
 # 2. Login and users for the website identity, created on the instance through the customer network.
 $access = $null

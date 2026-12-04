@@ -15,6 +15,19 @@ function Write-Attention([string]$Message) { Write-Host "  !!    $Message" -Fore
 
 function Get-RepoRoot { $script:RepoRoot }
 
+# Safe navigation under strict mode: Get-Val $obj 'a.b.c' returns $null when any part is missing.
+function Get-Val($Object, [string]$Path) {
+    $cur = $Object
+    foreach ($part in $Path.Split('.')) {
+        if ($null -eq $cur) { return $null }
+        if ($cur -is [System.Collections.IDictionary]) { $cur = $cur[$part]; continue }
+        $prop = $cur.PSObject.Properties[$part]
+        if (-not $prop) { return $null }
+        $cur = $prop.Value
+    }
+    return $cur
+}
+
 function Import-DemoConfig {
     $envFile = Join-Path $script:RepoRoot '.env'
     if (Test-Path -LiteralPath $envFile) {
@@ -159,6 +172,27 @@ function Set-SiteOffline {
         return 'DONE'
     }
     return 'OK'
+}
+
+# Directory Readers for a service principal (the SQL MI identity needs it to create Microsoft Entra logins).
+# Microsoft Graph, as a tenant administrator. Returns 'OK' or 'DONE'.
+function Grant-DirectoryReaders([string]$PrincipalId) {
+    $role = '88d8e3e3-8f55-4a1e-953a-9b9898b8876b'
+    $roleUrl = "https://graph.microsoft.com/v1.0/directoryRoles(roleTemplateId='$role')"
+    $body = Join-Path (Get-StateDir) 'graph-body.json'
+    try {
+        $members = Invoke-Az @('rest', '--method', 'get', '--url', "$roleUrl/members?`$select=id") -AllowFailure
+        if (-not $members) {
+            @{ roleTemplateId = $role } | ConvertTo-Json | Set-Content -LiteralPath $body -Encoding utf8
+            Invoke-Az @('rest', '--method', 'post', '--url', 'https://graph.microsoft.com/v1.0/directoryRoles', '--body', "@$body", '--headers', 'Content-Type=application/json') | Out-Null
+            $members = Invoke-Az @('rest', '--method', 'get', '--url', "$roleUrl/members?`$select=id")
+        }
+        if (@($members.value.id) -contains $PrincipalId) { return 'OK' }
+        @{ '@odata.id' = "https://graph.microsoft.com/v1.0/directoryObjects/$PrincipalId" } | ConvertTo-Json | Set-Content -LiteralPath $body -Encoding utf8
+        Invoke-Az @('rest', '--method', 'post', '--url', "$roleUrl/members/`$ref", '--body', "@$body", '--headers', 'Content-Type=application/json') -NoJson | Out-Null
+        return 'DONE'
+    }
+    finally { Remove-Item -LiteralPath $body -ErrorAction SilentlyContinue }
 }
 
 # True when a file exists in the App Service website folder (Kudu file API, Microsoft Entra token).

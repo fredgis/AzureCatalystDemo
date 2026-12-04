@@ -8,19 +8,6 @@ param([Parameter(Mandatory)]$Config)
 
 $sub = $Config.SubscriptionId; $rg = $Config.ResourceGroup; $s = $Config.Settings
 $deep = $env:DEMO_STATUS_DEEP -eq '1'
-
-# Safe navigation (strict mode): Get-Val $obj 'a.b.c' returns $null when any part is missing.
-function Get-Val($Object, [string]$Path) {
-    $cur = $Object
-    foreach ($part in $Path.Split('.')) {
-        if ($null -eq $cur) { return $null }
-        if ($cur -is [System.Collections.IDictionary]) { $cur = $cur[$part]; continue }
-        $prop = $cur.PSObject.Properties[$part]
-        if (-not $prop) { return $null }
-        $cur = $prop.Value
-    }
-    return $cur
-}
 Write-Step ("Status: demo state" + $(if ($deep) { ' (deep check)' } else { '' }))
 
 $infra = Read-State 'infra'
