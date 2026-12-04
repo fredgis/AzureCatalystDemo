@@ -1,7 +1,8 @@
 'use strict';
 
 // Cockpit page: reads /api/status every 5 seconds and draws the journey, the map of the environment,
-// the prerequisite register and the migration run. No framework, no build step.
+// the prerequisite register and the migration run. It keeps itself up to date: see "Live refresh".
+// No framework, no build step.
 
 const NS = 'http://www.w3.org/2000/svg';
 const present = new URLSearchParams(location.search).get('mode') === 'present';
@@ -393,7 +394,6 @@ function renderReady(st) {
   $('ready-icon').setAttribute('href', `icons.svg#i-${st.ready ? 'ok' : 'warning'}`);
   $('ready-text').textContent = st.ready ? 'Ready for the demo' : `Not ready: ${failing} check${failing === 1 ? '' : 's'} to fix`;
   $('ready-why').textContent = st.ready ? '' : (st.checks || []).filter((c) => !c.ok).map((c) => c.name).join(', ');
-  $('updated').textContent = `State from ${fmtTime(st.generatedAt)}, ${st.ageSeconds} s ago`;
 }
 
 function render(st) {
@@ -418,9 +418,12 @@ function render(st) {
   renderChecks(st);
 }
 
-function renderJob(job) {
+function renderJob(job, refreshing) {
   const busy = Boolean(job && job.running);
-  document.querySelectorAll('[data-phase]').forEach((b) => { b.disabled = busy; });
+  // Refresh runs beside the actions: it only waits for the refresh already under way.
+  document.querySelectorAll('[data-phase]').forEach((b) => {
+    b.disabled = b.dataset.phase === 'Status' && !b.dataset.deep ? Boolean(refreshing) : busy;
+  });
   if (!job) return;
   const label = `${job.phase}${job.deep ? ' (look inside the VMs)' : ''}`;
   $('job-line').textContent = job.running
@@ -428,11 +431,104 @@ function renderJob(job) {
     : `Last action: ${label}, ${job.exitCode === 0 ? 'succeeded' : `failed (code ${job.exitCode})`} at ${fmtTime(job.endedAt)}`;
 }
 
+/* Live refresh: the page asks for the state every 5 seconds (30 when the tab is hidden), redraws only when
+   the state changed, keeps its age ticking, and reloads itself when its own code changes. */
+let lastData = null;
+let offline = false;
+let renderedAt = null;
+let pollTimer = null;
+let pollRound = 0;
+let pageVersion = null;
+let artifactsVersion = null;
+let reloadWanted = false;
+let pendingScroll = 0;
+const UI_KEY = 'cockpit-ui';
+
+function fmtAge(seconds) {
+  const s = Math.max(0, Math.round(seconds));
+  if (s < 90) return `${s} s`;
+  const m = Math.round(s / 60);
+  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${pad(m % 60)} min`;
+}
+
+function renderLive() {
+  const chip = $('fresh');
+  const r = (lastData && lastData.refresh) || {};
+  const st = lastData && lastData.status;
+  // Age since the cockpit received this state; the Azure reads behind it started at generatedAt.
+  const age = st ? (Date.now() - Date.parse(st.writtenAt || st.generatedAt)) / 1000 : null;
+  const late = age === null || age > Math.max(2 * (r.everySeconds || 60) + 60, 180);
+  let state;
+  let text;
+  if (offline) { state = 'is-offline'; text = 'Cockpit server unreachable, trying again'; }
+  else if (r.running) { state = 'is-updating'; text = st ? `Updating now (state ${fmtAge(age)} old)` : 'Reading the state'; }
+  else if (!st) { state = 'is-stale'; text = 'No state yet'; }
+  else if (late) { state = 'is-stale'; text = `State is ${fmtAge(age)} old${r.ok === false ? ', the last update failed' : ''}`; }
+  else { state = 'is-live'; text = `Live, updated ${fmtAge(age)} ago`; }
+  chip.className = `fresh ${state}`;
+  $('fresh-text').textContent = text;
+  const lines = [r.idleSeconds === 0
+    ? 'Background refresh turned off: use Refresh.'
+    : `The page updates by itself. The cockpit reads Azure again every ${r.idleSeconds || 60} s, every ${r.busySeconds || 15} s during an action or a migration run, after each action and when a result changes.`];
+  if (st) lines.push(`State read from Azure at ${fmtClock(st.generatedAt)}, received at ${fmtClock(st.writtenAt || st.generatedAt)}.`);
+  if (r.startedAt && r.endedAt && !r.running) lines.push(`The last update took ${fmtDuration(Date.parse(r.endedAt) - Date.parse(r.startedAt))}.`);
+  if (r.ok === false && r.error) lines.push(`The last update failed: ${r.error}`);
+  if (r.nextAt && !r.running) lines.push(`Next one at ${fmtClock(r.nextAt)}.`);
+  chip.title = lines.join('\n');
+}
+
+function checkVersions(v) {
+  if (!v) return;
+  if (pageVersion === null) pageVersion = v.page;
+  else if (v.page !== pageVersion) { reloadWanted = true; reloadPage(); }
+  if (artifactsVersion !== null && v.artifacts !== artifactsVersion && $('viewer').open) updateResults();
+  artifactsVersion = v.artifacts;
+}
+
+function saveUi() {
+  sessionStorage.setItem(UI_KEY, JSON.stringify({
+    archView, selectedStep, focusPinned, y: Math.round(window.scrollY),
+    open: [...document.querySelectorAll('details.drawer[id]')].filter((d) => d.open).map((d) => d.id),
+  }));
+}
+
+// New page code: reload, back on the same tab, drawers and scroll position. Never while a result is open.
+function reloadPage() {
+  if ($('viewer').open) return;
+  saveUi();
+  location.reload();
+}
+
+function restoreUi() {
+  let ui = null;
+  try { ui = JSON.parse(sessionStorage.getItem(UI_KEY) || 'null'); } catch (e) { /* ignored */ }
+  sessionStorage.removeItem(UI_KEY);
+  if (!ui) return;
+  if (Architecture.DIAGRAMS[ui.archView]) archView = ui.archView;
+  selectedStep = ui.selectedStep ?? null;
+  focusPinned = Boolean(ui.focusPinned);
+  for (const id of ui.open || []) { const d = $(id); if (d) d.open = true; }
+  pendingScroll = ui.y || 0;
+}
+
 async function refresh() {
   try {
-    const data = await (await fetch('/api/status')).json();
-    render(data.status);
-    renderJob(data.job);
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 8000);
+    const data = await (await fetch('/api/status', { signal: ctl.signal })).json();
+    clearTimeout(timer);
+    offline = false;
+    lastData = data;
+    const st = data.status;
+    if (!st) { render(null); renderedAt = null; }
+    else if (st.generatedAt !== renderedAt) {
+      render(st);
+      renderedAt = st.generatedAt;
+      if (pendingScroll) { window.scrollTo(0, pendingScroll); pendingScroll = 0; }
+    }
+    renderJob(data.job, data.refresh && data.refresh.running);
+    renderLive();
+    checkVersions(data.versions);
     if (data.job && !present) {
       const job = await (await fetch('/api/job')).json();
       const log = $('log');
@@ -444,9 +540,19 @@ async function refresh() {
       }
     }
   } catch (e) {
+    offline = true;
+    renderedAt = null; // draw everything again once the server answers
     $('ready').className = 'ready is-ko';
     $('ready-text').textContent = 'Cockpit server unreachable';
+    renderLive();
   }
+}
+
+async function poll() {
+  const round = ++pollRound;
+  clearTimeout(pollTimer);
+  await refresh();
+  if (round === pollRound) pollTimer = setTimeout(poll, document.hidden ? 30000 : 5000);
 }
 
 document.querySelectorAll('[data-phase]').forEach((button) => {
@@ -458,7 +564,7 @@ document.querySelectorAll('[data-phase]').forEach((button) => {
     if (button.dataset.deep) qs.set('deep', '1');
     const r = await fetch(`/api/run?${qs}`, { method: 'POST' });
     if (r.status === 409) alert('An action is already running.');
-    refresh();
+    poll();
   });
 });
 
@@ -508,8 +614,15 @@ function resolvePath(base, relative) {
   return parts.join('/');
 }
 
-async function showResult(path) {
+let shownText = null;
+
+// keepPlace: the same file again after a change on disk; redrawn only if it changed, at the same scroll position.
+async function showResult(path, keepPlace = false) {
   const body = $('artifact-body');
+  const text = await (await fetch(`/api/artifact?path=${encodeURIComponent(path)}`)).text();
+  if (keepPlace && text === shownText && $('viewer-path').textContent === path) return;
+  const top = body.scrollTop;
+  shownText = text;
   const d = describeResult(path);
   $('viewer-title').textContent = d.label;
   $('viewer-path').textContent = path;
@@ -518,7 +631,6 @@ async function showResult(path) {
     b.setAttribute('aria-current', String(current));
     if (current && b.closest('details')) b.closest('details').open = true;
   }
-  const text = await (await fetch(`/api/artifact?path=${encodeURIComponent(path)}`)).text();
   if (path.endsWith('.json')) {
     let pretty = text;
     try { pretty = JSON.stringify(JSON.parse(text), null, 2); } catch (e) { /* shown as is */ }
@@ -535,12 +647,14 @@ async function showResult(path) {
       else a.removeAttribute('href');
     }
   } else body.replaceChildren(el('pre', '', text));
-  body.scrollTop = 0;
+  body.scrollTop = keepPlace ? top : 0;
 }
 
-async function openResults(preferred) {
-  resultFiles = await (await fetch('/api/artifacts')).json();
+function buildResultsNav() {
   const nav = $('viewer-nav');
+  const top = nav.scrollTop;
+  const unfolded = new Set([...nav.querySelectorAll('details[open]')].map((d) => d.dataset.group));
+  const current = $('viewer-path').textContent;
   nav.replaceChildren();
   const groups = new Map(GROUP_ORDER.map((g) => [g, []]));
   for (const f of resultFiles) {
@@ -553,27 +667,54 @@ async function openResults(preferred) {
     if (group === 'Rehearsals') items.sort((a, b) => b.path.localeCompare(a.path));
     const folded = group === 'Raw data (JSON)' || group === 'Other documents';
     const box = el(folded ? 'details' : 'div', 'nav-group');
+    box.dataset.group = group;
+    if (folded && unfolded.has(group)) box.open = true;
     box.append(el(folded ? 'summary' : 'h3', '', folded ? `${group}, ${items.length} files` : group));
     for (const it of items) {
       const b = el('button', 'nav-item', it.label);
       b.type = 'button';
       b.dataset.path = it.path;
       b.title = it.path;
+      b.setAttribute('aria-current', String(it.path === current));
       b.addEventListener('click', () => showResult(it.path));
       box.append(b);
     }
     nav.append(box);
   }
+  nav.scrollTop = top;
+}
+
+function firstResult(preferred) {
   const latestValidation = ['artifacts/06-validation.md', ...resultFiles.filter((f) => /runs\/[^/]+\/06-validation\.md$/.test(f)).sort().reverse()];
   const wanted = preferred === 'validation' ? latestValidation : [preferred];
-  const first = [...wanted, 'artifacts/03-prerequisite-plan-with-evidence.md', 'artifacts/03-recommendation.md'].find((p) => p && resultFiles.includes(p))
+  return [...wanted, 'artifacts/03-prerequisite-plan-with-evidence.md', 'artifacts/03-recommendation.md'].find((p) => p && resultFiles.includes(p))
     || resultFiles.find((f) => f.endsWith('.md'));
+}
+
+async function openResults(preferred) {
+  resultFiles = await (await fetch('/api/artifacts')).json();
+  buildResultsNav();
+  const first = firstResult(preferred);
   if (first) await showResult(first);
   else { $('viewer-title').textContent = 'No result yet'; $('artifact-body').replaceChildren(el('p', 'hint', 'The artifacts folder is empty.')); }
   if (!$('viewer').open) $('viewer').showModal();
 }
 
-$('open-skills').addEventListener('click', () => openResults());
+// A result file changed while the window is open: new files join the list, the open one updates in place.
+async function updateResults() {
+  const current = $('viewer-path').textContent;
+  resultFiles = await (await fetch('/api/artifacts')).json();
+  buildResultsNav();
+  if (resultFiles.includes(current)) await showResult(current, true);
+  else { const first = firstResult(); if (first) await showResult(first); }
+}
 
-initArchitecture().then(refresh);
-setInterval(refresh, 5000);
+$('open-skills').addEventListener('click', () => openResults());
+$('viewer').addEventListener('close', () => { if (reloadWanted) reloadPage(); });
+window.addEventListener('pagehide', saveUi);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+setInterval(() => { if (!document.hidden && lastData) renderLive(); }, 1000);
+
+history.scrollRestoration = 'manual';
+restoreUi();
+initArchitecture().then(poll);

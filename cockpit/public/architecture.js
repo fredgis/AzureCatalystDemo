@@ -235,12 +235,18 @@
   }
 
   // Live state of the "during" diagram: nodes get a coloured ring and a state line, arrows follow the steps.
-  function setNode(svg, id, state, text) {
+  // hint: what the state means and what to do, shown when the pointer rests on the box.
+  function setNode(svg, id, state, text, hint) {
     const node = svg.querySelector(`[data-node="${id}"]`);
     if (!node) return;
     node.setAttribute('class', `node is-${state}`);
     const t = node.querySelector('[data-role="state"]');
     if (t) t.textContent = text;
+    let tip = node.querySelector(':scope > title');
+    if (hint) {
+      if (!tip) { tip = document.createElementNS(NS, 'title'); node.prepend(tip); }
+      tip.textContent = hint;
+    } else if (tip) tip.remove();
   }
 
   function setEdge(svg, id, state) {
@@ -275,11 +281,16 @@
     if (!apl) setNode(svg, 'appliance', 'todo', 'not deployed');
     else if (!on(apl)) setNode(svg, 'appliance', 'off', 'stopped');
     else if (registered) setNode(svg, 'appliance', 'ok', 'registered');
-    else if (legacy.applianceListening) setNode(svg, 'appliance', 'warn', 'registration to do');
-    else setNode(svg, 'appliance', 'todo', 'to check');
+    else if (legacy.applianceListening) {
+      setNode(svg, 'appliance', 'warn', 'installed, not registered',
+        'The appliance software is installed, but the appliance is not registered in a Catalyst project yet, so Catalyst sees nothing. '
+        + 'Manual step, once: create the project and the appliance key, then register the appliance through Bastion '
+        + '(docs/06-preparation.md, steps 6 to 8). This box turns green by itself at its first signal.');
+    }
+    else setNode(svg, 'appliance', 'todo', 'to check', 'Not checked inside the VMs yet: use Check.');
 
     const cat = st.catalyst;
-    if (!cat) setNode(svg, 'catalyst', 'todo', 'project to create');
+    if (!cat) setNode(svg, 'catalyst', 'todo', 'project to create', 'Manual step, once: create the Azure Catalyst project in the FGI-CATALYSTDEMO resource group (docs/06-preparation.md, step 6).');
     else setNode(svg, 'catalyst', cat.discovered ? 'ok' : 'warn', `${cat.discovered} server(s) discovered`);
 
     const run = st.run && st.run.source === 'current' ? Object.fromEntries(st.run.items.map((i) => [i.key, i])) : {};

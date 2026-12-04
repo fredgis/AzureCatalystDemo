@@ -16,7 +16,7 @@ node cockpit/server.js
 
 | Part | What you see | Where it comes from |
 |---|---|---|
-| Header | The README banner, with "Ready for the demo" on it, or the checks that still fail | The checks of the `Status` phase |
+| Header | The README banner, with "Ready for the demo" on it, or the checks that still fail. Next to it, how fresh the state is: green "Live, updated 20 s ago", blue while the cockpit reads Azure again, amber when the state is late (hover it for the reason) | The checks of the `Status` phase |
 | The 6 steps | One circle per step, coloured by tool (blue Catalyst, grey Modernize CLI, green SQL skills), with a tick when done and a pulse on the current one. Click a step to read what happens and where to look, with the buttons to open it | The steps of the `Status` phase |
 | Architecture | Three tabs: **Before** (the server at Contoso and its problems), **During the migration, live** (every part of the demo, with its state and the numbered flows of the 6 steps), **After** (Azure and what it brings). Clicking a step highlights its flows | `cockpit/public/architecture.js`, with the official Azure architecture icons |
 | Open | Catalyst, the results, the code repository, the pull request, the new website, how to reach the old one, the resource group | The `Status` phase |
@@ -27,7 +27,12 @@ node cockpit/server.js
 ## How it knows
 
 - **Its source**: `.state/status.json`, written by `scripts/demo.ps1 -Phase Status`. This phase queries Azure and Catalyst, and reads the results in `artifacts/`.
-- **Refresh**: the cockpit runs `Status` every 60 seconds, which only looks at the Azure side. The page reads the state every 5 seconds.
+- **Refresh, automatic**: nothing to press, during the rehearsal or on stage.
+  - The cockpit runs `Status` (Azure side only) in the background, beside the actions, so a button is never refused because of it: every 60 seconds, every 15 seconds while an action or a migration run is under way, right after each action, and a few seconds after a result file changes in `artifacts/`. It pauses when no page has been open for 3 minutes, and starts again when one opens. `COCKPIT_REFRESH_SECONDS` and `COCKPIT_REFRESH_BUSY_SECONDS` change the two intervals; `0` turns the background refresh off.
+  - The page reads the state every 5 seconds (every 30 when its tab is hidden, at once when it comes back) and redraws only what changed, so a tooltip stays open.
+  - An open results window updates by itself: new files join the list, and the open one is redrawn in place if it changed.
+  - When the page code changes, the page reloads itself, back on the same tab, drawers and scroll position; if a result is open, it waits until the window closes.
+  - The **Refresh** button asks for a background refresh at once.
 - **Check**: runs `Status -Deep`, which also looks inside the VMs (SQL Server, old website, appliance). About one minute.
 - **Wave steps**: the presenter runs one, then marks the matching manual step as done in the Catalyst wave. Freeze and Reset ask for a confirmation.
 

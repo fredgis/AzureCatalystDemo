@@ -118,7 +118,17 @@ function Get-StateDir {
 
 function Save-State([string]$Name, $Object) {
     $path = Join-Path (Get-StateDir) "$Name.json"
-    $Object | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $path -Encoding utf8
+    # Written aside then swapped in, so a reader (the cockpit polls status.json) never gets half a file.
+    $tmp = "$path.$PID.tmp"
+    [System.IO.File]::WriteAllText($tmp, ($Object | ConvertTo-Json -Depth 20), [System.Text.UTF8Encoding]::new($false))
+    for ($i = 0; ; $i++) {
+        try { [System.IO.File]::Move($tmp, $path, $true); break }
+        catch {
+            # A reader may hold the file for a moment.
+            if ($i -ge 20) { Remove-Item -LiteralPath $tmp -ErrorAction SilentlyContinue; throw }
+            Start-Sleep -Milliseconds 100
+        }
+    }
 }
 
 # Demo evidence (backups, restores, skill outputs) lives in artifacts/, which is committed: no secret,

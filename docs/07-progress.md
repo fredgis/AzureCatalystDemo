@@ -25,6 +25,7 @@ Last update: December 4, 2026.
 | Rollback | Done | `Reset` checks that the old website answers again and keeps `07-rollback.json` in the run folder (third rehearsal: `artifacts/runs/2026-12-04_1256/`) |
 | One-page README with before, during and after diagrams | Done | Official Azure architecture icons, exported from the cockpit to `docs/media/` |
 | Cockpit, Fluent 2 redesign | Done | 6 steps, architecture tabs (during: live), prerequisite tiles, migration run. Checked by script: no overlap in the diagrams, no horizontal overflow from 1024 to 1920 pixels, WCAG AA text contrast in light and dark mode |
+| Cockpit, automatic refresh | Done | Background refresh beside the actions (a button is never refused because of it), faster during a run, right after each action and when a result changes; age of the state shown next to the verdict; the page reloads itself when its code changes, keeping the view; the results window updates in place. Tested in Edge, including a cockpit server restart |
 
 ## Next, in order
 

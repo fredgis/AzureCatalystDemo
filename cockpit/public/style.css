@@ -74,7 +74,17 @@ p { margin: 0; }
 .ready .icon { width: 22px; height: 22px; }
 .ready.is-ok { background: var(--success-tint); color: var(--success); border-color: var(--success-stroke); }
 .ready.is-ko { background: var(--warning-tint); color: var(--warning); border-color: var(--warning-stroke); }
-.age { color: var(--text-4); font-size: 13px; white-space: nowrap; }
+/* How fresh the state is. It updates itself; the icon turns while the cockpit reads Azure again. */
+.fresh { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--text-3); background: var(--surface-2); border: 1px solid var(--stroke); cursor: default; }
+.fresh .icon { width: 16px; height: 16px; }
+.fresh.is-live { color: var(--success); background: var(--success-tint); border-color: var(--success-stroke); }
+.fresh.is-updating { color: var(--brand); background: var(--brand-tint); border-color: var(--brand-stroke); }
+.fresh.is-stale { color: var(--warning); background: var(--warning-tint); border-color: var(--warning-stroke); }
+.fresh.is-offline { color: var(--danger); background: var(--danger-tint); border-color: var(--danger-stroke); }
+@media (prefers-reduced-motion: no-preference) {
+  .fresh.is-updating .icon { animation: turn 1.2s linear infinite; }
+  @keyframes turn { to { transform: rotate(360deg); } }
+}
 
 /* Drawers: details that stay closed until needed. */
 .drawer > summary { list-style: none; display: flex; align-items: center; gap: 12px; padding: 16px 22px; background: var(--surface); border: 1px solid var(--stroke); border-radius: var(--radius-card); box-shadow: var(--shadow-4); font: 600 17px/1.3 var(--font-display); cursor: pointer; }
