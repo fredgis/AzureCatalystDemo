@@ -336,6 +336,11 @@ const REPORT_NAV = [
   [/^Summary/, 'Summary'], [/^The situation/, 'Situation'], [/^Why no single tool/, 'Why three tools'],
   [/^The six steps/, 'Overview'], [/^The result/, 'Result'], [/^Security/, 'Security'],
   [/^Play it again/, 'Replay'], [/^Where the evidence/, 'Evidence'],
+  [/^Document control/i, 'Control'], [/^1\.\s*Executive/i, '1. Scope'],
+  [/^2\.\s*Project governance/i, '2. Governance'], [/^3\.\s*Current state/i, '3. Architecture'],
+  [/^4\.\s*Migration strategy/i, '4. Strategy'], [/^5\.\s*Work breakdown/i, '5. Gantt & WBS'],
+  [/^6\.\s*Prerequisite/i, '6. Prerequisites'], [/^7\.\s*Technical execution/i, '7. Runbook'],
+  [/^8\.\s*Risk register/i, '8. Risks & sign-off'],
 ];
 
 // Turns the GitHub-flavoured Markdown of docs/report/migration-report.md into the report layout:
