@@ -573,7 +573,7 @@ function renderRun(st) {
   list.replaceChildren();
   const run = st.run;
   const items = run ? Object.fromEntries(run.items.map((i) => [i.key, i])) : {};
-  const steps = RUN_STEPS.filter((r) => !(r.key === 'rollback' && run && run.source === 'current' && !(items.rollback && items.rollback.at)));
+  const steps = RUN_STEPS.filter((r) => !(r.key === 'rollback' && (!run || (run.source === 'current' && !(items.rollback && items.rollback.at)))));
   list.style.setProperty('--n', steps.length);
   // A rehearsal keeps its times but not the green: nothing has moved in this session yet.
   list.classList.toggle('is-rehearsal', Boolean(run && run.source !== 'current'));

@@ -165,31 +165,47 @@ foreach ($a in @(
     }
 }
 
-# The register of the chain (artifacts/chain.json): which outputs of the live CLI panel are the current ones,
-# written by the chain from inputs that have not changed since. The others come from a rehearsal.
+# The register of the chain (artifacts/chain.json) combined with the current demo session (.state/session.json).
+# After a Reset, steps 2-6 stay uncompleted (and Prerequisites + Migration run stay blank) until each step runs
+# live or is replayed through "Replay the rehearsal".
+$session = Read-State 'session'
+$sessionResetAt = Get-Val $session 'resetAt'
+$sessionResetUtc = $(if ($sessionResetAt) { ([datetime]$sessionResetAt).ToUniversalTime() } else { $null })
+$sessionReplayed = Get-Val $session 'replayed'
+
 $chain = [ordered]@{}
 $rerun = @{}
 foreach ($id in 'assess', 'recommend', 'prerequisites', 'prerequisites-evidence', 'plan', 'execute', 'validate') {
     $test = Test-ChainStep $id
-    $chain[$id] = $test.ok
-    # Ran in the chain, but what it read or wrote has changed since: it must run again.
-    $rerun[$id] = (-not $test.ok) -and [bool]$test.at
+    if ($sessionResetUtc) {
+        $liveSinceReset = $test.ok -and $test.at -and (([datetime]$test.at).ToUniversalTime() -ge $sessionResetUtc)
+        $replayedAt = Get-Val $sessionReplayed $id
+        $replayedSinceReset = [bool]($replayedAt -and (([datetime]$replayedAt).ToUniversalTime() -ge $sessionResetUtc))
+        $chain[$id] = [bool]($liveSinceReset -or $replayedSinceReset)
+        $rerun[$id] = $false
+    }
+    else {
+        $chain[$id] = $test.ok
+        # Ran in the chain, but what it read or wrote has changed since: it must run again.
+        $rerun[$id] = (-not $test.ok) -and [bool]$test.at
+    }
 }
 $again = 'Input changed; re-run'
 $status.chain = $chain
 
 # Verdict of the prerequisite plan (generate-migration-prerequisite-plan), the go decision of the wave.
-$planJson = Read-Artifact '03-prerequisite-plan.json'
+# After a Reset, stays blank until step 3 (prerequisites) runs live or is replayed in this session.
+$planJson = $(if ($chain['prerequisites']) { Read-Artifact '03-prerequisite-plan.json' } else { $null })
 $verdict = "$(Get-Val $planJson 'overallStatus')"
 $status.prerequisites = [ordered]@{
     verdict         = $(if ($verdict) { $verdict } else { $null })
     blockingMissing = Get-Val $planJson 'summary.blockingMissing'
     blockingUnknown = Get-Val $planJson 'summary.blockingUnknown'
-    evidence        = $(if (Test-Path -LiteralPath (Join-Path (Get-ArtifactsDir) '03-evidence\index.md')) { 'artifacts/03-evidence/index.md' } else { $null })
+    evidence        = $(if ($chain['prerequisites-evidence'] -and (Test-Path -LiteralPath (Join-Path (Get-ArtifactsDir) '03-evidence\index.md'))) { 'artifacts/03-evidence/index.md' } else { $null })
 }
 
-# Only show the step 5 evidence-backed plan when it belongs to the current chain; otherwise keep step 3's
-# baseline plan so the cockpit reflects the before/after jump once step 5 runs.
+# Only show the step 5 evidence-backed plan when it belongs to the current chain and session; otherwise keep
+# step 3's baseline plan so the cockpit reflects the before/after jump once step 5 runs or replays.
 $replan = $(if ($chain['prerequisites-evidence']) { Read-Artifact '03-prerequisite-plan-with-evidence.json' } else { $null })
 $status.prerequisites.verdictWithEvidence = $(if (Get-Val $replan 'overallStatus') { "$($replan.overallStatus)" } else { $null })
 $skillPlan = $(if ($replan) { $replan } else { $planJson })
@@ -227,6 +243,7 @@ function Get-RunTimeline([string]$Dir, [string]$Source) {
     }
     $checkedAt = Get-Val (& $read '06-validation-script.json') 'checkedAt'
     if (-not $checkedAt -and (Test-Path -LiteralPath (Join-Path $Dir '06-validation.md'))) { $checkedAt = (Get-Item -LiteralPath (Join-Path $Dir '06-validation.md')).LastWriteTimeUtc }
+    if (-not $checkedAt -and $Source -eq 'current' -and $chain['validate']) { $checkedAt = Get-Val $sessionReplayed 'validate' }
     [ordered]@{
         source = $Source
         name   = Split-Path $Dir -Leaf
@@ -242,6 +259,7 @@ function Get-RunTimeline([string]$Dir, [string]$Source) {
 }
 $artifactsRoot = Get-ArtifactsDir
 if (Get-ChildItem -LiteralPath $artifactsRoot -File | Where-Object { $_.Name -match '^0[56]-' }) { $status.run = Get-RunTimeline $artifactsRoot 'current' }
+elseif ($sessionResetUtc) { $status.run = $null }
 else {
     $lastRun = Get-ChildItem -LiteralPath (Join-Path $artifactsRoot 'runs') -Directory -ErrorAction SilentlyContinue |
         Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName '05-freeze.json') } | Sort-Object Name | Select-Object -Last 1

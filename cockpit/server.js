@@ -144,8 +144,26 @@ function treeVersion(dirs, filter) {
    .state/cli-runs/, so it can be replayed, faster, when a live run would be too long on stage. */
 const PRESETS_FILE = path.join(ROOT, 'config', 'cli-presets.json');
 const CLI_RUNS = path.join(ROOT, '.state', 'cli-runs');
+const SESSION_FILE = path.join(ROOT, '.state', 'session.json');
 const REPLAY_MAX_MS = 30000;
 let cli = null; // { id, presetId, tool, mode, text, followUp, startedAt, endedAt, exitCode, stopped, lines[], partial }
+
+// Records a completed live run or rehearsal replay in the current demo session so the cockpit advances
+// step by step after a Reset, and triggers an immediate status refresh.
+function markSessionStep(presetId) {
+  try {
+    let session = null;
+    if (fs.existsSync(SESSION_FILE)) {
+      session = JSON.parse(fs.readFileSync(SESSION_FILE, 'utf8').replace(/^\uFEFF/, ''));
+    }
+    if (session && session.resetAt) {
+      if (!session.replayed || typeof session.replayed !== 'object') session.replayed = {};
+      session.replayed[presetId] = new Date().toISOString();
+      fs.writeFileSync(SESSION_FILE, JSON.stringify(session, null, 2), 'utf8');
+    }
+  } catch { /* ignore session write error */ }
+  refreshNow(`after ${presetId}`);
+}
 
 function loadPresetsFile() {
   try { return JSON.parse(fs.readFileSync(PRESETS_FILE, 'utf8').replace(/^\uFEFF/, '')); } catch { return {}; }
@@ -199,6 +217,7 @@ function startCli(preset, text, followUp) {
     if (code === 0 && !run.stopped && !followUp) {
       fs.mkdirSync(CLI_RUNS, { recursive: true });
       fs.writeFileSync(transcriptFile(preset.id), JSON.stringify({ presetId: preset.id, tool: preset.tool, text, before, model, startedAt: run.startedAt, durationMs: Date.now() - started, lines: run.lines }));
+      markSessionStep(preset.id);
     }
   };
   child.stdout.on('data', collect);
@@ -219,7 +238,7 @@ function startReplay(preset) {
     if (run.stopped) return;
     const elapsed = Date.now() - started;
     while (i < saved.lines.length && saved.lines[i].t * scale <= elapsed) run.lines.push(saved.lines[i++]);
-    if (i >= saved.lines.length) { run.exitCode = 0; run.endedAt = new Date().toISOString(); return; }
+    if (i >= saved.lines.length) { run.exitCode = 0; run.endedAt = new Date().toISOString(); markSessionStep(preset.id); return; }
     run.timer = setTimeout(tick, 80);
   };
   tick();

@@ -84,4 +84,12 @@ if ($runFiles.Count -gt 0) {
 }
 else { Write-Ok 'No run evidence to archive' }
 
+# Start a fresh cockpit demo session: rewinds the dashboard to step 2 and clears "Ready to migrate?" and
+# "Migration run" until each step runs live or is replayed via "Replay the rehearsal".
+Save-State 'session' ([ordered]@{
+        resetAt  = (Get-Date).ToUniversalTime().ToString('s') + 'Z'
+        replayed = [ordered]@{}
+    })
+Write-Done 'Demo session reset: cockpit back to step 2 (Prerequisites and Migration run cleared)'
+
 Write-Attention 'Catalyst: cancel the current wave run, then start a new one. Never sign off the wave in a rehearsal: a completed wave is locked for good (docs/02-demo-flow.md).'
