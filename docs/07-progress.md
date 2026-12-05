@@ -22,7 +22,7 @@ Last update: December 4, 2026.
 | Step 5: Go decision, Azure DMS offline restore and cutover | Done | `Evidence` (19 of 20 verified sha256 records) -> Go decision `unknown_requires_assessment` (0 missing, 9 confirmed, 4 N/A, 8 open governance/perf items, human Go recorded) -> `Freeze` -> `Backup` -> `Restore` via **Azure DMS offline** (`ContosoDMSDemo`, `ManagedIdentity`, 2 min 13 s over private keyless storage) -> `Cutover` (website live on SQL MI, serving new orders) |
 | Step 6: Post-migration data validation (`validate-post-migration-data`) | Done | Wired in Live CLI Step 6 preset; ran against private-network RowCount snapshot from `CONTOSO-SQL14`, catching the +2 live orders written on SQL MI after cutover |
 | Rollback | Done | `Reset` deletes migrated DBs and DMS tracking, checks the old website answers again and keeps `07-rollback.json` (`artifacts/runs/2026-12-04_1256/`) |
-| Cockpit Fluent 2 UI and sample migration report | Done | 6-step bar, Live CLI (all 3 SQL skills + Modernize CLI), 6-step Results viewer, `Tools & roles`, `Buttons & actions`, and `Migration report` tab (inline Markdown + 7-page A4 PDF in `docs/report/`), checked by `check-cockpit.py` |
+| Cockpit Fluent 2 UI and sample migration report | Done | 6-step bar, Live CLI (all 3 SQL skills + Modernize CLI), 6-step Results viewer, `Tools & roles`, `Buttons & actions`, and `Migration report` tab (inline Markdown + 14-page A4 PDF in `docs/report/`), checked by `check-cockpit.py` |
 
 ## Next, in order
 

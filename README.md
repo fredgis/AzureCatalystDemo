@@ -101,7 +101,7 @@ The local Fluent 2 cockpit tracks the 6 steps, live Azure state, architecture di
 A sample project report from the 4 December 2026 live run (all 6 phases, vector architecture diagrams, prerequisite matrix, DMS offline restore and validation counts) sits in the repository and opens inline inside the cockpit's **Migration report** tab:
 
 - Read online (Markdown): [docs/report/migration-report.md](docs/report/migration-report.md)
-- Download PDF (7 pages, A4): [docs/report/migration-report.pdf](docs/report/migration-report.pdf)
+- Download PDF (14 pages, A4): [docs/report/migration-report.pdf](docs/report/migration-report.pdf)
 
 ---
 

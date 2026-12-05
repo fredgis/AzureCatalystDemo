@@ -213,8 +213,73 @@ main { max-width: 1560px; margin: 20px auto; padding: 0 32px; display: grid; gap
 .report-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px 18px; flex-wrap: wrap; padding: 12px 16px; border-radius: var(--radius-card); background: var(--surface-2); border: 1px solid var(--stroke); }
 .report-bar-info { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 14px; color: var(--text-2); }
 .report-bar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.report-body { max-height: 68vh; overflow-y: auto; padding: 24px 30px; border: 1px solid var(--stroke); border-radius: var(--radius-card); background: var(--surface); }
-.report-body img { display: block; width: 100%; max-width: 1040px; height: auto; margin: 14px auto; padding: 10px; border: 1px solid var(--stroke); border-radius: var(--radius-card); background: #ffffff; }
+.report-body { max-height: 72vh; overflow-y: auto; border: 1px solid var(--stroke); border-radius: var(--radius-card); background: var(--surface); }
+
+/* Report viewer: publication layout for docs/report/migration-report.md (rules carry .md so they win over the shared Markdown styles). */
+.md.report-body { --pad-x: clamp(20px, 4.5vw, 64px); position: relative; padding: 0 var(--pad-x) 64px; font-size: 15.5px; line-height: 1.66; color: var(--text-2); scroll-padding-top: 64px; }
+.md.report-body > :not(.report-nav) { max-width: 940px; margin-left: auto; margin-right: auto; }
+.md.report-body .hint { padding-top: 26px; }
+
+.report-nav { position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 0 calc(-1 * var(--pad-x)) 8px; padding: 10px var(--pad-x); background: rgba(255, 255, 255, .94); backdrop-filter: blur(8px); border-bottom: 1px solid var(--stroke); }
+.report-nav-link { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 600; line-height: 1; color: var(--text-3); text-decoration: none; border: 1px solid transparent; }
+.report-nav-link:hover { background: var(--surface-3); color: var(--text); }
+.report-nav-link.is-current { background: var(--brand-tint); border-color: var(--brand-stroke); color: var(--brand); }
+.report-nav-link.t-catalyst::before, .report-nav-link.t-modernize::before, .report-nav-link.t-skills::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: .85; }
+.report-nav-link.t-catalyst:not(.is-current)::before { color: var(--catalyst); }
+.report-nav-link.t-modernize:not(.is-current)::before { color: var(--modernize); }
+.report-nav-link.t-skills:not(.is-current)::before { color: var(--skills); }
+
+.md.report-body .report-banner { margin: 20px auto 6px; }
+.md.report-body .report-banner img { display: block; width: 100%; height: auto; border-radius: 12px; box-shadow: var(--shadow-4); }
+.md.report-body h1 { margin: 22px auto 6px; font-size: 36px; line-height: 1.15; font-weight: 700; letter-spacing: -.015em; color: var(--text); }
+.md.report-body h1 + p { margin-bottom: 18px; font-size: 17.5px; line-height: 1.55; color: var(--text-2); }
+.md.report-body h1 + p em { font-style: normal; }
+.md.report-body h2 { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 12px; margin-top: 52px; margin-bottom: 16px; padding: 18px 0 0; border-top: 1px solid var(--stroke); border-bottom: 0; font-size: 25px; line-height: 1.25; letter-spacing: -.01em; color: var(--text); }
+.md.report-body h3 { margin: 30px auto 10px; font-size: 18px; color: var(--text); }
+.md.report-body strong { color: var(--text); }
+.md.report-body ol { padding-left: 1.4em; }
+.md.report-body li::marker { color: var(--brand); font-weight: 600; }
+
+.step-badge { display: inline-flex; align-items: center; height: 28px; padding: 0 12px; border-radius: 999px; font: 600 13px/1 var(--font); letter-spacing: .02em; color: #fff; }
+.step-badge.t-catalyst { background: var(--catalyst); }
+.step-badge.t-modernize { background: var(--modernize); }
+.step-badge.t-skills { background: var(--skills); }
+
+.md.report-body .table-wrap { margin-top: 4px; margin-bottom: 22px; border-radius: 8px; box-shadow: 0 1px 2px rgba(0, 0, 0, .04); }
+.md.report-body table { font-size: 14.5px; font-variant-numeric: tabular-nums; }
+.md.report-body th { padding: 10px 14px; background: #f3f6fa; color: var(--text-3); font-size: 12.5px; letter-spacing: .03em; white-space: normal; }
+.md.report-body td:first-child { white-space: normal; color: var(--text); }
+.md.report-body th[align="right"], .md.report-body td[align="right"] { text-align: right; }
+.md.report-body tbody tr:nth-child(even) td { background: #fafbfc; }
+.md.report-body .step-strip { background: var(--surface); border-color: var(--stroke-strong); }
+.md.report-body .step-strip th { padding: 7px 14px; background: var(--surface-2); font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; }
+.md.report-body .step-strip td { background: var(--surface) !important; font-weight: 600; color: var(--text); }
+
+.md.report-body blockquote.callout { position: relative; margin-top: 22px; margin-bottom: 24px; padding: 14px 20px 14px 18px; border: 1px solid var(--stroke); border-left-width: 5px; border-radius: 8px; background: var(--surface-2); color: var(--text-2); }
+.md.report-body blockquote.callout p { margin: 0; }
+.md.report-body blockquote.callout p + p { margin-top: 8px; }
+.callout-title { margin-bottom: 4px; font: 700 12px/1.3 var(--font); letter-spacing: .08em; text-transform: uppercase; }
+.md.report-body .callout-note { border-color: var(--brand-stroke); border-left-color: var(--brand); background: var(--brand-tint); }
+.md.report-body .callout-note .callout-title { color: var(--brand); }
+.md.report-body .callout-important { border-color: #d9c9f0; border-left-color: #5c2d91; background: #f7f3fc; }
+.md.report-body .callout-important .callout-title { color: #5c2d91; }
+.md.report-body .callout-warning { border-color: var(--warning-stroke); border-left-color: var(--warning); background: var(--warning-tint); }
+.md.report-body .callout-warning .callout-title { color: var(--warning); }
+.md.report-body .callout-tip { border-color: var(--success-stroke); border-left-color: var(--success); background: var(--success-tint); }
+.md.report-body .callout-tip .callout-title { color: var(--success); }
+.md.report-body .callout-caution { border-color: var(--danger-stroke); border-left-color: var(--danger); background: var(--danger-tint); }
+.md.report-body .callout-caution .callout-title { color: var(--danger); }
+
+.md.report-body pre { margin-top: 6px; margin-bottom: 22px; padding: 14px 18px; border-radius: 8px; background: #f6f8fa; font-size: 13px; line-height: 1.55; }
+.md.report-body pre code { font-size: 13px; }
+.md.report-body .d-add, .md.report-body .d-del, .md.report-body .d-ctx { display: block; min-height: 1.55em; margin: 0 -18px; padding: 0 18px; white-space: pre; }
+.md.report-body .d-add { background: #e6f6e6; color: #0b5d0b; }
+.md.report-body .d-del { background: #fdecee; color: #8e0c18; }
+
+.md.report-body .figure { margin-top: 20px; margin-bottom: 8px; padding: 14px; border: 1px solid var(--stroke); border-radius: 10px; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .06); }
+.md.report-body .figure img { display: block; width: 100%; max-width: 100%; height: auto; margin: 0 auto; }
+.md.report-body .figcaption { margin-bottom: 26px; font-size: 13px; line-height: 1.5; text-align: center; color: var(--text-3); }
+.md.report-body .figcaption em { font-style: normal; }
 
 /* Split: readiness and migration run */
 .split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 20px; align-items: stretch; }

@@ -275,16 +275,98 @@ async function loadMigrationReport() {
   try {
     const res = await fetch('/report/migration-report.md');
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const md = (await res.text()).replace(/\r\n/g, '\n').replace(/\(\.\.\/media\//g, '(/media/');
+    const md = (await res.text()).replace(/\r\n/g, '\n');
     if (window.marked) {
-      body.innerHTML = marked.parse(md.replace(/^(>[^\n]*\S)[ \t]*\n(?=>[ \t]*\S)/gm, '$1  \n'));
-      for (const t of body.querySelectorAll('table')) { const wrap = el('div', 'table-wrap'); t.replaceWith(wrap); wrap.append(t); }
-      for (const a of body.querySelectorAll('a[href]')) { a.target = '_blank'; a.rel = 'noopener'; }
+      body.innerHTML = marked.parse(md);
+      polishReport(body);
     } else body.replaceChildren(el('pre', '', md));
     reportLoaded = true;
   } catch (e) {
     body.replaceChildren(el('p', 'hint', 'Report not available yet. Run python cockpit/tools/build-report-pdf.py to generate it.'));
   }
+}
+
+// Step number to tool class (Step 5 is shared: SQL skills decide, then Catalyst and DMS migrate).
+const REPORT_STEP_TOOL = { 1: 't-catalyst', 2: 't-modernize', 3: 't-skills', 4: 't-modernize', 5: 't-catalyst', 6: 't-skills' };
+const REPORT_NAV = [
+  [/^Summary/, 'Summary'], [/^The situation/, 'Situation'], [/^Why no single tool/, 'Why three tools'],
+  [/^The six steps/, 'Overview'], [/^The result/, 'Result'], [/^Security/, 'Security'],
+  [/^Play it again/, 'Replay'], [/^Where the evidence/, 'Evidence'],
+];
+
+// Turns the GitHub-flavoured Markdown of docs/report/migration-report.md into the report layout:
+// callouts from > [!NOTE] alerts, step badges, figures with captions, diff colours, a section bar.
+function polishReport(body) {
+  const lead = (kind) => ({ note: 'Note', tip: 'Tip', important: 'Important', warning: 'Warning', caution: 'Caution' })[kind];
+
+  for (const img of body.querySelectorAll('img[src^="../media/"]')) img.setAttribute('src', img.getAttribute('src').replace('../media/', '/media/'));
+  for (const a of body.querySelectorAll('a[href^="../../artifacts/"]')) a.setAttribute('href', `/api/artifact?path=${encodeURIComponent(a.getAttribute('href').replace('../../', ''))}`);
+  for (const a of body.querySelectorAll('a[href]')) { a.target = '_blank'; a.rel = 'noopener'; }
+
+  for (const t of body.querySelectorAll('table')) {
+    const wrap = el('div', 'table-wrap');
+    t.replaceWith(wrap);
+    wrap.append(t);
+  }
+
+  for (const bq of body.querySelectorAll('blockquote')) {
+    const first = bq.firstElementChild;
+    const m = first && /^\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*/i.exec(first.textContent);
+    if (!m) continue;
+    const kind = m[1].toLowerCase();
+    const marker = first.firstChild;
+    marker.textContent = marker.textContent.replace(/^\s*\[![A-Z]+\]\s*/i, '');
+    if (!marker.textContent) marker.remove();
+    bq.classList.add('callout', `callout-${kind}`);
+    bq.prepend(el('div', 'callout-title', lead(kind)));
+  }
+
+  for (const p of body.querySelectorAll(':scope > p')) {
+    const only = p.children.length === 1 && p.firstElementChild.tagName === 'IMG' && !p.textContent.trim();
+    if (!only) continue;
+    p.classList.add(p.firstElementChild.getAttribute('src').endsWith('banner.jpg') ? 'report-banner' : 'figure');
+    const cap = p.nextElementSibling;
+    if (cap && cap.tagName === 'P' && cap.children.length === 1 && cap.firstElementChild.tagName === 'EM' && cap.textContent.trim() === cap.firstElementChild.textContent.trim()) cap.classList.add('figcaption');
+  }
+
+  for (const code of body.querySelectorAll('pre > code.language-diff')) {
+    code.replaceChildren(...code.textContent.replace(/\n$/, '').split('\n').map((line) => el('span', line.startsWith('+') ? 'd-add' : line.startsWith('-') ? 'd-del' : 'd-ctx', line || ' ')));
+  }
+
+  const sections = [];
+  for (const h of body.querySelectorAll('h2')) {
+    h.id = `report-${sections.length}`;
+    const step = /^Step (\d)[:.]\s*/.exec(h.textContent);
+    let label = (REPORT_NAV.find(([re]) => re.test(h.textContent)) || [null, h.textContent])[1];
+    if (step) {
+      const text = h.firstChild;
+      text.textContent = text.textContent.replace(/^Step \d[:.]\s*/, '');
+      h.prepend(el('span', `step-badge ${REPORT_STEP_TOOL[step[1]]}`, `Step ${step[1]}`));
+      label = `Step ${step[1]}`;
+      const strip = h.nextElementSibling;
+      if (strip && strip.classList.contains('table-wrap')) strip.classList.add('step-strip');
+    }
+    sections.push({ h, label, tool: step ? REPORT_STEP_TOOL[step[1]] : '' });
+  }
+
+  const nav = el('nav', 'report-nav');
+  nav.setAttribute('aria-label', 'Report sections');
+  for (const s of sections) {
+    const a = el('a', `report-nav-link ${s.tool}`, s.label);
+    a.href = `#${s.h.id}`;
+    a.addEventListener('click', (e) => { e.preventDefault(); s.h.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+    s.link = a;
+    nav.append(a);
+  }
+  body.prepend(nav);
+  const mark = () => {
+    const top = body.scrollTop + nav.offsetHeight + 24;
+    let current = null;
+    for (const s of sections) if (s.h.offsetTop <= top) current = s;
+    for (const s of sections) s.link.classList.toggle('is-current', s === current);
+  };
+  body.addEventListener('scroll', mark, { passive: true });
+  mark();
 }
 
 function focusStep(step) {

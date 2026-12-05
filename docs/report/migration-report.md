@@ -1,169 +1,329 @@
-# Contoso Orders: SQL Server 2014 to Azure migration report
+![An old server and its website move to Azure with Azure Catalyst, Modernize CLI and SQL skills](../media/banner.jpg)
 
-> Sample project report · From the live run of 4 December 2026
-> Source: `CONTOSO-SQL14` (Windows Server 2019, SQL Server 2014 SP3 Express, IIS 10 / ASP.NET MVC 5)
-> Target: Azure SQL Managed Instance (`fgicat-sqlmi-pl7gxq`, Sweden Central, Entra-only) and Azure App Service (`fgicat-orders-pl7gxq`)
-> Tools: Azure Catalyst · GitHub Copilot Modernize CLI · Microsoft SQL migration skills (`microsoft-sql-migration`)
+# Contoso Orders: from SQL Server 2014 to Azure
 
----
+*Live migration report. One private server, two databases and one website moved to Azure SQL Managed Instance and Azure App Service on 4 December 2026, using three tools that each see what the other two cannot.*
+
+| Source | Target | Method | Run |
+|---|---|---|---|
+| `CONTOSO-SQL14`: Windows Server 2019, SQL Server 2014 SP3 Express, IIS 10, ASP.NET MVC 5 | Azure SQL Managed Instance `fgicat-sqlmi-pl7gxq` and App Service `fgicat-orders-pl7gxq`, Sweden Central | Azure DMS offline over private storage with no keys | 4 December 2026, all times UTC. Contoso is a fictional customer; the Azure resources and every number below are real |
 
 ## Summary
 
-Contoso Orders is a two-database ASP.NET MVC 5 order-management application running on SQL Server 2014 SP3 Express, which left extended support in July 2024. This report records the live migration to Azure SQL Managed Instance and Azure App Service across all six phases, with the artifacts produced at each step.
+Contoso Orders took its orders on one private Windows Server 2019 machine. That machine ran SQL Server 2014 Express, out of extended support since July 2024, next to an ASP.NET MVC 5 website whose SQL password sat in `Web.config`. One more fact was written down nowhere: a view in `ContosoOrders` reads `ContosoArchive` with a three-part name, which rules out Azure SQL Database.
 
-| Metric | Outcome |
+On 4 December 2026 both databases and the website moved to Azure SQL Managed Instance and Azure App Service. Azure DMS restored the databases in 2 min 13 s over a private storage account that has no keys. The new website reaches its database with a managed identity, and no password, storage key or SAS token exists anywhere in the chain. The last check, run by the SQL skills against the new database, found two orders that were written after the cutover and withheld the wave sign-off until someone explains them.
+
+### The result in numbers
+
+| Measure | Result |
 |---|---|
-| Databases migrated | `ContosoOrders` (6 MB, 4 tables) and `ContosoArchive` (6 MB, 1 table), both `Online` on SQL Managed Instance |
-| Target and method | Azure SQL Managed Instance via Azure DMS (offline) (`controlPlane: azure-migrate`), matching Catalyst and the SQL recommendation skill |
-| Database restore time | 2 min 13 s in `ContosoDMSDemo` (`authType: ManagedIdentity` over private keyless Blob storage; no SAS, no storage keys, no SHIR) |
-| Authentication | Plaintext SQL login removed from `Web.config`; App Service signs in with its Microsoft Entra Managed Identity |
-| Security fixes | 2 CVEs patched (`System.Security.Cryptography.Pkcs` 8.0.1 to 8.0.2); private endpoints on SQL MI and storage; Entra Easy Auth on App Service |
-| Prerequisite readiness | Moved from `blocked` (Step 3) to 13 of 21 settled and 0 missing (`unknown_requires_assessment`, Step 5 Go); human Go recorded by migration lead |
-| Post-migration check | All 5 tables present (`Customers`, `Products`, `ArchivedOrders` match exactly); `Orders` and `OrderLines` showed +2 live orders written on SQL MI after cutover |
+| Restore of both databases with Azure DMS offline | 2 min 13 s |
+| Freeze to new website live | 38 min (21:28:20 to 22:06:23), inside the agreed 1 hour window |
+| Rows in the frozen source | 23,726 in 5 tables |
+| Credentials left in code, configuration or storage | 0: managed identity on App Service, no storage key, no SAS token |
+| Known CVEs fixed | 2 on `System.Security.Cryptography.Pkcs` (1 High, 1 Medium), 0 left in 41 packages |
+| Go decision | `blocked` before evidence, `unknown_requires_assessment` after it: 0 missing, 8 unknown, human Go |
+| Evidence | 19 of 20 records verified with sha256 |
+| Post-migration check | 3 of 5 tables identical; `Orders` and `OrderLines` each hold 2 more rows than the frozen source |
 
-### How the three tools share the work
-
-Three complementary layers cover the migration: **Azure Catalyst** sees and migrates what runs in production; **Modernize CLI** adapts the code when source is available; **SQL skills** decide and prove.
-
-- **Azure Catalyst** (Steps 1 and 5) observes running servers, SQL Server, databases, IIS, dependencies, performance and cost even without source code, runs the Azure SQL assessment, and orchestrates waves and Azure DMS offline.
-- **Modernize CLI** (Steps 2 and 4) inspects `.NET Framework 4.7.2` source (`legacy-2014`), replaces `System.Data.SqlClient` and plaintext credentials with Entra Managed Identity, patches CVEs, and opens a reviewable pull request without seeing inside SQL Server.
-- **SQL migration skills** (Steps 3, 5 Go and 6) combine Catalyst findings, code analysis and customer answers to pick the target and method, verify sha256 prerequisite evidence before Go, and validate tables and row counts after cutover.
-
-![The demo in 6 steps: discover, read the code, decide, adapt the code, migrate, check](../media/architecture-flow.svg)
-
----
-
-## Architecture: before, during and after
-
-### Before: single on-premises server at Contoso
-
-One private server (`CONTOSO-SQL14`, `10.10.1.10`) hosts both IIS 10 (Contoso Orders) and SQL Server 2014 Express (`MSSQLSERVER`). A cross-database view (`dbo.vCustomerHistory`) in `ContosoOrders` reads `ContosoArchive` via a three-part name, and the website signs in with a plaintext SQL login stored in `Web.config`.
+## The situation at Contoso
 
 ![Before: one server with IIS and SQL Server 2014](../media/architecture-before.svg)
 
-### During the migration: private peered networks
+*Figure 1. Before: everything on one private server, with a password in `Web.config`.*
 
-The Azure Catalyst appliance (`CONTOSO-APPL`, `10.10.2.10`) inventories `CONTOSO-SQL14` over WinRM and uploads metadata to `contoso-catalyst`. Modernize CLI reads `contoso-orders` at tag `legacy-2014` and opens a pull request. At cutover, final checksummed backups move over the peered private network to keyless Blob storage (`fgicatstpl7gxq`), and Azure DMS restores both databases into `fgicat-sqlmi-pl7gxq` using SQL MI's managed identity.
+Contoso Orders is an order-management site written in ASP.NET MVC 5 on .NET Framework 4.7.2. IIS 10 serves it from `CONTOSO-SQL14`, a Windows Server 2019 machine with 2 cores and 3.9 GB of memory that also hosts SQL Server. The databases are small, 6 MB each, but they are not idle: 130 new orders arrived in the 24 hours before the run.
 
-![During the migration: Catalyst, Modernize CLI, SQL skills, private storage and SQL MI](../media/architecture-during.svg)
+Three problems match the red markers in the diagram.
 
-### After: passwordless PaaS on Azure
+1. SQL Server 2014 SP3 Express left extended support in July 2024 and no longer receives security patches.
+2. The website signs in as the SQL login `contoso_app`. In the repository the password is a placeholder, and the deployment writes the real one into `Web.config` on the server.
+3. One server hosts IIS and SQL Server together, and a view joins the two databases.
 
-The modernized website runs on Azure App Service (`fgicat-orders-pl7gxq`) behind Microsoft Entra Easy Auth, connecting over VNet integration to Azure SQL Managed Instance (`fgicat-sqlmi-pl7gxq`) using its system-assigned managed identity. No passwords, SAS tokens or storage keys remain in code or configuration, and the cross-database view works unchanged.
+> [!WARNING]
+> **The trap.** `dbo.vCustomerHistory` in `ContosoOrders` reads `ContosoArchive.dbo.ArchivedOrders` with a three-part name, and Service Broker is enabled on both databases. A code scan does not report either, and Azure SQL Database supports neither. Catalyst rates SQL Database `ConditionallySuitable` for these two issues, and the SQL recommendation rules it `unsupported`.
 
-![After: App Service with Entra Managed Identity connected to Azure SQL Managed Instance](../media/architecture-after.svg)
+```sql
+CREATE VIEW dbo.vCustomerHistory AS
+SELECT o.OrderId, o.CustomerId, o.OrderDate, o.Status, o.Total, CAST(0 AS bit) AS IsArchived
+FROM dbo.Orders AS o
+UNION ALL
+SELECT a.OrderId, a.CustomerId, a.OrderDate, a.Status, a.Total, CAST(1 AS bit) AS IsArchived
+FROM ContosoArchive.dbo.ArchivedOrders AS a;
+```
 
----
+Contoso set the terms of the move in an interview with its IT manager and DBA. The answers are simulated for this demo and live in `config/customer-answers.json`, the only hand-written input of the whole chain.
 
-## Step 1: discovery and assessment (Azure Catalyst)
+| Topic | Contoso's answer |
+|---|---|
+| Outage | One planned offline window of up to 1 hour, on a Sunday |
+| Data loss | None. RPO 0: the source is frozen before the last backup |
+| Recovery | RTO 1 hour, on Azure or back on the old server after a rollback |
+| Platform | Fully managed PaaS for the database and the website, in Sweden Central |
+| Identity | Microsoft Entra authentication only on the target, so the website must stop using a SQL login |
+| Scope | Keep ASP.NET MVC 5 on .NET Framework 4.7.2: no framework upgrade in this wave |
 
-Project `contoso-catalyst` (resource group `FGI-CATALYSTDEMO`, region Sweden Central), appliance `CONTOSO-APPL` (physical server stack, registered via scripted configuration manager with guest discovery set to Manual).
+## Why no single tool could do this
 
-### Discovered inventory
+Three layers share the work. Azure Catalyst sees and migrates what runs in production. GitHub Copilot Modernize CLI reads and transforms source code. The Microsoft SQL migration skills (`microsoft-sql-migration`) decide and prove.
 
-| Layer | Discovered asset | Measured details |
+| Layer | Steps | What it sees and does | What it cannot do alone |
+|---|---|---|---|
+| Azure Catalyst (Azure Migrate) | 1 and 5 | Servers, SQL Server, databases, IIS, dependencies, performance and cost, with or without source code. Plans waves and runs Azure DMS offline | Read or change what the application code does with its connection |
+| Modernize CLI (GitHub Copilot modernization) | 2 and 4 | .NET, Java and JS/TS code: `Web.config`, packages, OS calls, SQL authentication. Rewrites it for Azure and opens pull requests | See servers, IIS or anything inside SQL Server |
+| SQL migration skills | 3, 5 (Go) and 6 | Nothing on their own. They take the Catalyst findings, the code report and the customer's answers, pick the target and method, check prerequisites before Go and compare data after cutover | Discover an estate or change a line of code |
+
+Here is what each one said about the same estate.
+
+| Question | Azure Catalyst | Modernize CLI | SQL skills |
+|---|---|---|---|
+| Where should the database go? | Managed Instance is `Suitable`. SQL Database is `ConditionallySuitable` (`CrossDatabaseReferences`, `ServiceBroker`) | Azure SQL Database, its default, because it cannot see inside SQL Server | Azure SQL Managed Instance via Azure DMS offline. SQL Database is `unsupported` |
+| What must change in the code? | Out of scope | A plaintext SQL login and `System.Data.SqlClient`, 31 occurrences | The login becomes blocker `COM-009` for an Entra-only target |
+| Can we start? | Provides the wave that runs the move | Out of scope | `blocked`, then `unknown_requires_assessment`, then a human Go |
+| Did the data arrive? | Runs DMS | Out of scope | Row counts per table: 3 of 5 identical, 2 tables with 2 extra rows |
+
+> [!IMPORTANT]
+> **The twist.** Run alone on the source code, Modernize CLI points to Azure SQL Database, with a directional estimate of about $57 a month. Catalyst alone raises the flag, but nothing connects it to the code that has to change. Only the combination avoids a broken target: the Catalyst findings and the code report go into the SQL skills, which choose Managed Instance, and that choice goes back to Modernize CLI as the target of its plan.
+
+## The six steps at a glance
+
+![The demo in 6 steps: discover, read the code, decide, adapt the code, migrate, check](../media/architecture-flow.svg)
+
+*Figure 2. Six steps, three tools. Each step reads only what the previous steps wrote.*
+
+| Step | Tool | Produces | Time in this run |
+|---|---|---|---|
+| 1. Discover | Azure Catalyst | Inventory, Azure SQL assessment `contoso-orders-sql-sql`, wave plan | Assessment ready at 19:02 |
+| 2. Read the code | Modernize CLI | Code report with 5 findings | 33 s |
+| 3. Decide | SQL skills | Recommendation and baseline prerequisite plan | 7 min and 8 min |
+| 4. Adapt the code | Modernize CLI | Plan `to-azure`, two successful tasks, pull request #3 | 56 s and 7 min |
+| 5. Migrate | SQL skills, then Azure Catalyst and DMS | Go decision, freeze, backups, restore, cutover | 12 min 45 s for the Go skill, then 38 min from freeze to live |
+| 6. Check | SQL skills | Row count validation report | 4 min 31 s |
+
+The stage plan budgets 35 minutes. The last column shows what this live run took, with every skill running for real.
+
+| UTC | What happened |
+|---|---|
+| 19:02 | The Azure SQL assessment `contoso-orders-sql-sql` is ready (Step 1) |
+| 19:19 | Modernize CLI starts reading the code at tag `legacy-2014` (Step 2) |
+| 19:59 | `recommend-migration-path` starts and settles on Managed Instance via DMS offline (Step 3) |
+| 20:08 | The first prerequisite plan says `blocked` (Step 3) |
+| 20:27 | Modernize CLI plans `to-azure`, then executes it from 20:29 (Step 4) |
+| 20:53 | The evidence register feeds a second plan: `unknown_requires_assessment` (Step 5) |
+| 21:28 | Freeze. The old site shows a maintenance page |
+| 21:29 | Checksummed backups land in private storage |
+| 21:53 | DMS creates both databases on SQL Managed Instance |
+| 22:06 | The new website goes live on Azure SQL Managed Instance |
+| 22:21 | Row count snapshot for Step 6, 15 minutes after cutover |
+
+## Step 1: discover with Azure Catalyst
+
+| Tool | Reads | Produces | Ready |
+|---|---|---|---|
+| Azure Catalyst | `CONTOSO-SQL14` through the appliance | Inventory, Azure SQL assessment, wave plan | 19:02 |
+
+Catalyst starts from what runs, not from the code. The project `contoso-catalyst` lives in resource group `FGI-CATALYSTDEMO`. Its appliance, `CONTOSO-APPL` (10.10.2.10), sits in the customer network, reads `CONTOSO-SQL14` (10.10.1.10) over WinRM and SQL, and sends metadata out over HTTPS. It was installed with the Physical scenario, so it runs without the Azure guest agent, like a machine at a customer site.
+
+| Layer | Discovered | Measured details |
 |---|---|---|
-| Server | `CONTOSO-SQL14` | Windows Server 2019 Datacenter (`10.0.17763`), 2 cores, 3.9 GB RAM, 19 software items |
-| SQL Server | `MSSQLSERVER` | SQL Server 2014 SP3 Express (`12.3.6024.0`), `OutOfSupport`, 2 user DBs (12 MB total), 17 logins, non-clustered |
-| Databases | `ContosoOrders`, `ContosoArchive` | 6 MB each, compatibility level `120`, status `Online` |
-| Web server | IIS 10.0 | `ContosoOrders` (.NET 4.7.03190) and `Default Web Site` (.NET 4.7.03190) |
+| Server | `CONTOSO-SQL14` | Windows Server 2019 Datacenter (10.0.17763), 2 cores, 3.9 GB of memory, 19 software items |
+| SQL Server | `MSSQLSERVER` | SQL Server 2014 Express, build 12.3.6024.0, `OutOfSupport`, 2 user databases (12 MB), 17 logins, not clustered |
+| Databases | `ContosoOrders`, `ContosoArchive` | 6 MB each, compatibility level 120, `Online` |
+| Web server | IIS 10 | `ContosoOrders` and `Default Web Site`, both .NET 4.7.03190 |
 
-### Azure SQL assessment (`contoso-orders-sql-sql`)
+The Azure SQL assessment `contoso-orders-sql-sql` is sized `AsOnPremises` with 100% confidence. It rates every entity for Managed Instance and SQL Database:
 
-Sized `AsOnPremises` (confidence 100%, updated `2026-12-04 19:02 UTC`) inside application assessment `contoso-orders-sql`:
+| Entity | Azure SQL Managed Instance | Azure SQL Database |
+|---|---|---|
+| Instance `MSSQLSERVER` | Suitable (warning `TraceFlags`) | ConditionallySuitable (warning `TraceFlags`) |
+| Database `ContosoArchive` | Suitable | ConditionallySuitable (`ServiceBroker`) |
+| Database `ContosoOrders` | Suitable | ConditionallySuitable (`CrossDatabaseReferences`, `ServiceBroker`) |
 
-| Entity | Azure SQL Managed Instance | Azure SQL Database | SQL Server on Azure VM | Catalyst recommendation |
-|---|---|---|---|---|
-| Instance `MSSQLSERVER` | Suitable (Warning: `TraceFlags`) | ConditionallySuitable (Warning: `TraceFlags`) | Suitable | Azure SQL Managed Instance (`PaaSPreferred`, `PaaSCentric`) |
-| Database `ContosoArchive` | Suitable | ConditionallySuitable (Issue: `ServiceBroker`) | Suitable | Azure SQL Managed Instance |
-| Database `ContosoOrders` | Suitable | ConditionallySuitable (Issues: `CrossDatabaseReferences`, `ServiceBroker`) | Suitable | Azure SQL Managed Instance |
+At the instance level SQL Server on Azure VM is also Suitable, and Catalyst recommends Managed Instance for the `PaaSPreferred` and `PaaSCentric` strategies. It then generated the wave `Wave1-WavePlan_contoso-orders-sql_PaaSPreferred`, `ReadyForExecution`, which Step 5 drives.
 
-### Migration wave (`Wave1-WavePlan_contoso-orders-sql_PaaSPreferred`)
+> [!NOTE]
+> **Guest discovery on a physical appliance.** The first script set the guest discovery switch to Automatic, the value used on VMware and Hyper-V appliances. A physical appliance expects Manual, and Catalyst answered with error 952 (`An invalid parameter 'Unknown' was passed`) on the dependency analysis of `CONTOSO-SQL14`. Turning the switch off and on in the configuration page put Manual back. Two minutes after the appliance VM restarted, Catalyst showed the software inventory, then SQL Server with both databases and the IIS sites. The `Appliance` phase now checks the setting on every run.
 
-Created through Catalyst's `generateWavePlan` and `createWavesFromPlan` (`PaaSPreferred`), reaching `ReadyForExecution` with 4 ready entities: `MSSQLSERVER` mapped to `SqlMI` via `AzureDatabaseMigrationService` (`Replatform`), `ContosoOrders` and `Default Web Site` mapped to App Service (`Replatform`, `Others`), and `CONTOSO-SQL14` marked `Retire`.
+## Step 2: read the code with Modernize CLI
 
----
+| Tool | Reads | Produces | Ready |
+|---|---|---|---|
+| Modernize CLI v1.0.95 | `contoso-orders` at tag `legacy-2014` | Code report, 5 findings | 19:20 |
 
-## Step 2: application code insights (Modernize CLI)
+Modernize CLI scanned the website exactly as it runs on the old server: tag `legacy-2014` (commit `349b9cc`) in an isolated git worktree, never `main`. The command was `modernize assess --source . --format markdown` with Claude Haiku 5.5. The assessment task took 28 s, the wrapper 33 s.
 
-Analysed `fredgis/contoso-orders` at tag `legacy-2014` (`349b9cc`, isolated git worktree matching IIS on `CONTOSO-SQL14`) with Modernize CLI `v1.0.95` (`modernize assess --source . --format markdown`, model `claude-haiku-5.5`, 28 s at `19:20 UTC`).
-
-| Finding | Severity | Occurrences | Affected files |
+| Finding | Criticality | Occurrences | Where |
 |---|---|---|---|
 | SQL database connection detected | Potential | 1 | `ContosoOrders\Web.config` |
 | Local OS environment access detected | Potential | 1 | `ContosoOrders\App_Code\OrdersRepository.cs` |
-| `System.Data.SqlClient` dependency detected | Optional | 31 | `ContosoOrders\App_Code\OrdersRepository.cs`, `Web.config` |
+| `System.Data.SqlClient` dependency detected | Optional | 31 | `OrdersRepository.cs`, `Web.config` |
 | Connection strings without configuration builders | Optional | 1 | `ContosoOrders\Web.config` |
-| Static content detected | Optional | 1 | `ContosoOrders\ContosoOrders.csproj` |
+| Static content detected | Optional | 1 | `ContosoOrders.csproj` |
 
-When run on source code alone, Modernize CLI defaults to Azure SQL Database in `index.md` because it cannot see inside SQL Server. Combining Step 1 (Catalyst) and Step 2 (Modernize CLI) in Step 3 prevents selecting an incompatible target.
+The report finds no mandatory blocker and rates the effort Medium. The connection string it flags is the one that ships with the 2014 code:
 
----
+```xml
+<add name="ContosoOrders"
+     connectionString="Server=localhost;Database=ContosoOrders;User Id=contoso_app;Password=__APP_PASSWORD__;Connect Timeout=15"
+     providerName="System.Data.SqlClient" />
+```
 
-## Step 3: target decision and first prerequisite plan (SQL skills)
+Its dashboard also recommends services for what it found. Here is what became of each recommendation.
 
-### 3.1 `recommend-migration-path` (KB v3.15 / rules v3.15)
-
-Inputs: Catalyst discovery and Azure SQL assessment (Step 1), Modernize CLI code report (Step 2), and simulated Contoso IT manager / DBA interview answers (`config/customer-answers.json`: `ON_PREM`, `EOS_ESU`, `MANAGED_PAAS`, 1-hour Sunday `OFFLINE` window, RPO 0 / RTO 1 hour, `SIMPLE` recovery, `TDE_NOT_ENABLED`, `SYSADMIN_AVAILABLE`, `MIXED_AUTH` moving to Entra-only, `controlPlane: azure-migrate`).
-
-| Dimension | Skill decision |
+| Modernize CLI recommends | What this run did |
 |---|---|
-| Recommendation status | `provisional` (confidence `low` pending 7-day performance baseline and Blob upload timing) |
-| Primary target | Azure SQL Managed Instance (General Purpose indicated by stated answers; tier uncertified without baseline) |
-| Migration method | Azure DMS (offline) (`P23`), orchestrated by `azure-migrate` (Azure Catalyst) |
-| Best alternative | SQL Server on Azure VM via Azure DMS offline (`P25`), if SQL authentication must stay or managed PaaS is relaxed |
-| Targets ruled out | Azure SQL Database and SQL database in Fabric (`unsupported`: `CrossDatabaseReferences` and `ServiceBroker` reported by Catalyst) |
-| Targets set aside by preference | Azure VMware Solution, Arc-enabled SQL MI, SQL container, Arc in-place (`MANAGED_PAAS` + `MIGRATE_NOW`) |
-| Methods ruled out | MI Link (`SQL 2014 < 2016` and `Express` edition), transactional replication (`publisher < 2016`), LRS and DMS online (`SIMPLE` recovery model) |
+| SQL Server to Azure SQL Database | Overridden in Step 3: Azure SQL Managed Instance |
+| Plaintext credentials to Key Vault with managed identity | Managed identity only, so there is no secret left to store |
+| Compute on App Service | The existing App Service (Windows) |
+| Upgrade .NET Framework 4.7.2 to .NET 10 | Declined: Contoso keeps ASP.NET MVC 5 in this wave |
+| Local file system to Blob Storage | Not changed in this wave |
 
-### 3.2 First `generate-migration-prerequisite-plan` (before evidence)
+> [!IMPORTANT]
+> **Right about the code, blind about the instance.** The report lists nothing about the cross-database view, and its service recommendation sends the database to Azure SQL Database. That is the correct answer for a tool that only sees source code. It is the reason Step 3 exists.
 
-Generated from `artifacts/03-recommendation.json` (Path `P23` plus common `COM` checks). Initial verdict: `blocked` (1 confirmed `COM-001`, 1 not applicable `P23-007`, 1 missing `COM-009` for the website authentication switch, 18 unknown).
+## Step 3: decide with the SQL skills
 
----
+| Tool | Reads | Produces | Ready |
+|---|---|---|---|
+| `recommend-migration-path`, `generate-migration-prerequisite-plan` | Steps 1 and 2, plus the customer's answers | Recommendation and baseline plan | 7 min and 8 min |
 
-## Step 4: code modernization and deployment (Modernize CLI)
+`recommend-migration-path` (knowledge base v3.15) builds its profile from the Catalyst discovery and assessment, the Modernize CLI report and the interview, and nothing else. Every field says where it came from.
 
-Plan `to-azure` (`artifacts/04-modernization-plan/plan.md`) was generated from Step 3's SQL MI target (overriding Modernize CLI's default SQL Database target) and Step 2's code assessment (`--assess-file-path`).
-
-| Task | Status | Code changes |
+| Question | Decision | Why |
 |---|---|---|
-| `001-transform-migration-sql-login-to-sqlmi-managed-identity` | Success | Switched to `Microsoft.Data.SqlClient 6.0.2` and `Azure.Identity` with `Authentication=Active Directory Managed Identity`; removed SQL login and password from `Web.config`; kept `dbo.vCustomerHistory` three-part query and `.NET Framework 4.7.2` / MVC 5 |
-| `002-security-cve-remediation` | Success | Scanned 41 NuGet packages; upgraded `System.Security.Cryptography.Pkcs` from `8.0.1` to `8.0.2`, resolving CVE-2026-84008 (High) and CVE-2026-70162 (Medium); 0 CVEs left |
-| `003-deployment-appservice` | Skipped (by design) | Published by `demo.ps1 -Phase Deploy` so Modernize CLI does not modify pre-provisioned Azure resources |
+| Target | Azure SQL Managed Instance, General Purpose indicated | Managed PaaS is the stated model, and Managed Instance supports the cross-database view and Service Broker |
+| Method | Azure DMS offline, orchestrated by the Catalyst waves (`controlPlane: azure-migrate`) | Fits the 1 hour Sunday window, needs no FULL recovery model and no log chain |
+| Best alternative | SQL Server on Azure VM via DMS offline | Wins only if "no OS or server to manage" is withdrawn or the Blob upload path fails |
+| Ruled out as target | Azure SQL Database (`unsupported`) | Cross-database view and Service Broker on both databases |
+| Ranked below or set aside | SQL database in Fabric (`unknown_requires_assessment`), Azure VMware Solution, Arc-enabled SQL MI, SQL Server container, Arc in-place (`excluded_by_preference`) | No requirement asks for them |
+| Ruled out as method | MI Link, Log Replay Service, DMS online | SQL Server 2014 is below 2016 and Express is not supported by MI Link. Both databases use the SIMPLE recovery model, so there is no log chain |
 
-Pull request [PR #3](https://github.com/fredgis/contoso-orders/pull/3) (`modernize/to-azure` -> `main`) stays open for live review while `main` remains on `legacy-2014`. `demo.ps1 -Phase Deploy` compiled the branch with MSBuild (72 files, 5.1 MB) and published to `fgicat-orders-pl7gxq` via Kudu Entra token (commit `763e163c`, adding `AntiForgeryConfig.UniqueClaimTypeIdentifier = ClaimTypes.NameIdentifier` in `Global.cs` for App Service Entra Easy Auth).
+The recommendation is honest about its limits: status `provisional`, confidence `low`. No 7-day performance baseline exists, so the tier is indicated, not certified. It names the largest risk in one sentence: the Blob upload path and the 1 hour offline window are both untested.
 
----
+The first prerequisite plan lists 21 items for path `P23` (Azure SQL Managed Instance, modern DMS offline). One is confirmed, one is not applicable, one is missing and 18 are unknown, so the verdict is `blocked`. The missing item is `COM-009`: the website signs in with a SQL login, and the target accepts Entra only. Step 4 exists to remove that blocker.
 
-## Step 5: Go decision, DMS offline restore and cutover
+## Step 4: adapt the code with Modernize CLI
 
-### 5.1 Go decision (`generate-migration-prerequisite-plan` with evidence)
+| Tool | Reads | Produces | Ready |
+|---|---|---|---|
+| Modernize CLI | Step 2 report, Step 3 target, `legacy-2014` worktree | Plan `to-azure`, pull request #3 | 20:27 plan, 20:29 execution |
 
-`demo.ps1 -Phase Evidence` collected 20 evidence records (19 verified, 1 reported) with sha256 hashes from Catalyst (`EV-001`, `EV-002`), Modernize CLI Steps 2 and 4 (`EV-003`, `EV-019`), Prepare checks (`EV-004` to `EV-012`), rehearsals (`EV-013` to `EV-018`) and the cutover runbook (`EV-020`).
+The plan prompt is built from the Step 3 recommendation. That is why Modernize CLI targets Managed Instance and not its own default. The plan took 56 s and produced three tasks. Execution took 7 min 2 s.
 
-The verdict moved from `blocked` to `unknown_requires_assessment` (0 missing, 9 confirmed, 4 not applicable, 8 unknown). The migration lead recorded a human Go decision in `05-freeze.json` (`go: "human decision (presenter)"`), accepting the 8 open governance and 7-day baseline items for the demo window.
-
-| Status | Count | Prerequisites |
+| Task | Status | What changed |
 |---|---|---|
-| Confirmed | 9 | `COM-001`, `COM-002`, `COM-005`, `COM-006`, `COM-010`, `COM-011`, `COM-012`, `P23-001`, `P23-004`, `P23-006` (9 confirmed in skill output; see JSON register) |
-| Not applicable | 4 | `P23-005` (no SHIR needed with Blob), `P23-007` (no TDE), `P23-009` (no SHIR), plus non-applicable overlay |
-| Not established yet | 8 | `COM-003` (sizing sign-off), `COM-004` / `P23-003` (migration identity roles), `COM-007` (7-day perf baseline), `COM-008` / `P23-008` (signed change request), `COM-009` (full app switch sign-off), `P23-002` (exception sign-off) |
+| `001-transform-migration-sql-login-to-sqlmi-managed-identity` | Success | `Microsoft.Data.SqlClient` 6.0.2 replaces `System.Data.SqlClient`. The SQL login and password leave `Web.config`. The `dbo.vCustomerHistory` query, the `usp_CreateOrder` call and the three-part name stay as they were |
+| `002-security-cve-remediation` | Success | 41 NuGet packages scanned, 2 CVEs found and fixed, 0 left |
+| `003-deployment-appservice` | Skipped by design | `demo.ps1 -Phase Deploy` publishes the site, so Modernize CLI never touches pre-provisioned Azure resources |
 
-### 5.2 Live cutover timeline (4 December 2026, UTC)
+The connection string now carries an identity instead of a secret. App Service supplies the real server name at runtime, so the repository holds no host and no password either.
 
-| Milestone | Timestamp (UTC) | Verified result |
+```diff
+-    <!-- 2014-era configuration: a SQL login and its password, set by the deployment on the server. -->
+     <add name="ContosoOrders"
+-         connectionString="Server=localhost;Database=ContosoOrders;User Id=contoso_app;Password=__APP_PASSWORD__;Connect Timeout=15"
+-         providerName="System.Data.SqlClient" />
++         connectionString="Server=tcp:placeholder-managed-instance.placeholder-zone.database.windows.net,1433;Database=ContosoOrders;Authentication=Active Directory Managed Identity;TrustServerCertificate=False;Connect Timeout=15"
++         providerName="Microsoft.Data.SqlClient" />
+```
+
+Two CVEs sat on `System.Security.Cryptography.Pkcs` 8.0.1, pulled in by `Microsoft.Data.SqlClient` 6.0.2. Both are .NET denial of service advisories. Pinning the package to 8.0.2 clears them.
+
+| Advisory | CVE | Severity | Vulnerable range | Fixed in |
+|---|---|---|---|---|
+| GHSA-846f-f764-76mx | CVE-2026-84008 | High | 8.0.0 to 8.0.1 | 8.0.2 |
+| GHSA-2fmv-rv2c-59x7 | CVE-2026-70162 | Medium | 8.0.0 to 8.0.1 | 8.0.2 |
+
+The NuGet vulnerability API was unreachable from the host (TLS handshake failure), so the scan used the GitHub Advisory Database. It lists no first patched version for the 8.x line, and 8.0.2 is the next servicing release above the range. The repository has no test project, so unit tests are not verified. The Release build passes with MSBuild 17.14.
+
+A rehearsal earlier that day found a third fix. `Microsoft.Data.SqlClient` 6.0.2 is built against Azure.Core 1.38 and Azure.Identity 1.11.4, and the package graph brings 1.46.1 and 1.14.0. On .NET Framework, without binding redirects the first managed identity sign-in throws a `FileLoadException`. The redirects are part of the branch.
+
+> [!NOTE]
+> **One line for Easy Auth.** App Service Entra Easy Auth fills the claims identity with `NameIdentifier` but not with the legacy ACS `identityprovider` claim, so `@Html.AntiForgeryToken()` throws an `InvalidOperationException` on the home page. The fix is one line in `Global.cs`. It was pushed at 22:04:13, deployed at 22:04:42 and the cutover went through at 22:06:23.
+
+```diff
+ protected void Application_Start()
+ {
++    // App Service Entra Easy Auth provides NameIdentifier without the legacy ACS identityprovider claim.
++    AntiForgeryConfig.UniqueClaimTypeIdentifier = ClaimTypes.NameIdentifier;
++
+     ViewEngines.Engines.Clear();
+```
+
+[Pull request #3](https://github.com/fredgis/contoso-orders/pull/3) (`modernize/to-azure` into `main`) is still open: 15 files, 433 lines added and 98 removed. `main` stays on `legacy-2014`, so the old server keeps its code until the customer decides to merge.
+
+## Step 5: go, migrate and cut over
+
+| Tool | Reads | Produces | Ready |
+|---|---|---|---|
+| SQL skills, then Azure Catalyst and DMS | Evidence register, Steps 1 to 4 | Go verdict, freeze, backups, restore, cutover | 20:53 Go, 22:06 live |
+
+### The Go decision
+
+`generate-migration-prerequisite-plan` ran a second time with an evidence register. `demo.ps1 -Phase Evidence` collected 20 records, 19 verified and 1 reported, each with a sha256: the Catalyst assessment and inventory (`EV-001`, `EV-002`), the Modernize CLI results (`EV-003`, `EV-019`), the Prepare checks (`EV-004` to `EV-012`), the rehearsal (`EV-013` to `EV-018`) and the cutover runbook (`EV-020`, reported). The skill took 12 min 45 s.
+
+| | Step 3 baseline | Step 5 with evidence |
+|---|---:|---:|
+| Verdict | `blocked` | `unknown_requires_assessment` |
+| Confirmed | 1 | 9 |
+| Not applicable | 1 | 4 |
+| Missing | 1 | 0 |
+| Unknown | 18 | 8 |
+
+Eight items stayed unknown, and none is known to be missing: the sizing sign-off (`COM-003`), the migration identity roles (`COM-004`, `P23-003`), the 7-day performance baseline (`COM-007`), a signed change request and a timed DMS rehearsal (`COM-008`, `P23-008`), the owner-approved switch plan (`COM-009`, which moved from missing to unknown because the skill could not re-verify the Step 4 commit it was pointed to), and scripts for the 17 logins (`P23-002`).
+
+The skill does not say Go. A person does. The migration lead recorded `go: "human decision (presenter)"` in `05-freeze.json`, with the verdict beside it.
+
+A morning rehearsal, archived in `artifacts/runs/2026-12-04_1256`, had restored with Log Replay Service. The plan flags that: no timed DMS offline rehearsal existed, so downtime and RTO were unmeasured. The live run used the method Step 3 had chosen.
+
+### The cutover
+
+![During the migration: the appliance, Catalyst, the backups and the code, step by step](../media/architecture-during.svg)
+
+*Figure 3. During the migration. Both networks stay private, joined by VNet peering that stands in for the customer VPN.*
+
+| UTC | Milestone | Verified result |
 |---|---|---|
-| Freeze | `21:28:20Z` | Old IIS site switched to maintenance mode, background order generator `Disabled`, `0` open SQL sessions (`05-freeze.json`) |
-| Backup | `21:29:35Z` | Full backups `WITH CHECKSUM` and `RESTORE VERIFYONLY` uploaded to private keyless `fgicatstpl7gxq/backups/` (`ContosoOrders`: 3.3 MB, LSN `69000000030400001`, 15,726 rows; `ContosoArchive`: 3.1 MB, LSN `44000000007200001`, 8,000 rows) (`05-backup.json`) |
-| Restore (DMS offline) | `21:55:33Z` (2 min 13 s) | Azure DMS offline (`Microsoft.DataMigration/databaseMigrations`, `2025-06-30`) in `ContosoDMSDemo` with `authType: ManagedIdentity`: `ContosoOrders` and `ContosoArchive` `Succeeded` and `Online` on `fgicat-sqlmi-pl7gxq` (`05-restore.json`) |
-| Switch over | `22:06:23Z` | Entra Managed Identity access verified (`ContosoOrders`: read/write/execute; `ContosoArchive`: read); `app_offline.htm` removed; `/Home/Health` returned `ok` on Azure SQL Managed Instance (`12.0.2000.8`) (`05-cutover.json`) |
+| 21:28:20 | Freeze | Maintenance page on the old IIS site, background order generator `Disabled`, 0 open SQL sessions |
+| 21:29:35 | Backup | Full backups `WITH CHECKSUM` and `RESTORE VERIFYONLY`, uploaded with an Entra token to the private storage account `fgicatstpl7gxq` |
+| 21:53:16 | Databases created | Azure DMS offline creates both databases on `fgicat-sqlmi-pl7gxq` and restores the backups from private storage |
+| 21:57:19 | Restore done | `ContosoOrders` and `ContosoArchive` `Online`, collation `SQL_Latin1_General_CP1_CI_AS`. The DMS offline restore took 2 min 13 s |
+| 22:04:42 | Deploy | The branch with the Easy Auth fix is built with MSBuild and published to App Service through Kudu with an Entra token, so no publishing password exists. The "coming soon" page stays up |
+| 22:06:23 | Cutover | The website identity has read, write and execute on `ContosoOrders` and read on `ContosoArchive`. The "coming soon" page goes. `/Home/Health` answers `ok` on Azure SQL Managed Instance 12.0.2000.8 |
 
----
+The backups are two small files, each in its own folder.
 
-## Step 6: post-migration data validation (`validate-post-migration-data`)
+| Database | File | Size | Tables and rows | Last LSN | sha256 (first 12) |
+|---|---|---:|---:|---|---|
+| `ContosoOrders` | `ContosoOrders_full_20261204212935.bak` | 3.3 MB | 4 tables, 15,726 rows | `69000000030400001` | `e68f148b0f94` |
+| `ContosoArchive` | `ContosoArchive_full_20261204212935.bak` | 3.1 MB | 1 table, 8,000 rows | `44000000007200001` | `48131b5fe1bd` |
 
-Profile: `RowCount` (quiesced comparison, read-only queries run inside `CONTOSO-SQL14` over the private network using Windows auth on SQL 2014 and a Microsoft Entra token on SQL MI, snapshot at `2026-12-04T22:21:14Z`).
+> [!NOTE]
+> **Why DMS runs through the API.** The portal wizard was blocked by the private, keyless storage account: public access is disabled and shared keys are off. The `Restore` phase calls Azure DMS directly (`Microsoft.DataMigration/databaseMigrations`, API `2025-06-30`, service `ContosoDMSDemo`). With `authType: ManagedIdentity`, SQL Managed Instance reads each backup folder itself, through its private endpoint, with its system-assigned identity (`Storage Blob Data Reader`). No SAS token, no storage key and no self-hosted integration runtime is involved.
+
+```json
+{
+  "properties": {
+    "kind": "SqlMi",
+    "sourceDatabaseName": "ContosoOrders",
+    "offlineConfiguration": { "offline": true, "lastBackupName": "ContosoOrders_full_20261204212935.bak" },
+    "backupConfiguration": { "sourceLocation": { "fileStorageType": "AzureBlob", "azureBlob": {
+      "authType": "ManagedIdentity",
+      "identity": { "type": "SystemAssigned" },
+      "blobContainerName": "backups/ContosoOrders",
+      "storageAccountResourceId": "<storage account resource id>" } } }
+  }
+}
+```
+
+## Step 6: check with `validate-post-migration-data`
+
+| Tool | Reads | Produces | Ready |
+|---|---|---|---|
+| `validate-post-migration-data` | Freeze, backup, restore and cutover artifacts, plus a row count snapshot | `06-validation.md` | 22:23 |
+
+Both servers are private, so the `RowCount` queries ran inside `CONTOSO-SQL14`: Windows authentication on SQL Server 2014 and an Entra token on Managed Instance. The snapshot is from 22:21:14. The comparison is quiesced, because the source has been frozen since 21:28:20.
 
 | Database | Table | SQL Server 2014 (frozen) | SQL Managed Instance | Difference | Status |
 |---|---|---:|---:|---:|---|
@@ -172,14 +332,75 @@ Profile: `RowCount` (quiesced comparison, read-only queries run inside `CONTOSO-
 | `ContosoOrders` | `dbo.Orders` | 5,243 | 5,245 | +2 | Fail |
 | `ContosoOrders` | `dbo.OrderLines` | 10,243 | 10,245 | +2 | Fail |
 | `ContosoArchive` | `dbo.ArchivedOrders` | 8,000 | 8,000 | 0 | Pass |
-| Total | 5 user tables | 23,726 | 23,730 | +4 | Failed (quiesced rule) |
+| Total | 5 user tables | 23,726 | 23,730 | +4 | Failed |
 
-### What the +2 delta shows
+All 5 tables arrived, with nothing missing and nothing extra, and the read-only `ContosoArchive` matches exactly. The source totals equal the row totals taken at backup time (15,726 and 8,000), which shows the source stayed frozen.
 
-All 5 user tables migrated with no missing or extra objects, and read-only `ContosoArchive` matched `8,000 = 8,000`. The +2 rows in `Orders` and `OrderLines` came from 2 orders created on the live App Service website after cutover (`22:06:23Z`) and before the validation snapshot (`22:21:14Z`). Under quiesced rules, `validate-post-migration-data` flags that exact delta and withholds wave sign-off until an approver records an exception or validation runs before opening write traffic.
+> [!IMPORTANT]
+> **The check that did its job.** The website went live at 22:06:23 and the snapshot was taken at 22:21:14. The extra row in `Orders` and `OrderLines` is what two orders placed on the new website in between would leave, each with one order line. The skill words it as a hypothesis, because the saved snapshot holds no row timestamps. Under quiesced rules it keeps the verdict at `Failed` and withholds the wave sign-off until an approver records an exception or the counts match again. An earlier rehearsal had passed with identical counts, so the check is not noisy: it failed on a real difference.
 
----
+### Open items before sign-off
 
-## Security and reproducibility
+1. In `CONTOSO-SQL14`, look for rows in `dbo.Orders` and `dbo.OrderLines` beyond the source maximum key, or created after 22:06:23.
+2. If they are post-cutover writes, have an approver record a time-bounded exception, or run the counts again with pass A and pass B against the backup cutoff.
+3. Capture the 7-day performance baseline, so the General Purpose tier can be certified and not only indicated.
+4. Review pull request #3.
 
-Both `CONTOSO-SQL14` and `fgicat-sqlmi-pl7gxq` are private-only, and backup storage `fgicatstpl7gxq` enforces `publicNetworkAccess: Disabled` and `allowSharedKeyAccess: false`. No credentials sit in code or migration pipelines: App Service connects to SQL MI with its managed identity, SQL MI reads Blob storage with its system-assigned managed identity (`Storage Blob Data Reader`), and DMS offline runs with `authType: ManagedIdentity`. Running `demo.ps1 -Phase Reset` deletes migrated databases and DMS tracking resources, reopens IIS on `CONTOSO-SQL14`, puts the "coming soon" page back on App Service, and archives run files in `artifacts/runs/`.
+## The result: passwordless PaaS on Azure
+
+![After: App Service and SQL Managed Instance on a private network](../media/architecture-after.svg)
+
+*Figure 4. After: App Service with a managed identity reaches SQL Managed Instance over a private network.*
+
+Azure patches and backs up the instance, which holds both databases, so `dbo.vCustomerHistory` keeps working unchanged. The website runs on App Service behind Microsoft Entra Easy Auth, and it talks to the database over VNet integration with its system-assigned identity.
+
+## Security and zero secrets
+
+| Surface | Before | After |
+|---|---|---|
+| Database login | SQL login `contoso_app`, password in `Web.config` on the server | App Service managed identity, `Authentication=Active Directory Managed Identity` |
+| Database network | Reachable on the server network | SQL Managed Instance with a private endpoint only and Entra authentication only |
+| Backup storage | Not applicable | `publicNetworkAccess: Disabled` and `allowSharedKeyAccess: false`: no keys, no SAS tokens |
+| Restore path | Not applicable | DMS with `authType: ManagedIdentity`, no integration runtime |
+| Deployment | Not applicable | Kudu zip deploy with an Entra token, no publishing password |
+| Website access | HTTP on the intranet | Microsoft Entra sign-in for tenant accounts, except the anonymous `/Home/Health` status page |
+| Dependencies | 2 known CVEs on `System.Security.Cryptography.Pkcs` | 0 known CVEs in 41 packages |
+
+## Play it again
+
+![The cockpit: all 6 steps green with live architecture and Live CLI](../media/cockpit.png)
+
+*Figure 5. The local cockpit during the run: the six steps, the live architecture and the Live CLI panel.*
+
+One command rewinds the demo in about 2 minutes, without redeploying Azure resources:
+
+```powershell
+./scripts/demo.ps1 -Phase Reset
+```
+
+| Reset puts back | Reset keeps |
+|---|---|
+| `CONTOSO-SQL14` online with IIS and background order traffic | Azure infrastructure, Catalyst discovery, assessment and wave |
+| `fgicat-sqlmi-pl7gxq` empty: migrated databases and DMS tracking deleted | The modernized App Service deployment, its managed identity and the SQL MI login |
+| The "coming soon" page on App Service | Code insights, recommendation, prerequisite plans and the `artifacts/runs/<date>/` archive |
+
+That is also the rollback. The cutover runbook sets a decision deadline 30 minutes into the window, and the old server stays stopped but intact for 30 days after a successful cutover. The rehearsal rolled back at 11:56 and the old website answered again on SQL Server 2014 Express.
+
+To rebuild the PDF from this run, use `python cockpit/tools/build-report-pdf.py`.
+
+## Where the evidence lives
+
+| Artifact | What it holds |
+|---|---|
+| [`artifacts/02-code-insights/`](../../artifacts/02-code-insights/index.md) | Modernize CLI code report |
+| [`artifacts/03-recommendation.md`](../../artifacts/03-recommendation.md) | Target and method, with the Phase A trace |
+| [`artifacts/03-prerequisite-plan.md`](../../artifacts/03-prerequisite-plan.md) | Baseline plan, verdict `blocked` |
+| [`artifacts/03-evidence/index.md`](../../artifacts/03-evidence/index.md) | 20 evidence records, 19 verified |
+| [`artifacts/03-prerequisite-plan-with-evidence.md`](../../artifacts/03-prerequisite-plan-with-evidence.md) | The Go plan, verdict `unknown_requires_assessment` |
+| [`artifacts/04-modernization-plan/`](../../artifacts/04-modernization-plan/plan.md) | Plan, tasks and CVE reports |
+| [`artifacts/05-freeze.json`](../../artifacts/05-freeze.json) | Freeze and the human Go |
+| [`artifacts/05-backup.json`](../../artifacts/05-backup.json) | File sizes, sha256, LSNs and row counts |
+| [`artifacts/05-restore.json`](../../artifacts/05-restore.json) | DMS offline result |
+| [`artifacts/05-cutover.json`](../../artifacts/05-cutover.json) | Website identity and health after cutover |
+| [`artifacts/06-validation.md`](../../artifacts/06-validation.md) | Validation report and sign-off status |
+| [`artifacts/chain.json`](../../artifacts/chain.json) | What each step read and wrote, by sha256 |
