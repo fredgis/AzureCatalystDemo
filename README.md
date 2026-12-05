@@ -73,9 +73,7 @@ To demonstrate the workflow against real Azure resources rather than mock data, 
 
 Measured live on **5 December 2026** from planned freeze on `CONTOSO-SQL14` to verified row counts on `fgicat-sqlmi-pl7gxq`:
 
-<p align="center">
-  <img src="docs/media/migration-timeline.svg" alt="Live migration timeline: 8 min 47 s downtime, 12 min 45 s freeze to validated" width="740">
-</p>
+![Live migration timeline: 8 min 47 s downtime, 12 min 45 s freeze to validated](docs/media/migration-timeline.svg)
 
 | Phase | Elapsed | Measured result |
 |---|---:|---|
