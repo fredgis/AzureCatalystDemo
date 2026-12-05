@@ -165,6 +165,19 @@ foreach ($a in @(
     }
 }
 
+# The register of the chain (artifacts/chain.json): which outputs of the live CLI panel are the current ones,
+# written by the chain from inputs that have not changed since. The others come from a rehearsal.
+$chain = [ordered]@{}
+$rerun = @{}
+foreach ($id in 'assess', 'recommend', 'prerequisites', 'prerequisites-evidence', 'plan', 'execute', 'validate') {
+    $test = Test-ChainStep $id
+    $chain[$id] = $test.ok
+    # Ran in the chain, but what it read or wrote has changed since: it must run again.
+    $rerun[$id] = (-not $test.ok) -and [bool]$test.at
+}
+$again = 'Input changed; re-run'
+$status.chain = $chain
+
 # Verdict of the prerequisite plan (generate-migration-prerequisite-plan), the go decision of the wave.
 $planJson = Read-Artifact '03-prerequisite-plan.json'
 $verdict = "$(Get-Val $planJson 'overallStatus')"
@@ -175,9 +188,9 @@ $status.prerequisites = [ordered]@{
     evidence        = $(if (Test-Path -LiteralPath (Join-Path (Get-ArtifactsDir) '03-evidence\index.md')) { 'artifacts/03-evidence/index.md' } else { $null })
 }
 
-# The verdict of the plan generated again with the evidence, and the state of each prerequisite as the skill
-# judged it in its latest plan: the cockpit shows the output of the skill, never a judgement of these scripts.
-$replan = Read-Artifact '03-prerequisite-plan-with-evidence.json'
+# Only show the step 5 evidence-backed plan when it belongs to the current chain; otherwise keep step 3's
+# baseline plan so the cockpit reflects the before/after jump once step 5 runs.
+$replan = $(if ($chain['prerequisites-evidence']) { Read-Artifact '03-prerequisite-plan-with-evidence.json' } else { $null })
 $status.prerequisites.verdictWithEvidence = $(if (Get-Val $replan 'overallStatus') { "$($replan.overallStatus)" } else { $null })
 $skillPlan = $(if ($replan) { $replan } else { $planJson })
 $status.prerequisites.registerFrom = $(if ($replan) { 'artifacts/03-prerequisite-plan-with-evidence.json' } elseif ($planJson) { 'artifacts/03-prerequisite-plan.json' } else { $null })
@@ -195,18 +208,6 @@ $status.prerequisites.register = @(Get-Val $skillPlan 'prerequisites' | Where-Ob
             expected = $(if ($settled) { $null } else { $expected })
         }
     })
-# The register of the chain (artifacts/chain.json): which outputs of the live CLI panel are the current ones,
-# written by the chain from inputs that have not changed since. The others come from a rehearsal.
-$chain = [ordered]@{}
-$rerun = @{}
-foreach ($id in 'assess', 'recommend', 'prerequisites', 'prerequisites-evidence', 'plan', 'execute', 'validate') {
-    $test = Test-ChainStep $id
-    $chain[$id] = $test.ok
-    # Ran in the chain, but what it read or wrote has changed since: it must run again.
-    $rerun[$id] = (-not $test.ok) -and [bool]$test.at
-}
-$again = 'Input changed; re-run'
-$status.chain = $chain
 # Step 3 ends with the first plan; the plan with the evidence is the go decision of step 5.
 $verdictWords = @{ blocked = 'blocked'; unknown_requires_assessment = 'waits for the assessment'; ready_with_conditions = 'ready with conditions'; ready = 'ready' }
 $verdictText = "checklist $(if ($verdictWords[$verdict]) { $verdictWords[$verdict] } else { $verdict })"
