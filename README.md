@@ -52,16 +52,16 @@ Modernizing a SQL Server workload and its application rarely fits inside a singl
 
 ![The 6-step migration workflow: discover, read the code, decide, adapt the code, migrate, check](docs/media/architecture-flow.svg)
 
-| Step | Tool | Role in the workflow | Illustrated on Contoso Orders |
-|---|---|---|---|
-| **1. Discover** | Azure Catalyst | Inventories servers, SQL instances, databases and web apps, then runs Azure SQL readiness assessments and wave planning. | `ContosoOrders` and `ContosoArchive` rated Suitable for SQL MI; SQL Database flagged ConditionallySuitable (`CrossDatabaseReferences`, `ServiceBroker`). |
-| **2. Read the code** | Modernize CLI | Scans the source repository (`modernize assess`) for cloud-readiness blockers, legacy drivers, secrets and OS dependencies. | Finds `System.Data.SqlClient` (31 occurrences) and a plaintext SQL login in `Web.config`, while missing the cross-database view inside SQL Server. |
-| **3. Decide** | SQL skills | `recommend-migration-path` combines Steps 1 and 2 with customer answers; `generate-migration-prerequisite-plan` outputs the baseline checklist. | Selects Azure SQL Managed Instance via Azure DMS (offline) (`controlPlane: azure-migrate`) with full rule trace and baseline prerequisites (`1/21` settled). |
-| **4. Adapt the code** | Modernize CLI | Generates and runs the remediation plan steered by Step 3's target, fixes CVEs, opens a pull request, and deploys to App Service behind a waiting page. | Switches to `Microsoft.Data.SqlClient 6.0.2` + Managed Identity, clears 2 CVEs (`Pkcs` `8.0.1 -> 8.0.2`), opens [PR #3](https://github.com/fredgis/contoso-orders/pull/3) while keeping `main` on `legacy-2014`. |
-| **5. Migrate** | SQL skills + Azure Catalyst / DMS | Re-runs `generate-migration-prerequisite-plan` with sha256 evidence for the human Go decision; freezes the source, backs up with checksums to private keyless storage, restores via Azure DMS offline, and switches over. | Go plan jumps to `11/21` settled; cutover completes in **8 min 47 s** of downtime with zero passwords, SAS tokens or storage keys. |
-| **6. Check** | SQL skills | Runs `validate-post-migration-data` (`RowCount`, quiesced) over the private network to compare source and target tables and row counts. | `5/5` tables and `23,814 / 23,814` rows matched (`0` difference), **12 min 45 s** from freeze to validated. |
+| Step | Tool | Output |
+|---|---|---|
+| **1. Discover** | Azure Catalyst | Server, SQL &amp; IIS inventory, readiness assessment, wave plan |
+| **2. Read the code** | Modernize CLI | Code findings (`Web.config`, drivers, OS calls) |
+| **3. Decide** | SQL skills | Target &amp; method (`recommend-migration-path`) + baseline checklist |
+| **4. Adapt the code** | Modernize CLI | Managed Identity &amp; CVE fixes in a pull request, deployed offline |
+| **5. Migrate** | SQL skills + Catalyst / DMS | Evidence-based Go decision, freeze, backup, DMS restore, switch-over |
+| **6. Check** | SQL skills | Source vs. target table &amp; row-count validation |
 
-Each step reads only what previous steps produced (`scripts/build-input.ps1`, verified by sha256 in `artifacts/chain.json`). The only hand-written input is `config/customer-answers.json`. Every Live CLI step records its last successful run in `.state/cli-runs/` for 30-second replays.
+Each step reads only what previous steps produced (`scripts/build-input.ps1`, tracked in `artifacts/chain.json`). The only manual input is `config/customer-answers.json`.
 
 ---
 
