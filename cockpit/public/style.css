@@ -168,6 +168,9 @@ main { max-width: 1560px; margin: 20px auto; padding: 0 32px; display: grid; gap
 .layer-scope { display: block; margin-top: 2px; font-size: 12.5px; font-weight: 600; color: var(--tool); }
 .layer-when { font-size: 14px; font-weight: 600; color: var(--text-2); }
 .layer-points { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 14px; line-height: 1.45; color: var(--text-2); }
+.layer-link { margin-top: auto; padding-top: 10px; border-top: 1px solid var(--stroke); display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--tool); text-decoration: none; word-break: break-word; }
+.layer-link:hover { text-decoration: underline; }
+.layer-link .icon { width: 14px; height: 14px; flex: none; }
 .layer-join { display: grid; place-items: center; color: var(--text-4); }
 .layer-join .icon { width: 20px; height: 20px; }
 
@@ -184,7 +187,8 @@ main { max-width: 1560px; margin: 20px auto; padding: 0 32px; display: grid; gap
 .path-bridge { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 12px 16px; border-radius: var(--radius-card); background: var(--surface); border: 1px dashed var(--brand-stroke); }
 .path-bridge-badges { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .bridge-plus { font-weight: 700; color: var(--text-3); }
-.bridge-tag { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--surface-3); color: var(--text-2); }
+.bridge-tag { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--surface-3); color: var(--text-2); text-decoration: none; }
+a.bridge-tag:hover { background: var(--brand-tint); color: var(--brand); text-decoration: underline; }
 .path-bridge p { flex: 1 1 320px; font-size: 14px; line-height: 1.45; color: var(--text-2); }
 
 /* Architecture tab: Buttons & actions */
