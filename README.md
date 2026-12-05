@@ -35,7 +35,7 @@ Three complementary layers share the work: **Azure Catalyst** sees and migrates 
 |---|---|---|---|
 | **Azure Catalyst** *(Azure Migrate)* | Portfolio & production · Steps 1 & 5 | Always there, even without source code | Observes running servers, SQL Server, databases, IIS, dependencies, performance and cost. Orchestrates migration waves and Azure DMS offline. Covers black-box workloads (VM rehost, SQL replatform, off-the-shelf apps). |
 | **Modernize CLI** *(GitHub Copilot modernization)* | Application code · Steps 2 & 4 | Whenever source code is available (Git or local folder) | Reads and transforms .NET, Java and JS/TS code for Azure. Handles managed identity, secrets, framework upgrades and pull requests. Does not see infrastructure or SQL Server internals. |
-| **SQL skills** *([`microsoft-sql-migration`](https://github.com/microsoft/microsoft-sql/tree/main/plugins/microsoft-sql-migration))* | Decision & governance · Steps 3, 5 Go & 6 | Bridges what neither tool covers alone | Picks target and migration method from Catalyst, code insights and business constraints. Builds and checks the prerequisite register before Go/No-Go. Validates tables and row counts after cutover. |
+| **SQL skills** *([`microsoft-sql-migration`](https://github.com/microsoft/microsoft-sql/tree/main/plugins/microsoft-sql-migration))* | Decision & governance · Steps 3, 5 Go & 6 | Fills the decision and verification gap | Picks target and migration method from Catalyst, code insights and business constraints. Builds and checks the prerequisite register before Go/No-Go. Validates tables and row counts after cutover. |
 
 ### For the web application alone: with or without source code?
 
@@ -120,9 +120,9 @@ Every setup step is idempotent and scripted so you can recreate the demo in anot
 | GitHub Copilot CLI (`copilot`) + [`microsoft-sql-migration`](https://github.com/microsoft/microsoft-sql/tree/main/plugins/microsoft-sql-migration) plugin | Runs the 3 SQL migration skills in Steps 3, 5 and 6 |
 | Modernize CLI (`winget install GitHub.Copilot.modernization.agent`) + Visual Studio Build Tools (.NET Framework 4.7.2 + MSBuild) | Scans, modernizes and compiles `contoso-orders` in Steps 2 and 4 |
 
-### Step-by-step deployment
+### Deploy step by step
 
-**1. Clone the repository and configure your subscription and GitHub owner:**
+1. Clone the repository and configure your subscription and GitHub owner:
 
 ```powershell
 git clone https://github.com/fredgis/AzureCatalystDemo.git
@@ -136,7 +136,7 @@ notepad .env
 notepad config/settings.json
 ```
 
-**2. Sign in to your target Azure tenant using an isolated profile (device code, leaving your default Azure CLI profile untouched):**
+2. Sign in to your target Azure tenant using an isolated profile (device code, leaving your default Azure CLI profile untouched):
 
 ```powershell
 $env:AZURE_CONFIG_DIR = "$env:USERPROFILE\.azure-contoso"
@@ -144,7 +144,7 @@ az login --use-device-code --tenant "<YOUR_TENANT_ID>"
 az account set --subscription "<YOUR_SUBSCRIPTION_ID>"
 ```
 
-**3. Provision the environment (every phase checks state first and can be re-run safely):**
+3. Provision the environment (every phase checks state first and can be re-run safely):
 
 ```powershell
 ./scripts/demo.ps1 -Phase Bootstrap   # Resource group and Azure resource providers
@@ -157,7 +157,7 @@ az account set --subscription "<YOUR_SUBSCRIPTION_ID>"
 ./scripts/demo.ps1 -Phase Status -Deep
 ```
 
-**4. Create the Azure SQL assessment in the portal (once guest discovery finishes, about 30 min):**
+4. Create the Azure SQL assessment in the portal (once guest discovery finishes, about 30 min):
 
 Open Azure Portal -> `contoso-catalyst` -> **Assess** -> **Create assessment** (`contoso-orders-sql`, Sweden Central, `As on-premises`, select `CONTOSO-SQL14`, `MSSQLSERVER` and the IIS sites). Once it reaches `Completed`, start the local cockpit and run Steps 2 through 6.
 

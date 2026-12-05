@@ -32,50 +32,43 @@ Nothing is typed between two steps. The only hand-written input is what the cust
 
 ## Step 4 in detail
 
-The Modernize CLI works on the code of the customer as it runs on CONTOSO-SQL14: the `legacy-2014` tag of `contoso-orders`, in its own git worktree (`legacy-2014\contoso-orders`, next to the clone), through `scripts/modernize.ps1` ([ADR 0005](adr/0005-modernize-on-pc.md)), which also copies its outputs to `artifacts/`. The clone, on `main` with the modernization of the rehearsal merged, is never analysed: step 2 would otherwise read code that is already migrated.
+Modernize CLI runs against the customer code as deployed on `CONTOSO-SQL14`: tag `legacy-2014` of `contoso-orders`, checked out in an isolated git worktree (`legacy-2014\contoso-orders`, next to the clone) through `scripts/modernize.ps1` ([ADR 0005](adr/0005-modernize-on-pc.md)), which copies outputs into `artifacts/`. `main` stays on `legacy-2014`, while the modernized branch (`modernize/to-azure`) remains open as [PR #3](https://github.com/fredgis/contoso-orders/pull/3) for live review.
 
 | Action | Command | Result |
 |---|---|---|
 | Assess | `./scripts/modernize.ps1 assess --source . --format markdown --model claude-haiku-5.5 --no-tty` | Report in `artifacts/02-code-insights/` |
 | Plan | `./scripts/build-input.ps1 -For plan`, then `./scripts/modernize.ps1 plan create (Get-Content -Raw artifacts/04-input/plan-prompt.txt) --plan-name to-azure --language dotnet --assess-file-path (Resolve-Path artifacts/02-code-insights/aggregate-report.json).Path --overwrite --model claude-haiku-5.5 --no-tty` | Plan in `artifacts/04-modernization-plan/`: SQL MI with managed identity, CVE check, deployment |
-| Execute | `./scripts/build-input.ps1 -For execute`, then `./scripts/modernize.ps1 plan execute (Get-Content -Raw artifacts/04-input/execute-prompt.txt) --plan-name to-azure --model claude-haiku-5.5 --no-tty`: the script first creates the branch `modernize/to-azure-<date>` from `legacy-2014` in the worktree | Commits on the branch, then a pull request, merged |
-| Deploy | `./scripts/demo.ps1 -Phase Deploy` | Website on App Service, behind the "coming soon" page until the cutover |
+| Execute | `./scripts/build-input.ps1 -For execute`, then `./scripts/modernize.ps1 plan execute (Get-Content -Raw artifacts/04-input/execute-prompt.txt) --plan-name to-azure --model claude-haiku-5.5 --no-tty` (starts a branch `modernize/to-azure-<date>` from `legacy-2014` in the worktree) | Commits on the new branch and an open pull request |
+| Deploy | `./scripts/demo.ps1 -Phase Deploy` | Website on App Service behind the "coming soon" page until cutover |
 
-The plan reads the report of step 2 (`--assess-file-path`) and a prompt built from the recommendation of step 3: without it, the Modernize CLI targets Azure SQL Database. When step 3 recommends a target the demo does not have, the prompt is not built.
+The plan reads the Step 2 report (`--assess-file-path`) and a prompt built from Step 3's recommendation. Without Step 3, Modernize CLI targets Azure SQL Database by default. When Step 3 recommends a target the demo does not have provisioned, the prompt is not built.
 
-Rehearsal result: [pull request #1](https://github.com/fredgis/contoso-orders/pull/1), merged. The Modernize CLI changed 3 files: the SQL client, the package references and `Web.config`, which now holds no password. It also fixed 2 CVEs. The original code stays available under the `legacy-2014` tag; each live execution starts a new branch from it.
+In [PR #3](https://github.com/fredgis/contoso-orders/pull/3), Modernize CLI replaced `System.Data.SqlClient` with `Microsoft.Data.SqlClient 6.0.2` and `Azure.Identity`, removed the SQL password from `Web.config`, and upgraded `System.Security.Cryptography.Pkcs` from `8.0.1` to `8.0.2` to clear two CVEs. The branch also carries a one-line `AntiForgeryConfig` fix in `Global.cs` for App Service Entra Easy Auth.
 
 ## Step 5 in detail
 
-The Catalyst wave drives the cutover. Each wave step has its script, so a step can be replayed on its own.
+The Catalyst wave drives the cutover, and each step has a matching script so it can run or replay on its own.
 
 | Wave step | Type | What runs | Evidence in `artifacts/` |
 |---|---|---|---|
-| Go decision | Approval | Step 3 recommends Azure DMS offline, and `generate-migration-prerequisite-plan` runs again with the evidence register. Starting the migration is a human Go decision by the presenter, with the skill verdict recorded in `05-freeze.json` | `03-prerequisite-plan-with-evidence.json`, `05-freeze.json` |
+| Go decision | Approval | Step 3 recommends Azure DMS offline, and `generate-migration-prerequisite-plan` runs again with the evidence register. Starting the migration is a human Go decision by the presenter, recorded in `05-freeze.json` | `03-prerequisite-plan-with-evidence.json`, `05-freeze.json` |
 | Freeze | Manual | `demo.ps1 -Phase Freeze`: maintenance page, no session left on the databases | `05-freeze.json` |
 | Backup | Manual | `demo.ps1 -Phase Backup`: backups WITH CHECKSUM, verified, sent to the private storage | `05-backup.json` |
-| Migrate the databases | Catalyst / Azure DMS (offline) | The method step 3 selects: `demo.ps1 -Phase Restore` (and the cockpit **Restore (DMS offline)** button) runs Azure DMS offline through `ContosoDMSDemo` (`Microsoft.DataMigration/databaseMigrations`, `authType: ManagedIdentity`), so SQL Managed Instance restores directly from the private keyless storage account with no SAS, no storage key, and no SHIR | `05-restore.json`, with the DMS service and method |
+| Migrate the databases | Catalyst / Azure DMS (offline) | `demo.ps1 -Phase Restore` (cockpit **Restore (DMS offline)** button) runs Azure DMS offline through `ContosoDMSDemo` (`Microsoft.DataMigration/databaseMigrations`, `authType: ManagedIdentity`), so SQL Managed Instance restores directly from the private keyless storage account | `05-restore.json`, with the DMS service and method |
 | Switch over | Manual | `demo.ps1 -Phase Cutover`: website identity on SQL MI, connection string, website online | `05-cutover.json` |
-| Validate | Live CLI (SQL skill) | `validate-post-migration-data` skill via the Live CLI Step 6 preset (`before` runs `demo.ps1 -Phase Validation` inside `CONTOSO-SQL14` to collect the private-network RowCount snapshot) | `06-validation.md` |
-| Close | Approval | The validation is OK | - |
+| Validate | Live CLI (SQL skill) | `validate-post-migration-data` via the Live CLI Step 6 preset (`before` runs `demo.ps1 -Phase Validation` inside `CONTOSO-SQL14` to collect the private-network RowCount snapshot) | `06-validation.md` |
+| Close | Approval | Validation accepted | - |
 
-**Replaying the wave**: a wave whose run completes is locked for good, with no new run and no change. In a rehearsal, stop before the final sign-off: cancel the run in Catalyst (wave, Execution runs, Cancel), then run `demo.ps1 -Phase Reset`. The next run starts from the first step. Sign off the wave only in the real demo.
+A completed Catalyst wave run locks for good. In a rehearsal, stop before final sign-off, cancel the run in Catalyst (wave -> Execution runs -> Cancel), and run `demo.ps1 -Phase Reset` so the next run starts clean. Sign off the wave only during the real demo.
 
 ## Step 6 in detail
 
-On `CONTOSO-SQL14`, through Bastion, start `copilot` in PowerShell and ask:
-
-> Validate the migration with the validate-post-migration-data skill. Source: this server, SQL Server 2014, Windows authentication. Target: Azure SQL Managed Instance `<instance FQDN>`, Microsoft Entra authentication through the Azure CLI sign-in. Databases: ContosoOrders and ContosoArchive, same names on both sides. Quiesced comparison: the source is frozen since the Freeze step. RowCount profile. Save the report to `C:\ContosoOps\06-validation.md`.
-
-Then `demo.ps1 -Phase Validation` copies the report into `artifacts/06-validation.md`. In a rehearsal without the skill, the same phase compares the tables and row counts itself (same `RowCount` profile) and labels the result as a rehearsal check.
+Step 6 runs directly from the cockpit Live CLI panel using the `validate` preset. Its `before` hook runs `demo.ps1 -Phase Validation` with `DEMO_VALIDATE_COLLECT_ONLY=1` inside `CONTOSO-SQL14` (Windows authentication on SQL Server 2014 and a Microsoft Entra token on SQL Managed Instance) to save the private-network RowCount snapshot to `artifacts/06-validation-script.json`. Copilot CLI then runs `validate-post-migration-data` against that snapshot and the Step 5 cutover artifacts, writing `artifacts/06-validation.md`.
 
 ## Before the demo
 
-- **2 days before**: deployment, appliance registration, discovery start. Catalyst needs time to collect SQL data and performance history.
-- **The day before**: Catalyst assessments, one full rehearsal, then a Reset.
-- **On the day**: the "Rehearsal tools" drawer of the cockpit must say "Ready for the demo".
+Two days before the session, deploy the environment, register the appliance, and start discovery so Catalyst has time to collect SQL metadata and performance history. The day before, create the Catalyst assessments, run one full rehearsal, and run `Reset`. On the day of the demo, verify that the cockpit **Rehearsal tools** drawer reads "Ready for the demo".
 
 ## Short version (15 min)
 
-- **Live**: steps 1, 3 and 5.
-- **The rest**: shown from the rehearsal results.
+Run Steps 1, 3, and 5 live, and show Steps 2, 4, and 6 from the recorded results and replays.

@@ -10,7 +10,7 @@ In short: what the business accepts, how success is checked, and how to go back.
 | RPO | 0: the source is frozen before the final backup, so no write is lost |
 | RTO | 1 hour: the website is back, on Azure or on the old server after a rollback |
 | Freeze | `demo.ps1 -Phase Freeze`: maintenance page, background activity stopped, no user session on the databases |
-| Go / no-go | The migration lead (the presenter), on the "ready" verdict of the prerequisite plan |
+| Go / no-go | Human decision by the migration lead (presenter) after reviewing the prerequisite plan with evidence, recorded in `artifacts/05-freeze.json` |
 | Sign-off | Presenter, recorded in the Catalyst wave approval step |
 
 ## Validation plan (COM-010)
@@ -24,10 +24,7 @@ In short: what the business accepts, how success is checked, and how to go back.
 
 ## Rollback (COM-011)
 
-- **Last reversible point**: before the website switches to Azure, the old server is untouched, only frozen.
-- **Decision deadline**: 30 minutes into the window. If the restore or the validation is not green by then, roll back.
-- **How**: `demo.ps1 -Phase Reset`. The old website comes back online with its SQL login on SQL Server 2014. SQL Server 2014 cannot use the managed identity, so the rollback keeps the old code on the old server. The new website goes back to "coming soon", and the migrated databases are deleted from SQL MI.
-- **Source retention**: the old server is kept, stopped, for 30 days after a successful cutover.
+Before the website switches to Azure, the old server stays untouched and frozen. If restore or validation is not green 30 minutes into the window, roll back by running `demo.ps1 -Phase Reset`: the old website returns online with its SQL login on SQL Server 2014 (which cannot use managed identity), the new website returns to "coming soon", and migrated databases and DMS tracking resources are deleted from SQL MI. After a successful cutover, keep the old server stopped for 30 days.
 
 ## Evidence register (COM-012)
 

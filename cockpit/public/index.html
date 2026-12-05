@@ -29,7 +29,7 @@
         <ul class="tool-legend" aria-label="Tools">
           <li class="t-catalyst"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-catalyst"/></svg>Azure Catalyst</li>
           <li class="t-modernize"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-code"/></svg>Modernize CLI</li>
-          <li class="t-skills"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-sparkle"/></svg>SQL skills</li>
+          <li class="t-skills"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-check"/></svg>SQL skills</li>
         </ul>
       </div>
       <ol class="track" id="track"></ol>
@@ -53,8 +53,8 @@
         <ol class="arch-legend" id="arch-legend"></ol>
         <div class="arch-tools" id="arch-tools" role="tabpanel" aria-labelledby="tab-tools" hidden>
           <p class="tools-lead">
-            <strong>Three complementary layers, not an either-or choice:</strong>
-            Azure Catalyst sees and migrates what runs in production; Modernize CLI adapts the code when source is available; SQL skills decide and prove.
+            <strong>Three layers cover the migration:</strong>
+            Azure Catalyst sees and moves what runs in production; Modernize CLI updates the application code when source is available; SQL skills pick the target, verify prerequisites, and check the data.
           </p>
 
           <div class="layers-grid" aria-label="The three migration layers">
@@ -96,13 +96,13 @@
 
             <article class="layer-box t-skills">
               <header class="layer-head">
-                <span class="layer-icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-sparkle"/></svg></span>
+                <span class="layer-icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-check"/></svg></span>
                 <div>
                   <h3>SQL skills</h3>
-                  <span class="layer-scope">Decision &amp; governance · Steps 3 &amp; 6</span>
+                  <span class="layer-scope">Decision &amp; governance · Steps 3, 5 Go &amp; 6</span>
                 </div>
               </header>
-              <p class="layer-when">Covers what neither Catalyst nor Modernize does alone.</p>
+              <p class="layer-when">Fills the decision and verification gap between Catalyst and Modernize CLI.</p>
               <ul class="layer-points">
                 <li>Picks target and migration method from Catalyst, code insights, and business constraints.</li>
                 <li>Builds and verifies the prerequisite checklist before Go/No-Go.</li>
@@ -151,8 +151,8 @@
 
         <div class="arch-buttons" id="arch-buttons" role="tabpanel" aria-labelledby="tab-buttons" hidden>
           <p class="tools-lead">
-            <strong>Cockpit controls at a glance:</strong>
-            Rehearsal buttons manage the environment and run the clean migration operations; all three SQL skills and Modernize CLI run from the Live CLI panel.
+            <strong>Cockpit controls:</strong>
+            Rehearsal buttons manage the environment and run the migration scripts. Modernize CLI and all three SQL skills run in the Live CLI panel.
           </p>
 
           <div class="btn-guide-grid">
@@ -236,7 +236,7 @@
           <div class="report-bar">
             <div class="report-bar-info">
               <span class="chip t-catalyst"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-document"/></svg>Sample project report</span>
-              <span>Complete end-to-end report from the 4 December 2026 live run (all 6 steps, architecture diagrams, evidence &amp; validation).</span>
+              <span>Write-up of the 4 December 2026 live run: 6 steps, architecture diagrams, prerequisite evidence, and post-cutover row counts.</span>
             </div>
             <div class="report-bar-actions">
               <a class="btn primary" href="/report/migration-report.pdf" download="Contoso-SQL2014-Migration-Report.pdf"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-restore"/></svg>Download PDF</a>
@@ -335,7 +335,7 @@
     <header class="cli-head">
       <h2 id="cli-title" class="visually-hidden">Live command line</h2>
       <div class="cli-tabs" role="tablist" aria-label="Tool">
-        <button class="cli-tab" role="tab" type="button" data-tool="copilot" aria-selected="true"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-sparkle"/></svg>Copilot CLI, SQL skills</button>
+        <button class="cli-tab" role="tab" type="button" data-tool="copilot" aria-selected="true"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-check"/></svg>Copilot CLI, SQL skills</button>
         <button class="cli-tab" role="tab" type="button" data-tool="modernize" aria-selected="false"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-code"/></svg>Modernize CLI</button>
       </div>
       <button class="btn subtle" id="cli-close" type="button">Close</button>

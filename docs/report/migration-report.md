@@ -10,9 +10,9 @@
 
 ## Summary
 
-Contoso Orders took its orders on one private Windows Server 2019 machine. That machine ran SQL Server 2014 Express, out of extended support since July 2024, next to an ASP.NET MVC 5 website whose SQL password sat in `Web.config`. One more fact was written down nowhere: a view in `ContosoOrders` reads `ContosoArchive` with a three-part name, which rules out Azure SQL Database.
+Contoso Orders took its orders on one private Windows Server 2019 machine. That machine ran SQL Server 2014 Express, out of extended support since July 2024, next to an ASP.NET MVC 5 website whose SQL password sat in `Web.config`. Nobody had documented one more fact: a view in `ContosoOrders` reads `ContosoArchive` with a three-part name, which rules out Azure SQL Database.
 
-On 4 December 2026 both databases and the website moved to Azure SQL Managed Instance and Azure App Service. Azure DMS restored the databases in 2 min 13 s over a private storage account that has no keys. The new website reaches its database with a managed identity, and no password, storage key or SAS token exists anywhere in the chain. The last check, run by the SQL skills against the new database, found two orders that were written after the cutover and withheld the wave sign-off until someone explains them.
+On 4 December 2026 both databases and the website moved to Azure SQL Managed Instance and Azure App Service. Azure DMS restored the databases in 2 min 13 s over a private storage account that has no keys. The new website reaches its database with a managed identity, and the chain contains no password, storage key or SAS token. The last check, run by the SQL skills against the new database, found two extra orders, most likely written on the new website after the cutover, and withheld the wave sign-off until someone explains them.
 
 ### The result in numbers
 
@@ -21,7 +21,7 @@ On 4 December 2026 both databases and the website moved to Azure SQL Managed Ins
 | Restore of both databases with Azure DMS offline | 2 min 13 s |
 | Freeze to new website live | 38 min (21:28:20 to 22:06:23), inside the agreed 1 hour window |
 | Rows in the frozen source | 23,726 in 5 tables |
-| Credentials left in code, configuration or storage | 0: managed identity on App Service, no storage key, no SAS token |
+| Credentials left in code, configuration or storage | 0 (managed identity on App Service, Entra tokens for storage access) |
 | Known CVEs fixed | 2 on `System.Security.Cryptography.Pkcs` (1 High, 1 Medium), 0 left in 41 packages |
 | Go decision | `blocked` before evidence, `unknown_requires_assessment` after it: 0 missing, 8 unknown, human Go |
 | Evidence | 19 of 20 records verified with sha256 |
@@ -33,7 +33,7 @@ On 4 December 2026 both databases and the website moved to Azure SQL Managed Ins
 
 *Figure 1. Before: everything on one private server, with a password in `Web.config`.*
 
-Contoso Orders is an order-management site written in ASP.NET MVC 5 on .NET Framework 4.7.2. IIS 10 serves it from `CONTOSO-SQL14`, a Windows Server 2019 machine with 2 cores and 3.9 GB of memory that also hosts SQL Server. The databases are small, 6 MB each, but they are not idle: 130 new orders arrived in the 24 hours before the run.
+Contoso Orders is an order-management site written in ASP.NET MVC 5 on .NET Framework 4.7.2. IIS 10 serves it from `CONTOSO-SQL14`, a Windows Server 2019 machine with 2 cores and 3.9 GB of memory that also hosts SQL Server. The databases are small, 6 MB each, and still busy: 130 new orders arrived in the 24 hours before the run.
 
 Three problems match the red markers in the diagram.
 
@@ -58,7 +58,7 @@ Contoso set the terms of the move in an interview with its IT manager and DBA. T
 | Topic | Contoso's answer |
 |---|---|
 | Outage | One planned offline window of up to 1 hour, on a Sunday |
-| Data loss | None. RPO 0: the source is frozen before the last backup |
+| Data loss | RPO 0: the source is frozen before the last backup, so no order is lost |
 | Recovery | RTO 1 hour, on Azure or back on the old server after a rollback |
 | Platform | Fully managed PaaS for the database and the website, in Sweden Central |
 | Identity | Microsoft Entra authentication only on the target, so the website must stop using a SQL login |
@@ -74,7 +74,7 @@ Three layers share the work. Azure Catalyst sees and migrates what runs in produ
 | Modernize CLI (GitHub Copilot modernization) | 2 and 4 | .NET, Java and JS/TS code: `Web.config`, packages, OS calls, SQL authentication. Rewrites it for Azure and opens pull requests | See servers, IIS or anything inside SQL Server |
 | SQL migration skills | 3, 5 (Go) and 6 | Nothing on their own. They take the Catalyst findings, the code report and the customer's answers, pick the target and method, check prerequisites before Go and compare data after cutover | Discover an estate or change a line of code |
 
-Here is what each one said about the same estate.
+Asked the same four questions about the same estate, each tool gave a different answer.
 
 | Question | Azure Catalyst | Modernize CLI | SQL skills |
 |---|---|---|---|
@@ -84,9 +84,9 @@ Here is what each one said about the same estate.
 | Did the data arrive? | Runs DMS | Out of scope | Row counts per table: 3 of 5 identical, 2 tables with 2 extra rows |
 
 > [!IMPORTANT]
-> **The twist.** Run alone on the source code, Modernize CLI points to Azure SQL Database, with a directional estimate of about $57 a month. Catalyst alone raises the flag, but nothing connects it to the code that has to change. Only the combination avoids a broken target: the Catalyst findings and the code report go into the SQL skills, which choose Managed Instance, and that choice goes back to Modernize CLI as the target of its plan.
+> **Why the combination matters.** Run alone on the source code, Modernize CLI picks Azure SQL Database as the target, with a directional estimate of about $57 a month. Catalyst alone flags the problem but has no link to the code that must change. Together, the two avoid a broken target: the Catalyst findings and the code report go into the SQL skills, which choose Managed Instance, and that choice goes back to Modernize CLI as the target of its plan.
 
-## The six steps at a glance
+## The six steps
 
 ![The demo in 6 steps: discover, read the code, decide, adapt the code, migrate, check](../media/architecture-flow.svg)
 
@@ -101,7 +101,7 @@ Here is what each one said about the same estate.
 | 5. Migrate | SQL skills, then Azure Catalyst and DMS | Go decision, freeze, backups, restore, cutover | 12 min 45 s for the Go skill, then 38 min from freeze to live |
 | 6. Check | SQL skills | Row count validation report | 4 min 31 s |
 
-The stage plan budgets 35 minutes. The last column shows what this live run took, with every skill running for real.
+The stage plan budgets 35 minutes. The last column shows what the live run took.
 
 | UTC | What happened |
 |---|---|
@@ -123,7 +123,7 @@ The stage plan budgets 35 minutes. The last column shows what this live run took
 |---|---|---|---|
 | Azure Catalyst | `CONTOSO-SQL14` through the appliance | Inventory, Azure SQL assessment, wave plan | 19:02 |
 
-Catalyst starts from what runs, not from the code. The project `contoso-catalyst` lives in resource group `FGI-CATALYSTDEMO`. Its appliance, `CONTOSO-APPL` (10.10.2.10), sits in the customer network, reads `CONTOSO-SQL14` (10.10.1.10) over WinRM and SQL, and sends metadata out over HTTPS. It was installed with the Physical scenario, so it runs without the Azure guest agent, like a machine at a customer site.
+Catalyst starts from what runs in production. The project `contoso-catalyst` lives in resource group `FGI-CATALYSTDEMO`. Its appliance, `CONTOSO-APPL` (10.10.2.10), sits in the customer network, reads `CONTOSO-SQL14` (10.10.1.10) over WinRM and SQL, and sends metadata out over HTTPS. It was installed with the Physical scenario, so it runs without the Azure guest agent, like a machine at a customer site.
 
 | Layer | Discovered | Measured details |
 |---|---|---|
@@ -169,7 +169,7 @@ The report finds no mandatory blocker and rates the effort Medium. The connectio
      providerName="System.Data.SqlClient" />
 ```
 
-Its dashboard also recommends services for what it found. Here is what became of each recommendation.
+Its dashboard also recommends Azure services. The table shows what this run did with each one.
 
 | Modernize CLI recommends | What this run did |
 |---|---|
@@ -180,7 +180,7 @@ Its dashboard also recommends services for what it found. Here is what became of
 | Local file system to Blob Storage | Not changed in this wave |
 
 > [!IMPORTANT]
-> **Right about the code, blind about the instance.** The report lists nothing about the cross-database view, and its service recommendation sends the database to Azure SQL Database. That is the correct answer for a tool that only sees source code. It is the reason Step 3 exists.
+> **What the code scan cannot see.** The report lists nothing about the cross-database view, and its service recommendation sends the database to Azure SQL Database. For a tool that only sees source code, that is a reasonable answer. Step 3 exists to correct it.
 
 ## Step 3: decide with the SQL skills
 
@@ -199,7 +199,7 @@ Its dashboard also recommends services for what it found. Here is what became of
 | Ranked below or set aside | SQL database in Fabric (`unknown_requires_assessment`), Azure VMware Solution, Arc-enabled SQL MI, SQL Server container, Arc in-place (`excluded_by_preference`) | No requirement asks for them |
 | Ruled out as method | MI Link, Log Replay Service, DMS online | SQL Server 2014 is below 2016 and Express is not supported by MI Link. Both databases use the SIMPLE recovery model, so there is no log chain |
 
-The recommendation is honest about its limits: status `provisional`, confidence `low`. No 7-day performance baseline exists, so the tier is indicated, not certified. It names the largest risk in one sentence: the Blob upload path and the 1 hour offline window are both untested.
+The recommendation carries its own caveats: status `provisional`, confidence `low`. No 7-day performance baseline exists, so the tier is indicated, not certified. Its largest risk: the Blob upload path and the 1 hour offline window are both untested.
 
 The first prerequisite plan lists 21 items for path `P23` (Azure SQL Managed Instance, modern DMS offline). One is confirmed, one is not applicable, one is missing and 18 are unknown, so the verdict is `blocked`. The missing item is `COM-009`: the website signs in with a SQL login, and the target accepts Entra only. Step 4 exists to remove that blocker.
 
@@ -217,7 +217,7 @@ The plan prompt is built from the Step 3 recommendation. That is why Modernize C
 | `002-security-cve-remediation` | Success | 41 NuGet packages scanned, 2 CVEs found and fixed, 0 left |
 | `003-deployment-appservice` | Skipped by design | `demo.ps1 -Phase Deploy` publishes the site, so Modernize CLI never touches pre-provisioned Azure resources |
 
-The connection string now carries an identity instead of a secret. App Service supplies the real server name at runtime, so the repository holds no host and no password either.
+The connection string now carries an identity instead of a secret. App Service supplies the real server name at runtime, so the repository holds neither a host name nor a password.
 
 ```diff
 -    <!-- 2014-era configuration: a SQL login and its password, set by the deployment on the server. -->
@@ -273,7 +273,7 @@ A rehearsal earlier that day found a third fix. `Microsoft.Data.SqlClient` 6.0.2
 
 Eight items stayed unknown, and none is known to be missing: the sizing sign-off (`COM-003`), the migration identity roles (`COM-004`, `P23-003`), the 7-day performance baseline (`COM-007`), a signed change request and a timed DMS rehearsal (`COM-008`, `P23-008`), the owner-approved switch plan (`COM-009`, which moved from missing to unknown because the skill could not re-verify the Step 4 commit it was pointed to), and scripts for the 17 logins (`P23-002`).
 
-The skill does not say Go. A person does. The migration lead recorded `go: "human decision (presenter)"` in `05-freeze.json`, with the verdict beside it.
+The skill reports readiness, and a person says Go. The migration lead recorded `go: "human decision (presenter)"` in `05-freeze.json`, with the verdict beside it.
 
 A morning rehearsal, archived in `artifacts/runs/2026-12-04_1256`, had restored with Log Replay Service. The plan flags that: no timed DMS offline rehearsal existed, so downtime and RTO were unmeasured. The live run used the method Step 3 had chosen.
 
@@ -300,7 +300,7 @@ The backups are two small files, each in its own folder.
 | `ContosoArchive` | `ContosoArchive_full_20261204212935.bak` | 3.1 MB | 1 table, 8,000 rows | `44000000007200001` | `48131b5fe1bd` |
 
 > [!NOTE]
-> **Why DMS runs through the API.** The portal wizard was blocked by the private, keyless storage account: public access is disabled and shared keys are off. The `Restore` phase calls Azure DMS directly (`Microsoft.DataMigration/databaseMigrations`, API `2025-06-30`, service `ContosoDMSDemo`). With `authType: ManagedIdentity`, SQL Managed Instance reads each backup folder itself, through its private endpoint, with its system-assigned identity (`Storage Blob Data Reader`). No SAS token, no storage key and no self-hosted integration runtime is involved.
+> **Why DMS runs through the API.** The portal wizard was blocked by the private, keyless storage account: public access is disabled and shared keys are off. The `Restore` phase calls Azure DMS directly (`Microsoft.DataMigration/databaseMigrations`, API `2025-06-30`, service `ContosoDMSDemo`). With `authType: ManagedIdentity`, SQL Managed Instance reads each backup folder itself, through its private endpoint, with its system-assigned identity (`Storage Blob Data Reader`). The restore needs no SAS token, storage key or self-hosted integration runtime.
 
 ```json
 {
@@ -334,16 +334,16 @@ Both servers are private, so the `RowCount` queries ran inside `CONTOSO-SQL14`: 
 | `ContosoArchive` | `dbo.ArchivedOrders` | 8,000 | 8,000 | 0 | Pass |
 | Total | 5 user tables | 23,726 | 23,730 | +4 | Failed |
 
-All 5 tables arrived, with nothing missing and nothing extra, and the read-only `ContosoArchive` matches exactly. The source totals equal the row totals taken at backup time (15,726 and 8,000), which shows the source stayed frozen.
+All 5 tables arrived with none missing or extra, and the read-only `ContosoArchive` matches exactly. The source totals equal the row totals taken at backup time (15,726 and 8,000), which shows the source stayed frozen.
 
 > [!IMPORTANT]
-> **The check that did its job.** The website went live at 22:06:23 and the snapshot was taken at 22:21:14. The extra row in `Orders` and `OrderLines` is what two orders placed on the new website in between would leave, each with one order line. The skill words it as a hypothesis, because the saved snapshot holds no row timestamps. Under quiesced rules it keeps the verdict at `Failed` and withholds the wave sign-off until an approver records an exception or the counts match again. An earlier rehearsal had passed with identical counts, so the check is not noisy: it failed on a real difference.
+> **What the check caught.** The website went live at 22:06:23 and the snapshot was taken at 22:21:14. The two extra rows in `Orders` and in `OrderLines` match what two orders placed on the new website in between would leave, one order line each. The skill words this as a hypothesis, because the saved snapshot holds no row timestamps. Under quiesced rules it keeps the verdict at `Failed` and withholds the wave sign-off until an approver records an exception or the counts match again. An earlier rehearsal had passed with identical counts, so this failure reflects a real difference between the two sides.
 
 ### Open items before sign-off
 
 1. In `CONTOSO-SQL14`, look for rows in `dbo.Orders` and `dbo.OrderLines` beyond the source maximum key, or created after 22:06:23.
 2. If they are post-cutover writes, have an approver record a time-bounded exception, or run the counts again with pass A and pass B against the backup cutoff.
-3. Capture the 7-day performance baseline, so the General Purpose tier can be certified and not only indicated.
+3. Capture the 7-day performance baseline, so the General Purpose tier can be certified.
 4. Review pull request #3.
 
 ## The result: passwordless PaaS on Azure
@@ -360,9 +360,9 @@ Azure patches and backs up the instance, which holds both databases, so `dbo.vCu
 |---|---|---|
 | Database login | SQL login `contoso_app`, password in `Web.config` on the server | App Service managed identity, `Authentication=Active Directory Managed Identity` |
 | Database network | Reachable on the server network | SQL Managed Instance with a private endpoint only and Entra authentication only |
-| Backup storage | Not applicable | `publicNetworkAccess: Disabled` and `allowSharedKeyAccess: false`: no keys, no SAS tokens |
-| Restore path | Not applicable | DMS with `authType: ManagedIdentity`, no integration runtime |
-| Deployment | Not applicable | Kudu zip deploy with an Entra token, no publishing password |
+| Backup storage | Not applicable | `publicNetworkAccess: Disabled` and `allowSharedKeyAccess: false`; access goes through Entra identities |
+| Restore path | Not applicable | DMS with `authType: ManagedIdentity` and no integration runtime |
+| Deployment | Not applicable | Kudu zip deploy with an Entra token instead of a publishing password |
 | Website access | HTTP on the intranet | Microsoft Entra sign-in for tenant accounts, except the anonymous `/Home/Health` status page |
 | Dependencies | 2 known CVEs on `System.Security.Cryptography.Pkcs` | 0 known CVEs in 41 packages |
 

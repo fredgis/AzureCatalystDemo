@@ -608,7 +608,7 @@ def page_cover(toc):
         kpi("2 min 13 s", "Azure DMS offline restore of both databases", "blue")
         + kpi("38 min", "Freeze to live website, inside the 1 hour window", "teal")
         + kpi("0", "Passwords, storage keys or SAS tokens left in the chain", "green")
-        + kpi("+2", "Live orders caught by the Step 6 validation", "orange")
+        + kpi("+2", "Extra rows in Orders and OrderLines, caught by the Step 6 validation", "orange")
     )
     tools = "".join(f'<span class="cv-tool"><i style="background:{c}"></i>{n}</span>' for c, n in (("#0f6cbd", "Azure Catalyst"), ("#24292f", "GitHub Copilot Modernize CLI"), ("#037579", "Microsoft SQL migration skills")))
     toc_html = "".join(f"<div><b>{esc(pages)}</b>{esc(title)}</div>" for pages, title in toc)
@@ -643,16 +643,16 @@ def page_summary():
     return f"""
 <section class="page">
   <div class="eyebrow">Executive summary</div>
-  <h1 class="h-page">Inside a 38 minute offline window, with a check that told the truth</h1>
+  <h1 class="h-page">A 38 minute offline window and a check that caught two extra rows</h1>
   <p class="lead">Contoso Orders took its orders on one private Windows Server 2019 machine. That machine ran SQL Server 2014 Express, out of extended support since July 2024, next to an ASP.NET MVC 5 website whose SQL password sat in `Web.config`.</p>
-  <p>On 4 December 2026 both databases and the website moved to Azure SQL Managed Instance and Azure App Service. Azure DMS restored the databases in 2 min 13 s over a private storage account that has no keys. The new website reaches its database with a managed identity, and no password, storage key or SAS token exists anywhere in the chain. The last check, run by the SQL skills against the new database, found two orders that were written after the cutover and withheld the wave sign-off until someone explains them.</p>
+  <p>On 4 December 2026 both databases and the website moved to Azure SQL Managed Instance and Azure App Service. Azure DMS restored the databases in 2 min 13 s over a private storage account that has no keys. The new website reaches its database with a managed identity, and the chain contains no password, storage key or SAS token. The last check, run by the SQL skills against the new database, found two extra orders, most likely written on the new website after the cutover, and withheld the wave sign-off until someone explains them.</p>
 
   <div class="two two-wide-left mt">
     <div>
       <h3 class="cap" style="margin-top:0">Three findings that shaped the result</h3>
-      <div class="finding"><div class="fn">1</div><div><h4>The decision hid inside the database</h4><p>A cross-database view and Service Broker rule out Azure SQL Database. Modernize CLI, which cannot see inside SQL Server, defaulted to it. Catalyst raised the flag, the SQL skills made the decision, and Modernize CLI then planned for Managed Instance.</p></div></div>
-      <div class="finding"><div class="fn" style="background:#037579">2</div><div><h4>The password left every layer</h4><p>The website signs in with its managed identity, Managed Instance accepts Entra only, DMS reads private storage with the instance's own identity, and 2 CVEs are patched.</p></div></div>
-      <div class="finding"><div class="fn" style="background:#b4470a">3</div><div><h4>The last check did its job</h4><p>3 of 5 tables matched. `Orders` and `OrderLines` held 2 extra rows written after cutover, so the skill kept the verdict at `Failed` and held the sign-off.</p></div></div>
+      <div class="finding"><div class="fn">1</div><div><h4>The deciding fact sat inside the database</h4><p>A cross-database view and Service Broker rule out Azure SQL Database. Modernize CLI, which cannot see inside SQL Server, defaulted to it. Catalyst raised the flag, the SQL skills made the decision, and Modernize CLI then planned for Managed Instance.</p></div></div>
+      <div class="finding"><div class="fn" style="background:#037579">2</div><div><h4>No layer keeps a password</h4><p>The website signs in with its managed identity, Managed Instance accepts Entra only, DMS reads private storage with the instance's own identity, and 2 CVEs are patched.</p></div></div>
+      <div class="finding"><div class="fn" style="background:#b4470a">3</div><div><h4>The last check caught two extra rows</h4><p>3 of 5 tables matched. `Orders` and `OrderLines` held 2 extra rows, most likely written after cutover, so the skill kept the verdict at `Failed` and held the sign-off.</p></div></div>
     </div>
     <div>
       <h3 class="cap" style="margin-top:0">The result in numbers</h3>
@@ -674,7 +674,7 @@ def page_summary():
 def page_situation():
     terms = [
         ("Outage", "One planned offline window of up to 1 hour, on a Sunday"),
-        ("Data loss", "None. RPO 0: the source is frozen before the last backup"),
+        ("Data loss", "RPO 0: the source is frozen before the last backup, so no order is lost"),
         ("Recovery", "RTO 1 hour, on Azure or back on the old server"),
         ("Platform", "Fully managed PaaS for database and website, Sweden Central"),
         ("Identity", "Entra authentication only on the target, so no SQL login"),
@@ -706,7 +706,7 @@ def page_situation():
     <div class="problem"><div class="pn">3</div><h4>Everything on one box</h4><p>IIS and SQL Server share one server, and a view joins the two databases.</p></div>
   </div>
   <div class="two two-wide-left">
-    <div>{callout("warning", "The trap nobody wrote down", "<p>`dbo.vCustomerHistory` in `ContosoOrders` reads `ContosoArchive.dbo.ArchivedOrders` with a three-part name, and Service Broker is enabled on both databases. A code scan reports neither, and Azure SQL Database supports neither. Catalyst rates it `ConditionallySuitable` and the SQL recommendation rules it `unsupported`.</p>")}</div>
+    <div>{callout("warning", "The undocumented trap", "<p>`dbo.vCustomerHistory` in `ContosoOrders` reads `ContosoArchive.dbo.ArchivedOrders` with a three-part name, and Service Broker is enabled on both databases. A code scan reports neither, and Azure SQL Database supports neither. Catalyst rates it `ConditionallySuitable` and the SQL recommendation rules it `unsupported`.</p>")}</div>
     <div>{code_block(sql)}</div>
   </div>
   <h3 class="cap" style="margin-top:2mm">Contoso's terms <span style="text-transform:none;letter-spacing:0;font-weight:500">(simulated interview with the IT manager and DBA, the only hand-written input of the chain)</span></h3>
@@ -727,7 +727,7 @@ def page_tools():
         + card("skills", "SQL migration skills", "Copilot plugin · Steps 3, 5 and 6", "Nothing on their own. They read what the other two produced, plus the customer's answers", "Pick target and method, check prerequisites before Go, compare data after cutover", "Discover an estate or change a line of code")
     )
     rows = [
-        ["Where should the database go?", f'{pill("Managed Instance Suitable", "ok")} {pill("SQL Database ConditionallySuitable", "warn")}', f'{pill("Azure SQL Database", "err")} its default, blind to the instance', f'{pill("SQL Managed Instance", "ok")} via DMS offline. SQL Database `unsupported`'],
+        ["Where should the database go?", f'{pill("Managed Instance Suitable", "ok")} {pill("SQL Database ConditionallySuitable", "warn")}', f'{pill("Azure SQL Database", "err")} its default; it cannot see the instance', f'{pill("SQL Managed Instance", "ok")} via DMS offline. SQL Database `unsupported`'],
         ["What must change in the code?", "Out of scope", "A plaintext SQL login and `System.Data.SqlClient`, 31 occurrences", "The login becomes blocker `COM-009` for an Entra-only target"],
         ["Can we start?", "Provides the wave that runs the move", "Out of scope", f'{pill("blocked", "err")} then {pill("unknown_requires_assessment", "warn")}, then a human Go'],
         ["Did the data arrive?", "Runs DMS", "Out of scope", "Row counts per table: 3 of 5 identical, 2 tables with 2 extra rows"],
@@ -735,13 +735,13 @@ def page_tools():
     return f"""
 <section class="page">
   <div class="eyebrow">Why three tools</div>
-  <h1 class="h-page">Each layer is blind where another one can see</h1>
+  <h1 class="h-page">Each tool sees what the other two miss</h1>
   <p class="lead">Azure Catalyst sees and migrates what runs in production. GitHub Copilot Modernize CLI reads and transforms source code. The Microsoft SQL migration skills decide and prove.</p>
   <div class="cards3 mt">{cards}</div>
   <h3 class="cap">What each one said about the same estate</h3>
   {table(["Question", "Azure Catalyst", "Modernize CLI", "SQL skills"], rows, cls="keyfirst")}
-  {callout("important", "The real-world twist", "<p>Run alone on the source code, Modernize CLI points to <strong>Azure SQL Database</strong>, with a directional estimate of about $57 a month. Catalyst alone raises the flag, but nothing connects it to the code that has to change.</p><p>Only the combination avoids a broken target: the Catalyst findings and the code report go into the SQL skills, which choose Managed Instance, and that choice goes back to Modernize CLI as the target of its plan.</p>")}
-  <h3 class="cap">One chain, no retyping</h3>
+  {callout("important", "Why the combination matters", "<p>Run alone on the source code, Modernize CLI picks <strong>Azure SQL Database</strong> as the target, with a directional estimate of about $57 a month. Catalyst alone flags the problem but has no link to the code that must change.</p><p>Together, the two avoid a broken target: the Catalyst findings and the code report go into the SQL skills, which choose Managed Instance, and that choice goes back to Modernize CLI as the target of its plan.</p>")}
+  <h3 class="cap">How the steps connect</h3>
   <p>Each step reads only what the previous steps wrote. `scripts/build-input.ps1` builds every input from earlier outputs, and `artifacts/chain.json` records what each step read and wrote by sha256. When an output is missing, the step does not run and names the step that comes first.</p>
 </section>"""
 
@@ -811,7 +811,7 @@ def page_step1():
     ]
     return f"""
 <section class="page">
-  {step_head(1, "Discover what runs in production", "Catalyst starts from the running estate, not from the code. Its appliance reads the server over WinRM and SQL and sends metadata out over HTTPS.")}
+  {step_head(1, "Discover what runs in production", "Catalyst starts from the running estate. Its appliance reads the server over WinRM and SQL and sends metadata out over HTTPS.")}
   {strip([("Tool", "Azure Catalyst"), ("Reads", "`CONTOSO-SQL14` through the appliance"), ("Produces", "Inventory, Azure SQL assessment, wave plan"), ("Ready", "19:02")])}
   <p>The project `contoso-catalyst` lives in resource group `FGI-CATALYSTDEMO`. The appliance `CONTOSO-APPL` (10.10.2.10) sits in the customer network and reads `CONTOSO-SQL14` (10.10.1.10). It was installed with the Physical scenario, so it runs without the Azure guest agent, like a machine at a customer site.</p>
   <h3 class="cap">What Catalyst discovered</h3>
@@ -855,7 +855,7 @@ def page_step2():
   <p class="small" style="margin-top:-1.6mm">In the repository the password is a placeholder, `__APP_PASSWORD__`. The deployment writes the real value into the file on the server.</p>
   <h3 class="cap">What Modernize CLI recommends, and what this run did with it</h3>
   {table(["Recommendation", "Decision in this run"], recs, cls="keyfirst")}
-  {callout("important", "Right about the code, blind about the instance", "<p>The report lists nothing about the cross-database view, and its service recommendation sends the database to Azure SQL Database. That is the correct answer for a tool that only sees source code. It is the reason Step 3 exists.</p>")}
+  {callout("important", "What the code scan cannot see", "<p>The report lists nothing about the cross-database view, and its service recommendation sends the database to Azure SQL Database. For a tool that only sees source code, that is a reasonable answer. Step 3 exists to correct it.</p>")}
 </section>"""
 
 
@@ -875,7 +875,7 @@ def page_step3():
   {strip([("Tool", "`recommend-migration-path` and `generate-migration-prerequisite-plan`"), ("Reads", "Steps 1 and 2, plus the customer's answers"), ("Produces", "Recommendation and baseline plan"), ("Run time", "7 min and 8 min")])}
   <p>`recommend-migration-path` (knowledge base v3.15) builds its profile from the Catalyst discovery and assessment, the Modernize CLI report and the interview, and nothing else. Every field of the profile says where it came from.</p>
   {table(["Question", "Decision", "Why"], decisions, cls="keyfirst")}
-  {callout("warning", "Honest about its limits", "<p>The recommendation is `provisional` with confidence `low`. No 7-day performance baseline exists, so the tier is indicated, not certified. Its largest risk fits in one sentence: the Blob upload path and the 1 hour offline window are both untested. Step 5 puts both to the test.</p>")}
+  {callout("warning", "Caveats of the recommendation", "<p>The recommendation is `provisional` with confidence `low`. No 7-day performance baseline exists, so the tier is indicated, not certified. Its largest risk: the Blob upload path and the 1 hour offline window are both untested. Step 5 puts both to the test.</p>")}
   <h3 class="cap">The first prerequisite plan: 21 items for path P23, verdict {pill("blocked", "err")}</h3>
   <p>`generate-migration-prerequisite-plan` lists what must be ready before Go for Azure SQL Managed Instance with modern DMS offline.</p>
   {tiles(base)}
@@ -938,7 +938,7 @@ def page_step5a():
     ev = RUN["withEvidence"]
     return f"""
 <section class="page">
-  {step_head(5, "The Go decision", "The skill ran a second time with an evidence register. It reports how ready the migration is. It does not say Go.", tool="skills")}
+  {step_head(5, "The Go decision", "The skill ran a second time with an evidence register. It reports how ready the migration is, and a person decides Go.", tool="skills")}
   {strip([("Tool", "`generate-migration-prerequisite-plan` with evidence"), ("Reads", "Evidence register, Steps 1 to 4"), ("Produces", "Go verdict"), ("Run time", "12 min 45 s, from 20:53")])}
   <p>`demo.ps1 -Phase Evidence` collected <strong>20 records, 19 verified and 1 reported</strong>, each with a sha256: the Catalyst assessment and inventory (`EV-001`, `EV-002`), the Modernize CLI results (`EV-003`, `EV-019`), the Prepare checks (`EV-004` to `EV-012`), the rehearsal (`EV-013` to `EV-018`) and the cutover runbook (`EV-020`, reported).</p>
   <div class="verdict-row">
@@ -947,7 +947,7 @@ def page_step5a():
     <div class="vbox v-go"><div class="vk">Step 5 with evidence</div><div class="vv">unknown_requires_assessment</div><div>{count_chips(ev)}</div></div>
   </div>
   {tiles(with_ev)}
-  <h3 class="cap">The eight that stayed unknown. None is known to be missing.</h3>
+  <h3 class="cap">Eight items stayed unknown; none is known to be missing</h3>
   {table(["Item", "What is still open"], [
       ["`COM-003`", "Sizing sign-off for the target tier"],
       ["`COM-004`, `P23-003`", "Export of the migration identity's Azure roles"],
@@ -982,7 +982,7 @@ def page_step5b():
       ["`ContosoArchive_full_20261204212935.bak`", "3.1 MB", "1 · 8,000", f"`{b['ContosoArchive']['lastLsn']}`", f"`{b['ContosoArchive']['sha']}`"],
   ], ["nobr", "nobr", "nobr", "nobr", "nobr"], cls="files")}
   <div class="two">
-    <div>{callout("note", "Why DMS runs through the API", "<p>The portal wizard was blocked by the private, keyless storage account: public access is disabled and shared keys are off. The `Restore` phase calls Azure DMS directly (`Microsoft.DataMigration/databaseMigrations`, API `2025-06-30`, service `ContosoDMSDemo`).</p><p>With `authType: ManagedIdentity`, SQL Managed Instance reads each backup folder itself, through its private endpoint, with its system-assigned identity (`Storage Blob Data Reader`). No SAS token, no storage key and no self-hosted integration runtime.</p>")}</div>
+    <div>{callout("note", "Why DMS runs through the API", "<p>The portal wizard was blocked by the private, keyless storage account: public access is disabled and shared keys are off. The `Restore` phase calls Azure DMS directly (`Microsoft.DataMigration/databaseMigrations`, API `2025-06-30`, service `ContosoDMSDemo`).</p><p>With `authType: ManagedIdentity`, SQL Managed Instance reads each backup folder itself, through its private endpoint, with its system-assigned identity (`Storage Blob Data Reader`). The restore needs no SAS token, storage key or self-hosted integration runtime.</p>")}</div>
     <div>{code_block('''{
   "properties": {
     "kind": "SqlMi",
@@ -1022,20 +1022,20 @@ def page_step6():
   {strip([("Tool", "`validate-post-migration-data`"), ("Reads", "Freeze, backup, restore and cutover artifacts, plus a row count snapshot"), ("Produces", "`06-validation.md`"), ("Ready", "22:23, run time 4 min 31 s")])}
   <p>The snapshot is from 22:21:14. The comparison is quiesced, because the source has been frozen since 21:28:20.</p>
   {table(["Database", "Table", "SQL Server 2014 (frozen)", "SQL Managed Instance", "Difference", "Status"], [r for r in rows], ["", "", "num", "num", "num", ""])}
-  <p>All 5 tables arrived, with nothing missing and nothing extra, and the read-only `ContosoArchive` matches exactly. The source totals equal the row totals taken at backup time (15,726 and 8,000), which shows the source stayed frozen.</p>
+  <p>All 5 tables arrived with none missing or extra, and the read-only `ContosoArchive` matches exactly. The source totals equal the row totals taken at backup time (15,726 and 8,000), which shows the source stayed frozen.</p>
   <h3 class="cap">Where the two extra rows come from</h3>
   <div class="mini-tl">
     <div class="mt-i" style="--c:#0f6cbd"><b>22:06:23</b>Website live on SQL MI</div>
     <div class="mt-i" style="--c:#b4470a"><b>Most likely 2 orders</b>One order line each, on the new website</div>
     <div class="mt-i" style="--c:#037579"><b>22:21:14</b>Row count snapshot</div>
   </div>
-  {callout("important", "The check that did its job", "<p>The two extra rows in `Orders` and in `OrderLines` are what two orders placed on the new website between cutover and snapshot would leave, one order line each. The skill words it as a hypothesis, because the saved snapshot holds no row timestamps. Under quiesced rules it keeps the verdict at <strong>Failed</strong> and withholds the wave sign-off until an approver records an exception or the counts match again.</p><p>An earlier rehearsal had passed with identical counts, so the check is not noisy: it failed on a real difference.</p>")}
+  {callout("important", "What the check caught", "<p>The two extra rows in `Orders` and in `OrderLines` match what two orders placed on the new website between cutover and snapshot would leave, one order line each. The skill words this as a hypothesis, because the saved snapshot holds no row timestamps. Under quiesced rules it keeps the verdict at <strong>Failed</strong> and withholds the wave sign-off until an approver records an exception or the counts match again.</p><p>An earlier rehearsal had passed with identical counts, so this failure reflects a real difference between the two sides.</p>")}
   <div class="sign"><div class="sv">Not signed off</div><div>The wave can be signed off only after the `ContosoOrders` mismatch is explained and approved, or the counts match again.</div></div>
   <h3 class="cap">Open items before sign-off</h3>
   <ol style="margin:0 0 0 4.4mm;padding:0;font-size:8.6pt;line-height:1.5">
     <li>In `CONTOSO-SQL14`, look for rows in `dbo.Orders` and `dbo.OrderLines` beyond the source maximum key, or created after 22:06:23.</li>
     <li>If they are post-cutover writes, have an approver record a time-bounded exception, or run the counts again with pass A and pass B against the backup cutoff.</li>
-    <li>Capture the 7-day performance baseline, so the General Purpose tier is certified and not only indicated.</li>
+    <li>Capture the 7-day performance baseline, so the General Purpose tier can be certified.</li>
     <li>Review pull request #3.</li>
   </ol>
 </section>"""
@@ -1045,9 +1045,9 @@ def page_result():
     rows = [
         ["Database login", "SQL login `contoso_app`, password in `Web.config` on the server", "App Service managed identity, `Authentication=Active Directory Managed Identity`"],
         ["Database network", "Reachable on the server network", "SQL Managed Instance with a private endpoint only and Entra authentication only"],
-        ["Backup storage", "Not applicable", "`publicNetworkAccess: Disabled` and `allowSharedKeyAccess: false`: no keys, no SAS tokens"],
-        ["Restore path", "Not applicable", "DMS with `authType: ManagedIdentity`, no integration runtime"],
-        ["Deployment", "Not applicable", "Kudu zip deploy with an Entra token, no publishing password"],
+        ["Backup storage", "Not applicable", "`publicNetworkAccess: Disabled` and `allowSharedKeyAccess: false`; access goes through Entra identities"],
+        ["Restore path", "Not applicable", "DMS with `authType: ManagedIdentity` and no integration runtime"],
+        ["Deployment", "Not applicable", "Kudu zip deploy with an Entra token instead of a publishing password"],
         ["Website access", "HTTP on the intranet", "Microsoft Entra sign-in for tenant accounts, except the anonymous `/Home/Health` status page"],
         ["Dependencies", "2 known CVEs on `System.Security.Cryptography.Pkcs`", "0 known CVEs in 41 packages"],
     ]

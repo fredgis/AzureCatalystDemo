@@ -33,14 +33,14 @@ In short: the order of operations, from deployment to rehearsal. Manual steps ar
   - the appliance entry in the discovery tool;
   - the appliance key, kept in `.state/catalyst.json` (never committed).
 - **Appliance** gives the appliance a private path to its Key Vault, then registers it from the customer server, without Bastion or the portal. It calls the configuration manager of the appliance (`https://10.10.2.10:44368`) as its web page does: key, sign-in, registration, Windows and SQL credentials, the Windows credential of the guest discovery with its switch on as the page sets it on a physical appliance (Manual), server `10.10.1.10`, validation, discovery. See [ADR 0009](adr/0009-catalyst-by-script.md).
-- **The only manual gesture**: the phase prints a link and a code. Sign in with the tenant administrator account (the app shown is "Microsoft Azure PowerShell", which the appliance uses). Microsoft requires this user sign-in to register an appliance.
+The only manual step is the device-code sign-in printed by `Appliance`: sign in with the tenant administrator account (the prompt displays "Microsoft Azure PowerShell", which the appliance registration flow uses).
 
-Run again, both phases change nothing. Server discovery takes a few minutes. SQL data and the performance history need several hours, hence D-2.
-## Validation skill on the customer server (manual, about 5 minutes, once)
+Re-running either phase makes no changes. Server discovery takes a few minutes; SQL inventory and performance history take up to several hours, which is why preparation runs two days ahead.
 
-The `Source` phase installs go-sqlcmd, the Copilot CLI and the Azure CLI on `CONTOSO-SQL14`. The sign-ins stay manual:
+## Optional: running Copilot CLI directly on `CONTOSO-SQL14`
 
-1. Connect to `CONTOSO-SQL14` with **Bastion** (user `contosoadmin`, password from `scripts/secret.ps1 vm-admin-password`) and open PowerShell.
-2. GitHub: `copilot login --device-code`.
-3. Plugin: `copilot plugin marketplace add microsoft/microsoft-sql`, then `copilot plugin install microsoft-sql-migration@microsoft-sql`.
-4. Microsoft Entra, for SQL MI: `az login --use-device-code --tenant <tenant ID>`, with the SQL MI administrator account.
+Step 6 runs directly from the cockpit Live CLI on the presenter's PC (collecting the private-network RowCount snapshot inside `CONTOSO-SQL14` over Run Command). If you ever want to run `copilot` interactively inside `CONTOSO-SQL14` over Bastion instead (`Source` already installs `go-sqlcmd`, Copilot CLI, and Azure CLI):
+
+1. Connect to `CONTOSO-SQL14` with Bastion (user `contosoadmin`, password from `scripts/secret.ps1 vm-admin-password`) and open PowerShell.
+2. Sign in to GitHub (`copilot login --device-code`) and install `microsoft-sql-migration@microsoft-sql`.
+3. Sign in to Microsoft Entra (`az login --use-device-code --tenant <tenant ID>`) with the SQL MI administrator account.

@@ -52,12 +52,7 @@ flowchart LR
 
 ## What keeps the cost low
 
-- **VMs**: the smallest possible sizes, shut down automatically every evening, and on demand with the `Stop` phase.
-- **SQL Managed Instance**: free offer, with a weekday run schedule.
-- **VM Internet access**: the free default outbound access, instead of a NAT gateway billed by the hour.
-- **Bastion**: the free Developer SKU.
-- **No public IP address**, and no developer VM: the Modernize CLI runs on the PC.
-- **No Key Vault**: passwords are encrypted on the presenter's PC (see [ADR 0006](adr/0006-tenant-governance.md)).
+Both VMs use small sizes and shut down automatically every evening (or on demand via `Stop`). SQL Managed Instance uses the free offer with a weekday schedule, Bastion uses the free Developer SKU, and VM outbound access uses the default outbound route rather than an hourly NAT gateway. Modernize CLI runs directly on the presenter's PC without a separate developer VM, and demo passwords are stored encrypted on the presenter's PC with DPAPI rather than a Key Vault ([ADR 0006](adr/0006-tenant-governance.md)).
 
 ## Access
 

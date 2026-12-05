@@ -11,8 +11,7 @@ In short: a single script, `scripts/demo.ps1`, split into phases. Every phase ca
 
 ## Sign-in
 
-- **Method**: device code only. The script shows a link and a code.
-- **Token**: kept in the isolated Azure CLI profile `AZURE_CONFIG_DIR`, so re-runs ask for nothing while it is valid.
+Sign in with device code only: `demo.ps1` prints a link and a code, and stores the token in the isolated Azure CLI profile (`AZURE_CONFIG_DIR`) so repeated runs reuse it without prompting.
 
 ## Phases
 
@@ -38,16 +37,11 @@ In short: a single script, `scripts/demo.ps1`, split into phases. Every phase ca
 
 ## Passwords
 
-- **Where**: generated once, encrypted for the current Windows user (DPAPI) in `.state/secrets.json`, never committed.
-- **Use**: `./scripts/secret.ps1` lists them, `./scripts/secret.ps1 <name>` copies one to the clipboard without showing it.
+Passwords are generated once and stored DPAPI-encrypted for the current Windows user in `.state/secrets.json` (never committed). Run `./scripts/secret.ps1` to list names or `./scripts/secret.ps1 <name>` to copy a value to the clipboard without printing it.
 
 ## What "re-runnable" means
 
-- **Every phase** checks the state before acting, acts only when needed, and prints `OK` (already in place), `SKIP` (not applicable) or `DONE` (just done).
-- **Passwords** are generated once, then reused.
-- **SQL MI** is never re-created if it already exists, and its network rules, managed by the service, are never redeployed.
-- **The website** is copied to the server only when its code changed (file fingerprint).
-- **The appliance** is registered only once: a registered appliance that has discovered the server is left as it is.
+Every phase checks current state before changing anything and prints `OK` (already in place), `SKIP` (not applicable), or `DONE` (applied). Passwords are generated once and reused, SQL Managed Instance and its service-managed subnet rules are left alone once provisioned, the IIS website files upload only when their hash changes, and a registered appliance that already discovered `CONTOSO-SQL14` is skipped.
 
 ## Troubleshooting
 

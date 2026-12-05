@@ -22,8 +22,7 @@ Plugin: <https://github.com/microsoft/microsoft-sql/tree/main/plugins/microsoft-
 The demo follows what `recommend-migration-path` selects: the Results view opens the current card with every target and method considered, the rule ID behind each verdict, and the evidence that closes what stays open. Both the Catalyst wave and the cockpit `Restore (DMS offline)` phase run Azure DMS offline with SQL MI's managed identity ([step 5](02-demo-flow.md#step-5-in-detail)).
 ## Where they run
 
-- **The first two**: in Copilot CLI, on the presenter's PC.
-- **The third one**: on the server VM, through Bastion. SQL 2014 is private, and this skill requires Windows authentication on the source side.
+All three skills run in Copilot CLI from the presenter's PC via the cockpit Live CLI panel. For `validate-post-migration-data` in Step 6, `scripts/phases/validation.ps1` (`DEMO_VALIDATE_COLLECT_ONLY=1`) first queries both private databases from inside `CONTOSO-SQL14` (Windows authentication on SQL Server 2014, Microsoft Entra token on SQL Managed Instance) and hands the snapshot to the skill.
 
 ## Also before Catalyst
 
