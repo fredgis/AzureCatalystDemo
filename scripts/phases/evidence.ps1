@@ -139,11 +139,13 @@ if ($run) {
 # Step 4: the switch of the website from its SQL login to its managed identity, as the Modernize CLI planned and
 # ran it. Only an execution the register of the chain still holds (artifacts/chain.json) counts.
 $tasks = Read-Json (Join-Path $artifacts '04-modernization-plan\tasks.json')
-$switch = @(Get-Val $tasks 'tasks' | Where-Object { $_ -and $_.type -eq 'transform' }) | Select-Object -First 1
+$switch = @(Get-Val $tasks 'tasks' | Where-Object { $_ -and "$(Get-Val $_ 'type')" -eq 'transform' }) | Select-Object -First 1
+$switchStatus = "$(Get-Val $switch 'status')"
 $switchInChain = [bool](Test-ChainStep 'execute').ok
 if ($switch -and $switchInChain) {
-    Add-Evidence 'application_switch_plan' ("$($switch.status)" -eq 'success') (Get-ChainLedger).steps['execute']['at'] 'Modernize CLI, plan execute (step 4)' (Join-Path $artifacts '04-modernization-plan\tasks.json') @('COM-009') `
-        "Step 4, task $($switch.id) ($($switch.status)): $($switch.description)"
+    $statusLabel = $(if ($switchStatus) { $switchStatus } else { 'not run' })
+    Add-Evidence 'application_switch_plan' ($switchStatus -eq 'success') (Get-ChainLedger).steps['execute']['at'] 'Modernize CLI, plan execute (step 4)' (Join-Path $artifacts '04-modernization-plan\tasks.json') @('COM-009') `
+        "Step 4, task $($switch.id) ($statusLabel): $($switch.description)"
 }
 
 # Written decisions: reported, because the sign-off happens in the approval step of the Catalyst wave.
@@ -170,7 +172,7 @@ if ($method -match 'DMS') {
     $facts.dms_migration_mode = $(if ($method -match 'online') { 'ONLINE' } else { 'OFFLINE' })
     if ($run -and @(Get-Val $backup 'databases' | Where-Object { $_.blob })) { $facts.dms_backup_landing_zone = 'AZURE_BLOB_STORAGE' }
 }
-if ($switch -and $switchInChain -and "$($switch.status)" -eq 'success') {
+if ($switch -and $switchInChain -and $switchStatus -eq 'success') {
     $facts.authentication_model = "Microsoft Entra: the App Service managed identity, which step 4 put in place of the SQL login ($($switch.id))"
 }
 $encrypted = Get-Val $network 'source.encryptedDatabases'
