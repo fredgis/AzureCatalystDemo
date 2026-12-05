@@ -119,12 +119,14 @@ The local Fluent 2 cockpit tracks the 6 steps, live Azure state, architecture di
 
 ![The cockpit: all 6 steps green with live architecture and Live CLI](docs/media/cockpit.png)
 
-### Sample project report (14-page PDF + Markdown)
+### Sample project deliverables (Markdown + PDF)
 
-A full sample project report from the live run (all 6 phases, vector architecture diagrams, `Web.config` and `Global.cs` diffs, prerequisite matrix, DMS offline restore timeline, and validation counts) is included in the repository and opens inline inside the cockpit's **Migration report** tab:
+Two sample deliverables sit in `docs/report/` and open inline inside the cockpit's **Migration report** tab with one-click PDF and Markdown downloads:
 
-- Read online (Markdown): [docs/report/migration-report.md](docs/report/migration-report.md)
-- Download PDF (14 pages, A4): [docs/report/migration-report.pdf](docs/report/migration-report.pdf)
+| Deliverable | Audience | Read online | Download PDF |
+|---|---|---|---|
+| **Migration report** *(5 December live run)* | Executive & technical summary: all 6 steps, architecture diagrams, `Web.config` / `Global.cs` diffs, `8 min 47 s` cutover and `23,814 / 23,814` validation | [docs/report/migration-report.md](docs/report/migration-report.md) | [migration-report.pdf](docs/report/migration-report.pdf) *(14 pages, A4)* |
+| **Global project migration plan** *(partner handover)* | Delivery partner taking execution ownership: `recommend-migration-path` output, 5-week Gantt schedule, 21-item prerequisite plan, Catalyst / Modernize CLI / DMS playbooks, ADRs, risks and rollback | [docs/report/migration-plan.md](docs/report/migration-plan.md) | [migration-plan.pdf](docs/report/migration-plan.pdf) *(14 pages, A4)* |
 
 ---
 
@@ -261,6 +263,7 @@ Delete the demo resource group and Entra app registration:
 |---|---|
 | Complete documentation index | [docs/README.md](docs/README.md) |
 | Sample project report | [docs/report/migration-report.md](docs/report/migration-report.md) · [PDF](docs/report/migration-report.pdf) |
+| Global project migration plan (partner handover) | [docs/report/migration-plan.md](docs/report/migration-plan.md) · [PDF](docs/report/migration-plan.pdf) |
 | Scene-by-scene demo script | [docs/02-demo-flow.md](docs/02-demo-flow.md) |
 | Where each SQL skill runs | [docs/03-sql-skills.md](docs/03-sql-skills.md) |
 | Infrastructure, sizing and costs | [docs/01-architecture.md](docs/01-architecture.md) |

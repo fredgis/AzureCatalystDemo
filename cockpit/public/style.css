@@ -208,7 +208,13 @@ a.bridge-tag:hover { background: var(--brand-tint); color: var(--brand); text-de
 
 /* Architecture tab: Migration report */
 .report-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px 18px; flex-wrap: wrap; padding: 12px 16px; border-radius: var(--radius-card); background: var(--surface-2); border: 1px solid var(--stroke); }
-.report-bar-info { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 14px; color: var(--text-2); }
+.report-bar-info { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; font-size: 14px; color: var(--text-2); flex: 1 1 420px; }
+.report-switch { display: inline-flex; padding: 3px; border-radius: 8px; background: var(--surface-3); border: 1px solid var(--stroke); gap: 3px; flex: none; }
+.report-doc-btn { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border: 0; border-radius: 6px; background: transparent; color: var(--text-2); font: 600 13px/18px var(--font); cursor: pointer; white-space: nowrap; }
+.report-doc-btn .icon { width: 15px; height: 15px; }
+.report-doc-btn:hover { color: var(--text); }
+.report-doc-btn.is-active { background: var(--surface); color: var(--brand); box-shadow: 0 1px 2px rgba(0, 0, 0, .08); }
+.report-doc-btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
 .report-bar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .report-body { max-height: 72vh; overflow-y: auto; border: 1px solid var(--stroke); border-radius: var(--radius-card); background: var(--surface); }
 

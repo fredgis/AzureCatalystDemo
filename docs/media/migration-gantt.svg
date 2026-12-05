@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 346" width="840" height="346" role="img" aria-labelledby="gantt-title gantt-desc">
+  <title id="gantt-title">Partner delivery schedule: 5 weeks, 4 phases</title>
+  <desc id="gantt-desc">Gantt chart. Phase 1 discovery and assessment in week 1. Phase 2 landing zone, Modernize CLI and prerequisite closure in weeks 2 and 3. Phase 3 rehearsal and rollback dry run in week 4. Phase 4 Go/No-Go on the Friday of week 4, the Sunday cutover in under 15 minutes, then validation and hypercare in week 5.</desc>
+
+  <!-- Card -->
+  <rect x="6" y="6" width="828" height="334" rx="10" fill="#ffffff" stroke="#e0e0e0" stroke-width="1.2"/>
+  <text x="24" y="30" font-family="Segoe UI Variable Display, Segoe UI, system-ui, sans-serif" font-size="14.5" font-weight="600" fill="#242424">Partner delivery schedule</text>
+  <text x="816" y="30" text-anchor="end" font-family="Segoe UI, system-ui, sans-serif" font-size="10.5" fill="#616161">5 weeks, 4 phases, cutover on the Sunday that closes week 4</text>
+
+  <!-- Phase ribbon -->
+  <rect x="256" y="40" width="111" height="15" rx="3" fill="#323130"/>
+  <rect x="368" y="40" width="223" height="15" rx="3" fill="#484644"/>
+  <rect x="592" y="40" width="63" height="15" rx="3" fill="#323130"/>
+  <rect x="656" y="40" width="160" height="15" rx="3" fill="#484644"/>
+  <g font-family="Segoe UI, system-ui, sans-serif" font-size="9.5" font-weight="600" fill="#ffffff" text-anchor="middle">
+    <text x="311.5" y="51">Phase 1</text>
+    <text x="479.5" y="51">Phase 2</text>
+    <text x="623.5" y="51">Phase 3</text>
+    <text x="736" y="51">Phase 4</text>
+  </g>
+
+  <!-- Week header -->
+  <g fill="#f3f3f3">
+    <rect x="256" y="58" width="111" height="15" rx="2"/>
+    <rect x="368" y="58" width="111" height="15" rx="2"/>
+    <rect x="480" y="58" width="111" height="15" rx="2"/>
+    <rect x="592" y="58" width="111" height="15" rx="2"/>
+    <rect x="704" y="58" width="112" height="15" rx="2"/>
+  </g>
+  <g font-family="Segoe UI, system-ui, sans-serif" font-size="9.5" font-weight="600" fill="#616161" text-anchor="middle">
+    <text x="311.5" y="69">Week 1</text>
+    <text x="423.5" y="69">Week 2</text>
+    <text x="535.5" y="69">Week 3</text>
+    <text x="647.5" y="69">Week 4</text>
+    <text x="760" y="69">Week 5</text>
+  </g>
+
+  <!-- Weekend shading (Saturday and Sunday of every week) -->
+  <g fill="#f7f7f7">
+    <rect x="336" y="76" width="32" height="236"/>
+    <rect x="448" y="76" width="32" height="236"/>
+    <rect x="560" y="76" width="32" height="236"/>
+    <rect x="672" y="76" width="32" height="236"/>
+    <rect x="784" y="76" width="32" height="236"/>
+  </g>
+
+  <!-- Week gridlines -->
+  <g fill="#e1e1e1">
+    <rect x="256" y="58" width="1" height="254"/>
+    <rect x="368" y="58" width="1" height="254"/>
+    <rect x="480" y="58" width="1" height="254"/>
+    <rect x="592" y="58" width="1" height="254"/>
+    <rect x="704" y="58" width="1" height="254"/>
+    <rect x="816" y="58" width="1" height="254"/>
+  </g>
+
+  <!-- Row separators -->
+  <g fill="#efefef">
+    <rect x="18" y="105" width="798" height="1"/>
+    <rect x="18" y="149" width="798" height="1"/>
+    <rect x="18" y="164" width="798" height="1"/>
+    <rect x="18" y="208" width="798" height="1"/>
+    <rect x="18" y="223" width="798" height="1"/>
+    <rect x="18" y="267" width="798" height="1"/>
+    <rect x="18" y="282" width="798" height="1"/>
+    <rect x="18" y="297" width="798" height="1"/>
+  </g>
+
+  <!-- Phase bands -->
+  <g fill="#ececec">
+    <rect x="14" y="76" width="806" height="14" rx="2"/>
+    <rect x="14" y="120" width="806" height="14" rx="2"/>
+    <rect x="14" y="179" width="806" height="14" rx="2"/>
+    <rect x="14" y="238" width="806" height="14" rx="2"/>
+  </g>
+  <g font-family="Segoe UI, system-ui, sans-serif" font-size="9.5" font-weight="700" fill="#323130">
+    <text x="22" y="86.5">Phase 1 · Discovery and assessment</text>
+    <text x="22" y="130.5">Phase 2 · Landing zone, Modernize CLI and prerequisite closure</text>
+    <text x="22" y="189.5">Phase 3 · Rehearsal and rollback dry run</text>
+    <text x="22" y="248.5">Phase 4 · Go/No-Go, Sunday cutover, validation and hypercare</text>
+  </g>
+
+  <!-- Row labels -->
+  <g font-family="Segoe UI, system-ui, sans-serif" font-size="10.5" fill="#323130">
+    <text x="22" y="101">Appliance, discovery, assessments, waves</text>
+    <text x="22" y="116">Code assessment, then path decision</text>
+    <text x="22" y="145">Landing zone and private storage</text>
+    <text x="22" y="160">Modernize CLI: plan, execute, PR, deploy</text>
+    <text x="22" y="175">Prerequisite closure and baseline sizing</text>
+    <text x="22" y="204">Timed DMS offline rehearsals</text>
+    <text x="22" y="219">Validation passes A and B</text>
+    <text x="22" y="234">Rollback dry run</text>
+    <text x="22" y="263">Go/No-Go sign-off</text>
+    <text x="22" y="278">Cutover with Azure DMS offline</text>
+    <text x="22" y="293">Validation and wave sign-off</text>
+    <text x="22" y="308">Hypercare, source kept 30 days</text>
+  </g>
+
+  <!-- Phase 1 bars -->
+  <rect x="257" y="93" width="62" height="9" rx="2" fill="#0f6cbd"/>
+  <rect x="273" y="108" width="30" height="9" rx="2" fill="#24292f"/>
+  <rect x="305" y="108" width="30" height="9" rx="2" fill="#037579"/>
+
+  <!-- Phase 2 bars -->
+  <rect x="369" y="137" width="78" height="9" rx="2" fill="#107c10"/>
+  <rect x="385" y="152" width="142" height="9" rx="2" fill="#24292f"/>
+  <rect x="369" y="167" width="190" height="9" rx="2" fill="#037579"/>
+
+  <!-- Phase 3 bars -->
+  <rect x="593" y="196" width="46" height="9" rx="2" fill="#0f6cbd"/>
+  <rect x="609" y="211" width="30" height="9" rx="2" fill="#037579"/>
+  <rect x="641" y="226" width="14" height="9" rx="2" fill="#107c10"/>
+
+  <!-- Phase 4: Go/No-Go milestone, cutover, validation, hypercare -->
+  <polygon points="664,252.5 671.5,259.5 664,266.5 656.5,259.5" fill="#b4470a"/>
+  <text x="679" y="263" font-family="Segoe UI, system-ui, sans-serif" font-size="9.5" font-weight="600" fill="#b4470a">Friday, human decision</text>
+  <rect x="689" y="270" width="14" height="9" rx="2" fill="#0f6cbd"/>
+  <text x="709" y="278" font-family="Segoe UI, system-ui, sans-serif" font-size="9.5" font-weight="600" fill="#0f6cbd">Sunday, under 15 min</text>
+  <rect x="689" y="285" width="30" height="9" rx="2" fill="#037579"/>
+  <rect x="705" y="300" width="78" height="9" rx="2" fill="#107c10"/>
+
+  <!-- Legend -->
+  <g font-family="Segoe UI, system-ui, sans-serif" font-size="10" fill="#424242">
+    <rect x="18" y="322" width="9" height="9" rx="2" fill="#0f6cbd"/>
+    <text x="32" y="330.5">Azure Catalyst</text>
+    <rect x="124" y="322" width="9" height="9" rx="2" fill="#24292f"/>
+    <text x="138" y="330.5">Modernize CLI</text>
+    <rect x="232" y="322" width="9" height="9" rx="2" fill="#037579"/>
+    <text x="246" y="330.5">SQL migration skills</text>
+    <rect x="366" y="322" width="9" height="9" rx="2" fill="#107c10"/>
+    <text x="380" y="330.5">Partner and ops</text>
+    <polygon points="484.5,321.5 490,326.5 484.5,331.5 479,326.5" fill="#b4470a"/>
+    <text x="496" y="330.5">Go/No-Go milestone</text>
+    <rect x="610" y="322" width="9" height="9" rx="2" fill="#f7f7f7" stroke="#cfcfcf" stroke-width="1"/>
+    <text x="624" y="330.5">Weekend</text>
+  </g>
+</svg>

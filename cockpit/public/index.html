@@ -247,13 +247,16 @@
         <div class="arch-report" id="arch-report" role="tabpanel" aria-labelledby="tab-report" hidden>
           <div class="report-bar">
             <div class="report-bar-info">
-              <span class="chip t-catalyst"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-document"/></svg>Sample project report</span>
-              <span>Write-up of the 5 December 2026 live run: 8 min 47 s cutover, 12 min 45 s freeze to validated, 23,814 rows matched, all 6 steps and diagrams.</span>
+              <div class="report-switch" role="tablist" aria-label="Project documents">
+                <button class="report-doc-btn is-active" role="tab" type="button" data-doc="report" aria-selected="true"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-document"/></svg>Migration report</button>
+                <button class="report-doc-btn" role="tab" type="button" data-doc="plan" aria-selected="false"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-check"/></svg>Global migration plan</button>
+              </div>
+              <span id="report-bar-desc">Write-up of the 5 December 2026 live run: 8 min 47 s cutover, 12 min 45 s freeze to validated, 23,814 rows matched, all 6 steps and diagrams.</span>
             </div>
             <div class="report-bar-actions">
-              <a class="btn primary" href="/report/migration-report.pdf" download="Contoso-SQL2014-Migration-Report.pdf"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-restore"/></svg>Download PDF</a>
-              <a class="btn" href="/report/migration-report.md" download="Contoso-SQL2014-Migration-Report.md"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-document"/></svg>Download Markdown</a>
-              <a class="btn subtle" href="/report/migration-report.pdf" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-open"/></svg>Open PDF</a>
+              <a class="btn primary" id="report-dl-pdf" href="/report/migration-report.pdf" download="Contoso-SQL2014-Migration-Report.pdf"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-restore"/></svg>Download PDF</a>
+              <a class="btn" id="report-dl-md" href="/report/migration-report.md" download="Contoso-SQL2014-Migration-Report.md"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-document"/></svg>Download Markdown</a>
+              <a class="btn subtle" id="report-open-pdf" href="/report/migration-report.pdf" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-open"/></svg>Open PDF</a>
             </div>
           </div>
           <article class="md report-body" id="report-body"><p class="hint">Loading migration report...</p></article>

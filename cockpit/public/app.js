@@ -267,23 +267,67 @@ function showArchitecture(view) {
   focusStep(focusPinned ? selectedStep : null);
 }
 
-let reportLoaded = false;
-async function loadMigrationReport() {
-  if (reportLoaded) return;
+const REPORT_DOCS = {
+  report: {
+    md: '/report/migration-report.md',
+    pdf: '/report/migration-report.pdf',
+    pdfDownload: 'Contoso-SQL2014-Migration-Report.pdf',
+    mdDownload: 'Contoso-SQL2014-Migration-Report.md',
+    desc: 'Write-up of the 5 December 2026 live run: 8 min 47 s cutover, 12 min 45 s freeze to validated, 23,814 rows matched, all 6 steps and diagrams.',
+    emptyHint: 'Report not available yet. Run python cockpit/tools/build-report-pdf.py to generate it.',
+  },
+  plan: {
+    md: '/report/migration-plan.md',
+    pdf: '/report/migration-plan.pdf',
+    pdfDownload: 'Contoso-SQL2014-Global-Migration-Plan.pdf',
+    mdDownload: 'Contoso-SQL2014-Global-Migration-Plan.md',
+    desc: 'Partner delivery handover plan: target recommendation, 5-week Gantt schedule, 21 prerequisites, Catalyst, Modernize CLI and DMS playbooks, decisions, risks and rollback.',
+    emptyHint: 'Migration plan not available yet. Run python cockpit/tools/build-plan-pdf.py to generate it.',
+  },
+};
+let activeReportDoc = 'report';
+let loadedReportDoc = null;
+let reportScrollHandler = null;
+
+async function loadMigrationReport(docKey = activeReportDoc) {
+  const cfg = REPORT_DOCS[docKey] || REPORT_DOCS.report;
+  activeReportDoc = docKey;
+  for (const btn of document.querySelectorAll('.report-doc-btn')) {
+    const on = btn.dataset.doc === docKey;
+    btn.classList.toggle('is-active', on);
+    btn.setAttribute('aria-selected', String(on));
+  }
+  const desc = $('report-bar-desc');
+  if (desc) desc.textContent = cfg.desc;
+  const dlPdf = $('report-dl-pdf');
+  if (dlPdf) { dlPdf.href = cfg.pdf; dlPdf.download = cfg.pdfDownload; }
+  const dlMd = $('report-dl-md');
+  if (dlMd) { dlMd.href = cfg.md; dlMd.download = cfg.mdDownload; }
+  const openPdf = $('report-open-pdf');
+  if (openPdf) openPdf.href = cfg.pdf;
+
+  if (loadedReportDoc === docKey) return;
   const body = $('report-body');
   if (!body) return;
+  if (reportScrollHandler) { body.removeEventListener('scroll', reportScrollHandler); reportScrollHandler = null; }
+  body.replaceChildren(el('p', 'hint', 'Loading document...'));
   try {
-    const res = await fetch('/report/migration-report.md');
+    const res = await fetch(cfg.md);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const md = (await res.text()).replace(/\r\n/g, '\n');
     if (window.marked) {
       body.innerHTML = marked.parse(md);
       polishReport(body);
     } else body.replaceChildren(el('pre', '', md));
-    reportLoaded = true;
+    body.scrollTop = 0;
+    loadedReportDoc = docKey;
   } catch (e) {
-    body.replaceChildren(el('p', 'hint', 'Report not available yet. Run python cockpit/tools/build-report-pdf.py to generate it.'));
+    body.replaceChildren(el('p', 'hint', cfg.emptyHint));
   }
+}
+
+for (const btn of document.querySelectorAll('.report-doc-btn')) {
+  btn.addEventListener('click', () => loadMigrationReport(btn.dataset.doc));
 }
 
 // Step number to tool class (Step 5 is shared: SQL skills decide, then Catalyst and DMS migrate).
@@ -365,6 +409,7 @@ function polishReport(body) {
     for (const s of sections) if (s.h.offsetTop <= top) current = s;
     for (const s of sections) s.link.classList.toggle('is-current', s === current);
   };
+  reportScrollHandler = mark;
   body.addEventListener('scroll', mark, { passive: true });
   mark();
 }
