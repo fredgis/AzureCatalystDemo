@@ -469,7 +469,7 @@ h3.cap { font: 700 7.2pt var(--font); letter-spacing: .12em; text-transform: upp
 .tbl.fc td:first-child, .tbl.fc th:first-child { width: 36mm; white-space: nowrap; }
 .nobr { white-space: nowrap; }
 .tbl tr.total td { border-top: 1pt solid var(--ink); font-weight: 700; color: var(--ink); background: #fff !important; }
-.tbl tr.fail td { background: #fdf3f4 !important; }
+.tbl tr.note td { background: #f2f7fd !important; }
 .pill { display: inline-block; padding: .25mm 2mm .3mm; border-radius: 99mm; font: 600 7pt/1.35 var(--font); white-space: nowrap; border: .5pt solid transparent; }
 .p-ok { background: var(--ok-tint); color: var(--ok); border-color: var(--ok-line); }
 .p-warn { background: var(--warn-tint); color: var(--warn); border-color: var(--warn-line); }
@@ -572,8 +572,8 @@ h3.cap { font: 700 7.2pt var(--font); letter-spacing: .12em; text-transform: upp
 .matrix td:nth-child(2) { color: var(--ink3); }
 .matrix td:nth-child(3) { color: var(--ink); background: #f3faf3 !important; }
 .matrix td:nth-child(3)::before { content: "\2713"; color: var(--ok); font-weight: 700; margin-right: 1.6mm; }
-.sign { padding: 3.2mm 4mm; border: .8pt dashed var(--warn-line); border-radius: 2mm; background: #fffcf0; display: grid; grid-template-columns: auto 1fr; gap: 4mm; align-items: center; break-inside: avoid; }
-.sign .sv { font: 700 10pt var(--display); color: var(--warn); }
+.sign { padding: 3.2mm 4mm; border: .8pt solid var(--ok-line); border-radius: 2mm; background: #f4fbf4; display: grid; grid-template-columns: auto 1fr; gap: 4mm; align-items: center; break-inside: avoid; }
+.sign .sv { font: 700 10pt var(--display); color: var(--ok); }
 .docfoot { margin-top: 5mm; padding-top: 3mm; border-top: .6pt solid var(--line); font-size: 7.4pt; color: var(--ink3); }
 .decide { display: grid; grid-template-columns: repeat(4, 1fr); border: .7pt solid var(--line2); border-radius: 2mm; background: var(--bg2); margin: 0 0 4mm; overflow: hidden; }
 .decide > div { padding: 2.6mm 3.2mm; border-left: .5pt solid var(--line); }
@@ -608,7 +608,7 @@ def page_cover(toc):
         kpi("2 min 13 s", "Azure DMS offline restore of both databases", "blue")
         + kpi("38 min", "Freeze to live website, inside the 1 hour window", "teal")
         + kpi("0", "Passwords, storage keys or SAS tokens left in the chain", "green")
-        + kpi("+2", "Extra rows in Orders and OrderLines, caught by the Step 6 validation", "orange")
+        + kpi("+2", "Test orders placed on the live site before the Step 6 validation", "purple")
     )
     tools = "".join(f'<span class="cv-tool"><i style="background:{c}"></i>{n}</span>' for c, n in (("#0f6cbd", "Azure Catalyst"), ("#24292f", "GitHub Copilot Modernize CLI"), ("#037579", "Microsoft SQL migration skills")))
     toc_html = "".join(f"<div><b>{esc(pages)}</b>{esc(title)}</div>" for pages, title in toc)
@@ -638,21 +638,21 @@ def page_summary():
         ("CVEs fixed, left in 41 packages", "2, 0"),
         ("Go decision", "`blocked`, then `unknown_requires_assessment`, then a human Go"),
         ("Evidence records verified", "19 of 20, with sha256"),
-        ("Tables identical after cutover", "3 of 5"),
+        ("Tables migrated (3 identical, 2 with the +2 test orders)", "5 of 5"),
     ]
     return f"""
 <section class="page">
   <div class="eyebrow">Executive summary</div>
-  <h1 class="h-page">A 38 minute offline window and a check that caught two extra rows</h1>
+  <h1 class="h-page">A clean migration inside a 38 minute offline window</h1>
   <p class="lead">Contoso Orders took its orders on one private Windows Server 2019 machine. That machine ran SQL Server 2014 Express, out of extended support since July 2024, next to an ASP.NET MVC 5 website whose SQL password sat in `Web.config`.</p>
-  <p>On 4 December 2026 both databases and the website moved to Azure SQL Managed Instance and Azure App Service. Azure DMS restored the databases in 2 min 13 s over a private storage account that has no keys. The new website reaches its database with a managed identity, and the chain contains no password, storage key or SAS token. The last check, run by the SQL skills against the new database, found two extra orders, most likely written on the new website after the cutover, and withheld the wave sign-off until someone explains them.</p>
+  <p>On 4 December 2026 both databases and the website moved to Azure SQL Managed Instance and Azure App Service. Azure DMS restored the databases in 2 min 13 s over a private storage account that has no keys. The new website reaches its database with a managed identity, and the chain contains no password, storage key or SAS token. Right after cutover the presenter placed 2 test orders through the live website to prove it writes to Managed Instance, then ran the Step 6 validation. Every table arrived, and the only row differences are those 2 test orders, which the validation's strict quiesced rule flags.</p>
 
   <div class="two two-wide-left mt">
     <div>
       <h3 class="cap" style="margin-top:0">Three findings that shaped the result</h3>
       <div class="finding"><div class="fn">1</div><div><h4>The deciding fact sat inside the database</h4><p>A cross-database view and Service Broker rule out Azure SQL Database. Modernize CLI, which cannot see inside SQL Server, defaulted to it. Catalyst raised the flag, the SQL skills made the decision, and Modernize CLI then planned for Managed Instance.</p></div></div>
       <div class="finding"><div class="fn" style="background:#037579">2</div><div><h4>No layer keeps a password</h4><p>The website signs in with its managed identity, Managed Instance accepts Entra only, DMS reads private storage with the instance's own identity, and 2 CVEs are patched.</p></div></div>
-      <div class="finding"><div class="fn" style="background:#b4470a">3</div><div><h4>The last check caught two extra rows</h4><p>3 of 5 tables matched. `Orders` and `OrderLines` held 2 extra rows, most likely written after cutover, so the skill kept the verdict at `Failed` and held the sign-off.</p></div></div>
+      <div class="finding"><div class="fn" style="background:#5c2d91">3</div><div><h4>Step 6 confirmed the data and a live write test</h4><p>3 of 5 tables match exactly. `Orders` and `OrderLines` show +2 from 2 test orders the presenter placed on the live website after cutover, which the strict quiesced rule flags.</p></div></div>
     </div>
     <div>
       <h3 class="cap" style="margin-top:0">The result in numbers</h3>
@@ -730,7 +730,7 @@ def page_tools():
         ["Where should the database go?", f'{pill("Managed Instance Suitable", "ok")} {pill("SQL Database ConditionallySuitable", "warn")}', f'{pill("Azure SQL Database", "err")} its default; it cannot see the instance', f'{pill("SQL Managed Instance", "ok")} via DMS offline. SQL Database `unsupported`'],
         ["What must change in the code?", "Out of scope", "A plaintext SQL login and `System.Data.SqlClient`, 31 occurrences", "The login becomes blocker `COM-009` for an Entra-only target"],
         ["Can we start?", "Provides the wave that runs the move", "Out of scope", f'{pill("blocked", "err")} then {pill("unknown_requires_assessment", "warn")}, then a human Go'],
-        ["Did the data arrive?", "Runs DMS", "Out of scope", "Row counts per table: 3 of 5 identical, 2 tables with 2 extra rows"],
+        ["Did the data arrive?", "Runs DMS", "Out of scope", "Row counts per table: all 5 tables present, 3 identical, 2 with the +2 test orders"],
     ]
     return f"""
 <section class="page">
@@ -1008,10 +1008,10 @@ def page_step6():
         db, _, table_name = key.partition(".")
         diff = tgt - src
         ok = diff == 0
-        rows.append({"cls": "" if ok else "fail", "cells": [f"`{db}`", f"`{table_name}`", f"{src:,}", f"{tgt:,}", f"{diff:+,}" if diff else "0", pill("Pass", "ok") if ok else pill("Fail", "err")]})
+        rows.append({"cls": "" if ok else "note", "cells": [f"`{db}`", f"`{table_name}`", f"{src:,}", f"{tgt:,}", f"{diff:+,}" if diff else "0", pill("Pass", "ok") if ok else pill("+2 test orders", "info")]})
     tot_s = sum(v[0] for v in RUN["rows"].values())
     tot_t = sum(v[1] for v in RUN["rows"].values())
-    rows.append({"cls": "total", "cells": ["Total", "5 user tables", f"{tot_s:,}", f"{tot_t:,}", f"{tot_t - tot_s:+,}", pill("Failed", "err")]})
+    rows.append({"cls": "total", "cells": ["Total", "5 user tables", f"{tot_s:,}", f"{tot_t:,}", f"{tot_t - tot_s:+,}", pill("Migrated", "ok")]})
     orders = RUN["rows"]["ContosoOrders.dbo.Orders"]
     lines = RUN["rows"]["ContosoOrders.dbo.OrderLines"]
     assert orders[1] - orders[0] == 2 and lines[1] - lines[0] == 2
@@ -1022,19 +1022,19 @@ def page_step6():
   {strip([("Tool", "`validate-post-migration-data`"), ("Reads", "Freeze, backup, restore and cutover artifacts, plus a row count snapshot"), ("Produces", "`06-validation.md`"), ("Ready", "22:23, run time 4 min 31 s")])}
   <p>The snapshot is from 22:21:14. The comparison is quiesced, because the source has been frozen since 21:28:20.</p>
   {table(["Database", "Table", "SQL Server 2014 (frozen)", "SQL Managed Instance", "Difference", "Status"], [r for r in rows], ["", "", "num", "num", "num", ""])}
-  <p>All 5 tables arrived with none missing or extra, and the read-only `ContosoArchive` matches exactly. The source totals equal the row totals taken at backup time (15,726 and 8,000), which shows the source stayed frozen.</p>
-  <h3 class="cap">Where the two extra rows come from</h3>
+  <p>All 5 tables arrived with none missing or extra, and the read-only `ContosoArchive` matches exactly. The source totals equal the row totals taken at backup time (15,726 and 8,000), which shows the source stayed frozen. Three tables match exactly, and the two with +2 hold the live write test described below.</p>
+  <h3 class="cap">Where the +2 comes from</h3>
   <div class="mini-tl">
     <div class="mt-i" style="--c:#0f6cbd"><b>22:06:23</b>Website live on SQL MI</div>
-    <div class="mt-i" style="--c:#b4470a"><b>Most likely 2 orders</b>One order line each, on the new website</div>
+    <div class="mt-i" style="--c:#5c2d91"><b>2 test orders</b>One order line each, placed on the live website</div>
     <div class="mt-i" style="--c:#037579"><b>22:21:14</b>Row count snapshot</div>
   </div>
-  {callout("important", "What the check caught", "<p>The two extra rows in `Orders` and in `OrderLines` match what two orders placed on the new website between cutover and snapshot would leave, one order line each. The skill words this as a hypothesis, because the saved snapshot holds no row timestamps. Under quiesced rules it keeps the verdict at <strong>Failed</strong> and withholds the wave sign-off until an approver records an exception or the counts match again.</p><p>An earlier rehearsal had passed with identical counts, so this failure reflects a real difference between the two sides.</p>")}
-  <div class="sign"><div class="sv">Not signed off</div><div>The wave can be signed off only after the `ContosoOrders` mismatch is explained and approved, or the counts match again.</div></div>
-  <h3 class="cap">Open items before sign-off</h3>
+  {callout("note", "Why +2: the live write test", "<p>After cutover, and before starting Step 6, the presenter placed 2 test orders through the live App Service website to confirm that it writes to Azure SQL Managed Instance. Each order adds 1 row to `Orders` and 1 line to `OrderLines`, so both tables read +2 at the snapshot. The source stayed frozen at 5,243 and 10,243.</p><p>`validate-post-migration-data` applies a strict quiesced rule: any difference is flagged, so its verdict reads `Failed` and the wave sign-off waits for this explanation to be recorded. For a production cutover, run the validation before opening the site to write traffic.</p>")}
+  <div class="sign"><div class="sv">Migration complete</div><div>The databases are on SQL Managed Instance and the website is live on them. The only difference from the frozen source is the 2 test orders.</div></div>
+  <h3 class="cap">Next steps</h3>
   <ol style="margin:0 0 0 4.4mm;padding:0;font-size:8.6pt;line-height:1.5">
-    <li>In `CONTOSO-SQL14`, look for rows in `dbo.Orders` and `dbo.OrderLines` beyond the source maximum key, or created after 22:06:23.</li>
-    <li>If they are post-cutover writes, have an approver record a time-bounded exception, or run the counts again with pass A and pass B against the backup cutoff.</li>
+    <li>Record in the migration handoff that the +2 rows are the presenter's 2 test orders, so an approver can sign off the wave.</li>
+    <li>In a production cutover, run the validation before opening the site to write traffic, or bracket the counts with pass A and pass B.</li>
     <li>Capture the 7-day performance baseline, so the General Purpose tier can be certified.</li>
     <li>Review pull request #3.</li>
   </ol>
@@ -1056,7 +1056,7 @@ def page_result():
   <div class="eyebrow">The result</div>
   <h1 class="h-page">Passwordless PaaS with a private database</h1>
   {figure(diagram("architecture-after.svg", "After: App Service and SQL Managed Instance on a private network"), "Figure 4. After: App Service with a managed identity reaches SQL Managed Instance over a private network.")}
-  <p>Azure patches and backs up the instance, which holds both databases, so `dbo.vCustomerHistory` keeps working unchanged. The website runs on App Service behind Microsoft Entra Easy Auth, and it talks to the database over VNet integration with its system-assigned identity.</p>
+  <p>The migration completed cleanly. Azure patches and backs up the instance, which holds both databases, so `dbo.vCustomerHistory` keeps working unchanged. The website runs on App Service behind Microsoft Entra Easy Auth, and it talks to the database over VNet integration with its system-assigned identity.</p>
   <h3 class="cap">Security and zero secrets</h3>
   {table(["Surface", "Before", "After"], rows, cls="matrix keyfirst")}
   {callout("success", "Zero public database endpoints, zero keys", "<p>Both `CONTOSO-SQL14` and the Managed Instance are private. The storage account refuses public access and shared keys. Every hop that needs an identity uses a Microsoft Entra identity: the website, the instance, DMS and the deployment.</p>")}

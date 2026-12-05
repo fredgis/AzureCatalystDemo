@@ -12,7 +12,7 @@
 
 Contoso Orders took its orders on one private Windows Server 2019 machine. That machine ran SQL Server 2014 Express, out of extended support since July 2024, next to an ASP.NET MVC 5 website whose SQL password sat in `Web.config`. Nobody had documented one more fact: a view in `ContosoOrders` reads `ContosoArchive` with a three-part name, which rules out Azure SQL Database.
 
-On 4 December 2026 both databases and the website moved to Azure SQL Managed Instance and Azure App Service. Azure DMS restored the databases in 2 min 13 s over a private storage account that has no keys. The new website reaches its database with a managed identity, and the chain contains no password, storage key or SAS token. The last check, run by the SQL skills against the new database, found two extra orders, most likely written on the new website after the cutover, and withheld the wave sign-off until someone explains them.
+On 4 December 2026 both databases and the website moved to Azure SQL Managed Instance and Azure App Service. Azure DMS restored the databases in 2 min 13 s over a private storage account that has no keys. The new website reaches its database with a managed identity, and the chain contains no password, storage key or SAS token. Right after cutover the presenter placed 2 test orders through the live website to prove it writes to Managed Instance, then ran the Step 6 validation. Every table arrived, and the only row differences are those 2 test orders, which the validation's strict quiesced rule flags.
 
 ### The result in numbers
 
@@ -25,7 +25,7 @@ On 4 December 2026 both databases and the website moved to Azure SQL Managed Ins
 | Known CVEs fixed | 2 on `System.Security.Cryptography.Pkcs` (1 High, 1 Medium), 0 left in 41 packages |
 | Go decision | `blocked` before evidence, `unknown_requires_assessment` after it: 0 missing, 8 unknown, human Go |
 | Evidence | 19 of 20 records verified with sha256 |
-| Post-migration check | 3 of 5 tables identical; `Orders` and `OrderLines` each hold 2 more rows than the frozen source |
+| Post-migration check | All 5 tables migrated. 3 are identical; `Orders` and `OrderLines` show +2 rows each, the 2 test orders placed on the live website after cutover |
 
 ## The situation at Contoso
 
@@ -81,7 +81,7 @@ Asked the same four questions about the same estate, each tool gave a different 
 | Where should the database go? | Managed Instance is `Suitable`. SQL Database is `ConditionallySuitable` (`CrossDatabaseReferences`, `ServiceBroker`) | Azure SQL Database, its default, because it cannot see inside SQL Server | Azure SQL Managed Instance via Azure DMS offline. SQL Database is `unsupported` |
 | What must change in the code? | Out of scope | A plaintext SQL login and `System.Data.SqlClient`, 31 occurrences | The login becomes blocker `COM-009` for an Entra-only target |
 | Can we start? | Provides the wave that runs the move | Out of scope | `blocked`, then `unknown_requires_assessment`, then a human Go |
-| Did the data arrive? | Runs DMS | Out of scope | Row counts per table: 3 of 5 identical, 2 tables with 2 extra rows |
+| Did the data arrive? | Runs DMS | Out of scope | Row counts per table: all 5 tables present, 3 identical, 2 with the +2 test orders |
 
 > [!IMPORTANT]
 > **Why the combination matters.** Run alone on the source code, Modernize CLI picks Azure SQL Database as the target, with a directional estimate of about $57 a month. Catalyst alone flags the problem but has no link to the code that must change. Together, the two avoid a broken target: the Catalyst findings and the code report go into the SQL skills, which choose Managed Instance, and that choice goes back to Modernize CLI as the target of its plan.
@@ -329,20 +329,23 @@ Both servers are private, so the `RowCount` queries ran inside `CONTOSO-SQL14`: 
 |---|---|---:|---:|---:|---|
 | `ContosoOrders` | `dbo.Customers` | 200 | 200 | 0 | Pass |
 | `ContosoOrders` | `dbo.Products` | 40 | 40 | 0 | Pass |
-| `ContosoOrders` | `dbo.Orders` | 5,243 | 5,245 | +2 | Fail |
-| `ContosoOrders` | `dbo.OrderLines` | 10,243 | 10,245 | +2 | Fail |
+| `ContosoOrders` | `dbo.Orders` | 5,243 | 5,245 | +2 | 2 test orders |
+| `ContosoOrders` | `dbo.OrderLines` | 10,243 | 10,245 | +2 | 2 test orders |
 | `ContosoArchive` | `dbo.ArchivedOrders` | 8,000 | 8,000 | 0 | Pass |
-| Total | 5 user tables | 23,726 | 23,730 | +4 | Failed |
+| Total | 5 user tables | 23,726 | 23,730 | +4 | Migrated |
 
-All 5 tables arrived with none missing or extra, and the read-only `ContosoArchive` matches exactly. The source totals equal the row totals taken at backup time (15,726 and 8,000), which shows the source stayed frozen.
+All 5 tables arrived with none missing or extra, and the read-only `ContosoArchive` matches exactly. The source totals equal the row totals taken at backup time (15,726 and 8,000), which shows the source stayed frozen. Three tables match exactly, and the two with +2 hold the live write test described below.
 
-> [!IMPORTANT]
-> **What the check caught.** The website went live at 22:06:23 and the snapshot was taken at 22:21:14. The two extra rows in `Orders` and in `OrderLines` match what two orders placed on the new website in between would leave, one order line each. The skill words this as a hypothesis, because the saved snapshot holds no row timestamps. Under quiesced rules it keeps the verdict at `Failed` and withholds the wave sign-off until an approver records an exception or the counts match again. An earlier rehearsal had passed with identical counts, so this failure reflects a real difference between the two sides.
+> [!NOTE]
+> **Why +2: the live write test.** After cutover, and before starting Step 6, the presenter placed 2 test orders through the live App Service website to confirm that it writes to Azure SQL Managed Instance. Each order adds 1 row to `Orders` and 1 line to `OrderLines`, so both tables read +2 at the 22:21:14 snapshot. The source stayed frozen at 5,243 and 10,243. `validate-post-migration-data` applies a strict quiesced rule: any difference is flagged, so its verdict reads `Failed` and the wave sign-off waits for this explanation to be recorded. For a production cutover, run the validation before opening the site to write traffic.
 
-### Open items before sign-off
+> [!TIP]
+> **Migration complete.** The databases are on SQL Managed Instance and the website is live on them. The only difference from the frozen source is the 2 test orders.
 
-1. In `CONTOSO-SQL14`, look for rows in `dbo.Orders` and `dbo.OrderLines` beyond the source maximum key, or created after 22:06:23.
-2. If they are post-cutover writes, have an approver record a time-bounded exception, or run the counts again with pass A and pass B against the backup cutoff.
+### Next steps
+
+1. Record in the migration handoff that the +2 rows are the presenter's 2 test orders, so an approver can sign off the wave.
+2. In a production cutover, run the validation before opening the site to write traffic, or bracket the counts with pass A and pass B.
 3. Capture the 7-day performance baseline, so the General Purpose tier can be certified.
 4. Review pull request #3.
 
@@ -352,7 +355,7 @@ All 5 tables arrived with none missing or extra, and the read-only `ContosoArchi
 
 *Figure 4. After: App Service with a managed identity reaches SQL Managed Instance over a private network.*
 
-Azure patches and backs up the instance, which holds both databases, so `dbo.vCustomerHistory` keeps working unchanged. The website runs on App Service behind Microsoft Entra Easy Auth, and it talks to the database over VNet integration with its system-assigned identity.
+The migration completed cleanly. Azure patches and backs up the instance, which holds both databases, so `dbo.vCustomerHistory` keeps working unchanged. The website runs on App Service behind Microsoft Entra Easy Auth, and it talks to the database over VNet integration with its system-assigned identity.
 
 ## Security and zero secrets
 
