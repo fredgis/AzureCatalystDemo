@@ -63,7 +63,7 @@ p { margin: 0; }
 
 /* Header: the README banner, centred on a background that continues its edges. */
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.hero { display: flex; justify-content: center; background: linear-gradient(90deg, #f5f9fc 50%, #ddf1fb 50%); border-bottom: 1px solid var(--stroke); }
+.hero { display: flex; justify-content: center; background: linear-gradient(90deg, #040d1d 0%, #05142d 50%, #061c3d 100%); border-bottom: 1px solid #0c274d; }
 .hero-frame { position: relative; width: 100%; max-width: 960px; }
 .hero-banner { display: block; width: 100%; height: auto; }
 .status-strip { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 10px 18px; padding: 10px 24px; background: var(--surface); border-bottom: 1px solid var(--stroke); }
