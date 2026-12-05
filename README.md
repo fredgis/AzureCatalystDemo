@@ -126,7 +126,7 @@ Two sample deliverables sit in `docs/report/` and open inline inside the cockpit
 | Deliverable | Audience | Read online | Download PDF |
 |---|---|---|---|
 | **Migration report** *(5 December live run)* | Executive & technical summary: all 6 steps, architecture diagrams, `Web.config` / `Global.cs` diffs, `8 min 47 s` cutover and `23,814 / 23,814` validation | [docs/report/migration-report.md](docs/report/migration-report.md) | [migration-report.pdf](docs/report/migration-report.pdf) *(14 pages, A4)* |
-| **Global project migration plan** *(partner handover)* | Delivery partner taking execution ownership: `recommend-migration-path` output, 5-week Gantt schedule, 21-item prerequisite plan, Catalyst / Modernize CLI / DMS playbooks, ADRs, risks and rollback | [docs/report/migration-plan.md](docs/report/migration-plan.md) | [migration-plan.pdf](docs/report/migration-plan.pdf) *(14 pages, A4)* |
+| **Global project migration plan** *(partner handover)* | Delivery partner taking execution ownership (`CONTOSO-AZMIG-2026`): `recommend-migration-path` output, 4-week WBS & Gantt schedule, 21-item prerequisite plan, Catalyst / Modernize CLI / DMS playbooks, decisions, RAID risks and rollback | [docs/report/migration-plan.md](docs/report/migration-plan.md) | [migration-plan.pdf](docs/report/migration-plan.pdf) *(12 pages, A4)* |
 
 ---
 

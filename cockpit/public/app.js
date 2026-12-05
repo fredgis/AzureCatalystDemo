@@ -281,7 +281,7 @@ const REPORT_DOCS = {
     pdf: '/report/migration-plan.pdf',
     pdfDownload: 'Contoso-SQL2014-Global-Migration-Plan.pdf',
     mdDownload: 'Contoso-SQL2014-Global-Migration-Plan.md',
-    desc: 'Partner delivery handover plan: target recommendation, 5-week Gantt schedule, 21 prerequisites, Catalyst, Modernize CLI and DMS playbooks, decisions, risks and rollback.',
+    desc: 'Microsoft Solutions Partner delivery blueprint (CONTOSO-AZMIG-2026): governance & RACI, recommendation, 4-week WBS & Gantt, 21 prerequisites, cutover runbook, RAID risks and rollback.',
     emptyHint: 'Migration plan not available yet. Run python cockpit/tools/build-plan-pdf.py to generate it.',
   },
 };

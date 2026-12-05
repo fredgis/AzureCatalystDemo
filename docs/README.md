@@ -16,7 +16,7 @@ In short: everything you need to understand, prepare and run the "Contoso SQL 20
 | [07-progress.md](07-progress.md) | What is built and tested, what is left, the open risks |
 | [08-cutover-runbook.md](08-cutover-runbook.md) | Acceptance criteria, validation plan, rollback, evidence register |
 | [report/migration-report.md](report/migration-report.md) · [PDF](report/migration-report.pdf) | Sample project report from the 5 December 2026 live run (8 min 47 s cutover, 12 min 45 s freeze to validated, 23,814 rows matched, all 6 steps and diagrams) |
-| [report/migration-plan.md](report/migration-plan.md) · [PDF](report/migration-plan.pdf) | Global project migration plan for a delivery partner (recommendation output, 5-week Gantt schedule, 21 prerequisites, Catalyst / Modernize CLI / DMS playbooks, ADRs, risks and rollback) |
+| [report/migration-plan.md](report/migration-plan.md) · [PDF](report/migration-plan.pdf) | Global project migration plan (`CONTOSO-AZMIG-2026`) for a Microsoft Solutions Partner: governance/RACI, recommendation output, 4-week WBS & Gantt schedule, 21 prerequisites, Catalyst / Modernize CLI / DMS runbooks, RAID risks and rollback |
 | [adr/](adr/) | Architecture decisions, one per file (0001 region, 0002 VM sizes, 0003 private network, 0004 free SQL MI, 0005 Modernize on the PC, 0006 tenant governance, 0007 appliance without the Azure agent, 0008 website code repositories, 0009 Catalyst by script) |
 
 ## Conventions
