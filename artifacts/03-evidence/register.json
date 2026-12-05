@@ -3,7 +3,7 @@
     "id": "COM-001",
     "title": "Establish the exact source SQL Server version, build, edition, operating system and hosting location, and verify them against the selected path's support floor.",
     "blocking": true,
-    "state": "proven",
+    "state": "open",
     "evidence": [],
     "expected": null
   },
@@ -11,12 +11,12 @@
     "id": "COM-002",
     "title": "Complete a database-feature and instance-object inventory, including blockers, logins, jobs, credentials, linked servers, server configuration, encryption and application dependencies.",
     "blocking": true,
-    "state": "signoff",
+    "state": "proven",
     "evidence": [
       "EV-001",
       "EV-002"
     ],
-    "expected": "Presenter sign-off in the approval step of the wave"
+    "expected": null
   },
   {
     "id": "COM-003",
@@ -56,11 +56,11 @@
     "id": "COM-006",
     "title": "Inventory TDE, backup encryption, Always Encrypted and key dependencies; establish certificate/key custody and restore procedures before data movement.",
     "blocking": true,
-    "state": "na",
+    "state": "signoff",
     "evidence": [
       "EV-010"
     ],
-    "expected": null
+    "expected": "Presenter sign-off in the approval step of the wave"
   },
   {
     "id": "COM-007",

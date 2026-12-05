@@ -1,14 +1,14 @@
-> **Migration prerequisite plan — Azure SQL Managed Instance — Modern DMS Offline**
-> **`blocked`** · `1` blocker(s) missing · `16` blocker(s) unknown · `0` blocker(s) reported
-> Prerequisite KB **`v1.11`** · path **`P23`** · target **`Azure SQL Managed Instance`** · evaluated **`2026-12-04T20:08:31Z`**
+> **Migration prerequisite plan — Azure SQL Managed Instance: Modern DMS Offline**
+> **`unknown_requires_assessment`** · `0` blocker(s) missing · `18` blocker(s) unknown · `0` blocker(s) reported
+> Prerequisite KB **`v1.11`** · path **`P23`** · target **`Azure SQL Managed Instance`** · evaluated **`2026-12-05T12:39:02Z`**
 
-Blocked: the website's SQL logins must move to managed identity for the Entra-only target (COM-009), and 16 blocking items are still unknown. This plan does not select or change the path.
+Not ready for a go decision: no blocker is known missing, but 18 blocking prerequisites are unknown, and the plan cannot reach `ready` until they are assessed.
 
 **🧩 Route**
 
 | | |
 | --- | --- |
-| Method path | `P23` — `Azure SQL Managed Instance — Modern DMS Offline` |
+| Method path | `P23` — Azure SQL Managed Instance — Modern DMS Offline |
 | Target family | `Azure SQL Managed Instance` |
 | Platform overlays | none |
 
@@ -16,104 +16,132 @@ Blocked: the website's SQL logins must move to managed identity for the Entra-on
 
 | Area | Confirmed | Reported | Missing | Unknown | Not applicable |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Common | 1 | 0 | 1 | 10 | 0 |
+| Common | 0 | 0 | 0 | 12 | 0 |
 | P23 | 0 | 0 | 0 | 8 | 1 |
-| Total | 1 | 0 | 1 | 18 | 1 |
+| **Total** | **0** | **0** | **0** | **20** | **1** |
 
-Reported items: none. Evidence records: none. Every confirmed row rests on an inherited Advisor fact, which is a stated fact, not an Azure-side check.
+No prerequisite is confirmed. Nothing was verified, and the Advisor's self-reported flags do not count as evidence.
 
 **📋 Prerequisites**
 
 | Area | Prerequisite | Status | Blocking | Owner | Evidence required | Official source |
 | --- | --- | --- | :---: | --- | --- | --- |
-| Common | COM-001 — Source version, build, edition, OS and location | ✅ confirmed | yes | SQL platform owner | Sanitized inventory export and version/build query | SQL Server migration overview |
-| Common | COM-002 — Feature and instance-object inventory | ❓ unknown | yes | Database architect | Assessment export plus signed exception list | Create an Azure SQL assessment |
-| Common | COM-003 — Target region, tier, sizing and capacity | ❓ unknown | yes | Azure/Fabric platform owner | Approved sizing record and quota/capacity evidence | Azure SQL deployment options |
-| Common | COM-004 — Least-privilege source and target roles | ❓ unknown | yes | Security owner | Sanitized role assignment and database permission export | Azure RBAC best practices |
-| Common | COM-005 — Routing, DNS and firewall validation | ❓ unknown | yes | Network owner | Timestamped connectivity tests from each required hop | Azure Architecture Framework — network security |
-| Common | COM-006 — Encryption and key inventory (conditional) | ❓ unknown | yes | Security and DBA owners | Certificate metadata, protected escrow reference and test-restore evidence; never private keys | SQL Server encryption |
+| Common | COM-001 — Exact source version, build, edition, OS and location against the support floor | ❓ unknown | yes | SQL platform owner | Sanitized inventory export and version/build query | SQL Server migration overview |
+| Common | COM-002 — Database-feature and instance-object inventory | ❓ unknown | yes | Database architect | Assessment export plus signed exception list | Create an Azure SQL assessment |
+| Common | COM-003 — Target subscription, region, tier, capacity and limits | ❓ unknown | yes | Azure/Fabric platform owner | Approved sizing record and quota/capacity evidence | Azure SQL deployment options |
+| Common | COM-004 — Least-privilege source, target and Azure roles | ❓ unknown | yes | Security owner | Sanitized role assignment and permission export | Azure RBAC best practices |
+| Common | COM-005 — End-to-end routing, DNS and firewall validation | ❓ unknown | yes | Network owner | Timestamped connectivity tests from each hop | Azure Architecture Framework — network security |
+| Common | COM-006 — Encryption and key inventory (conditional) | ❓ unknown | yes | Security and DBA owners | Certificate metadata, escrow reference, test-restore evidence | SQL Server encryption |
 | Common | COM-007 — Performance baseline and change rate | ❓ unknown | yes | Performance owner | Query Store/DMV baseline and measured transfer test | Query Store best practices |
-| Common | COM-008 — Downtime, RPO and RTO agreed | ❓ unknown | yes | Business and service owners | Approved cutover acceptance criteria | Reliability in the Azure Well-Architected Framework |
-| Common | COM-009 — Application connections and switch sequence | ❌ missing | yes | Application owner | Sanitized dependency map and owner-approved switch plan | Azure SQL connectivity troubleshooting |
-| Common | COM-010 — Validation plan | ❓ unknown | yes | Test lead | Approved test plan, expected results and sign-off roles | Monitor and tune SQL Server performance |
-| Common | COM-011 — Rollback plan | ❓ unknown | yes | Migration lead | Rehearsed rollback runbook and signed decision matrix | SQL Server backup and restore |
-| Common | COM-012 — Owners and evidence register | ❓ unknown | no | Migration PM | Action register and evidence index | Operational Excellence checklist |
-| P23 | P23-001 — Target managed instance provisioned | ❓ unknown | yes | Azure migration engineer | `az sql mi show` returning `Succeeded`, with tier, vCores and subnet recorded | Create an Azure SQL Managed Instance |
-| P23 | P23-002 — Compatibility assessment, zero blocking findings | ❓ unknown | yes | Database architect | Assessment report with zero blocking findings; instance-object scripts verified on target | SQL Server to Azure SQL MI migration overview |
-| P23 | P23-003 — Source sysadmin and target roles | ❓ unknown | yes | Security owner | `IS_SRVROLEMEMBER('sysadmin')` returning 1; role assignment list for the migration identity | Migrate databases at scale using Azure PowerShell and CLI |
-| P23 | P23-004 — One backup per file on SMB or Blob | ❓ unknown | yes | Storage owner | `RESTORE HEADERONLY` showing one set per file; share ACL or storage IAM export | Migrate databases at scale using Azure PowerShell and CLI |
-| P23 | P23-005 — Self-hosted runtime for an on-prem SMB share (conditional) | ❓ unknown | yes | Network owner | Runtime Running in the DMS blade; `Test-NetConnection` results for TCP 443 and 445 | Self-hosted integration runtime for SQL Server migrations |
-| P23 | P23-006 — Microsoft.DataMigration provider registered | ❓ unknown | yes | Azure migration engineer | `registrationState` returning `Registered` | Migrate databases at scale using Azure PowerShell and CLI |
-| P23 | P23-007 — TDE certificate migration (conditional) | ➖ not applicable | yes | Database architect | Applies only if a database is TDE-protected; TDE is not enabled | Migrate databases at scale using Azure PowerShell and CLI |
-| P23 | P23-008 — Outage window sized from migration start | ❓ unknown | yes | Business owner | Signed change request and dry-run restore duration | Supported database migration scenarios |
-| P23 | P23-009 — Self-hosted runtime auto-update (recommended) | ❓ unknown | no | Platform engineer | Auto-update setting export showing enabled and scheduled | Self-hosted integration runtime — Recommendations |
+| Common | COM-008 — Downtime, RPO, RTO and go/no-go authority | ❓ unknown | yes | Business and service owners | Approved cutover acceptance criteria | Reliability in the Azure Well-Architected Framework |
+| Common | COM-009 — Connection, driver and application dependency inventory | ❓ unknown | yes | Application owner | Sanitized dependency map and owner-approved switch plan | Azure SQL connectivity troubleshooting |
+| Common | COM-010 — Technical and business validation | ❓ unknown | yes | Test lead | Approved test plan, expected results and sign-off roles | Monitor and tune SQL Server performance |
+| Common | COM-011 — Rollback method and decision point | ❓ unknown | yes | Migration lead | Rehearsed rollback runbook and signed decision matrix | SQL Server backup and restore |
+| Common | COM-012 — Owner and evidence register for every gap | ❓ unknown | no | Migration PM | Action register and evidence index | Operational Excellence checklist |
+| P23 | P23-001 — Target Managed Instance provisioned with tier, vCores and subnet | ❓ unknown | yes | Azure migration engineer | `az sql mi show` returning `provisioningState: Succeeded` | Create an Azure SQL Managed Instance |
+| P23 | P23-002 — Compatibility assessment with zero blocking findings | ❓ unknown | yes | Database architect | Assessment report with zero blocking findings; instance-object scripts applied | SQL Server to Azure SQL Managed Instance migration overview |
+| P23 | P23-003 — Source `sysadmin` and target Contributor/Reader roles | ❓ unknown | yes | Security owner | `IS_SRVROLEMEMBER` or `HAS_PERMS_BY_NAME` check; `az role assignment list` | Migrate databases at scale using Azure PowerShell and CLI |
+| P23 | P23-004 — One backup per file on SMB share or Blob container | ❓ unknown | yes | Storage owner | `RESTORE HEADERONLY` output; share ACL or storage IAM export | Migrate databases at scale using Azure PowerShell and CLI |
+| P23 | P23-005 — Dedicated self-hosted integration runtime (conditional on SMB) | ❓ unknown | yes | Network owner | Runtime Running status; `Test-NetConnection` results for TCP 443 and 445 | Self-hosted integration runtime for SQL Server migrations |
+| P23 | P23-006 — `Microsoft.DataMigration` provider registered | ❓ unknown | yes | Azure migration engineer | `registrationState` returns `Registered` | Migrate databases at scale using Azure PowerShell and CLI |
+| P23 | P23-007 — TDE certificate migrated (conditional on TDE) | ➖ not applicable | yes | Database architect | `sys.certificates` check on the target | Migrate databases at scale using Azure PowerShell and CLI |
+| P23 | P23-008 — Outage window sized from migration start | ❓ unknown | yes | Business owner | Signed change request; dry-run restore duration | Supported database migration scenarios |
+| P23 | P23-009 — Integration runtime auto-update (recommended) | ❓ unknown | no | Platform engineer | Auto-update setting export | Self-hosted integration runtime for database migrations — Recommendations |
 
 **🚧 Blocking actions**
 
-1. ❌ COM-009 — Move the website's SQL login to managed identity and confirm the data-access library supports Entra authentication. Evidence: dependency map and owner-approved switch plan.
-2. ❓ COM-002 — Run the feature and instance-object inventory, including logins and jobs. Evidence: assessment export and signed exceptions.
-3. ❓ COM-003 — Confirm Sweden Central availability, size the tier and capacity. Evidence: sizing record and quota evidence.
-4. ❓ COM-004 — Assign target roles: Contributor on instance and storage, Reader on resource group. Evidence: role export.
-5. ❓ COM-005 — Test routing and DNS from the migration runtime. Evidence: timestamped connectivity tests.
-6. ❓ COM-006 — Inventory backup encryption and Always Encrypted; TDE is off.
-7. ❓ COM-007 — Capture the performance baseline. Evidence: Query Store/DMV baseline.
-8. ❓ COM-008 — Agree RPO and RTO against the offline method; rehearse the 1-hour window.
-9. ❓ COM-010 — Define the validation plan with sign-off roles.
-10. ❓ COM-011 — Define and rehearse the rollback plan.
-11. ❓ P23-001 — Provision the target managed instance with tier, vCores and subnet.
-12. ❓ P23-002 — Run the compatibility assessment and clear blocking findings.
-13. ❓ P23-003 — Assign target-side roles; source sysadmin is Advisor-reported only.
-14. ❓ P23-004 — Verify backup layout and storage access; test the Blob upload.
-15. ❓ P23-005 — Confirm the backup landing zone; an SMB share needs a self-hosted runtime.
-16. ❓ P23-006 — Register the Microsoft.DataMigration provider.
-17. ❓ P23-008 — Sign the outage change and run a timed dry run.
+1. COM-001 — Record the exact build, edition and OS; settle whether Express is a supported DMS source (SQL platform owner).
+2. COM-002 — Run the feature and instance-object inventory, including logins by type, jobs, credentials and linked servers (database architect).
+3. COM-003 — Size the target tier and vCores, and confirm Managed Instance and DMS availability in Sweden Central (Azure platform owner).
+4. COM-004 — Grant and export Contributor on the instance and storage and Reader on the resource group (security owner).
+5. COM-005 — Test routing and DNS from the DMS runtime and keep timestamped results (network owner).
+6. COM-006 — Confirm backup encryption and Always Encrypted status; TDE is off (security and DBA owners).
+7. COM-007 — Capture a 7-day baseline with change rate and a measured transfer test (performance owner).
+8. COM-008 — Agree RPO and RTO in writing and test them against the offline method (business owner).
+9. COM-009 — Inventory connection strings and move the website SQL login to managed identity before cutover (application owner).
+10. COM-010 — Write the technical and business validation plan with sign-off roles (test lead).
+11. COM-011 — Write the rollback runbook with the last reversible point and decision deadline, then rehearse it (migration lead).
+12. P23-001 — Provision the target Managed Instance and record tier, vCores and subnet with `az sql mi show` (Azure migration engineer).
+13. P23-002 — Run the compatibility assessment to zero blocking findings and resolve the Catalyst TraceFlags warning (database architect).
+14. P23-003 — Evidence the source `sysadmin` check and the target Contributor and Reader assignments (security owner).
+15. P23-004 — Choose SMB or Blob staging, keep one backup per file, and prove the Blob upload path (storage owner).
+16. P23-005 — If SMB is chosen, install the dedicated integration runtime and prove TCP 443 and 445 (network owner).
+17. P23-006 — Register `Microsoft.DataMigration` and show `Registered` (Azure migration engineer).
+18. P23-008 — Sign the change request that starts the outage at migration start, backed by a dry run (business owner).
 
 **❓ Remaining unknowns**
 
-- Performance baseline not measured; General Purpose is indicated, not certified — COM-007, COM-003.
-- Blob HTTPS upload untested, speed unmeasured. The Advisor holds the DMS gate here, but no P23 row carries it.
-- Backup landing zone not stated — decides whether a self-hosted runtime is needed (P23-005, P23-009).
-- Target-side roles not stated — COM-004, P23-003.
-- Network and DNS not validated — COM-005.
-- RPO and RTO not verified against the method — COM-008.
-- 1-hour Sunday cutover window not rehearsed — P23-008.
-- Largest database is a band (UNDER_150_GB); the 6 MB remark is free text — COM-003.
-- Sweden Central availability not verified (`regionAvailabilityConfirmed=false`) — COM-003.
-- 17 logins, types not stated; DMS skips Windows logins unless enabled — COM-002.
-- Catalyst TraceFlags warning unresolved — COM-002, P23-002.
-- No P23 edition or version floor in the bundle; Express and SQL Server 2014 are taken as the Advisor's gate result — COM-001.
-- Source build number not given — COM-001.
-- SQL Server 2014 ESU enrolment unknown; outside the bundled rows (Advisor notes ESU Year 3 ends 13 July 2027).
-- Entra support in the data-access library (System.Data.SqlClient) not verified — COM-009.
-- Website hosting target not named; this plan covers the database only.
-- Advisor control plane is `azure-migrate` while the path runs through DMS; the bundle adds no P23 control-plane rows.
-- Cutover owner, validation and rollback not defined — COM-009, COM-010, COM-011, COM-012.
-- Local OS environment access in the data-access code not evaluated.
+- `source_edition` EXPRESS — not established as a supported DMS source. The KB gives no version, build or OS floor for P23, so `source_version` SQL2014 and `source_os` also stay unknown (COM-001, P23-002).
+- `target_tier` General Purpose — indicated but not sized; no performance baseline exists (COM-003, P23-001).
+- `largest_database_size_gb` — only the band UNDER_150_GB was given; a gigabyte figure is needed (COM-003).
+- `target_region` Sweden Central — named, but regional availability of Managed Instance and DMS is unverified (COM-003).
+- `database_count` 2 — carried, but the KB gives no numeric Managed Instance limit to test it against (COM-003).
+- `target_permissions` — Contributor on the instance and storage and Reader on the resource group are not stated (COM-004, P23-003, P23-006).
+- `network_path_status` and `dns_status` — routing and DNS from the DMS runtime are not validated (COM-005).
+- `feature_inventory_status` — the named dependencies are not an inventory, and the Catalyst TraceFlags warning is open (COM-002, P23-002).
+- `instance_object_inventory_status` — 17 logins of unstated type, plus jobs, credentials and linked objects, are not inventoried (COM-002).
+- `performance_baseline_status` and `peak_change_rate` — nothing was measured (COM-007).
+- `rpo` and `rto` — stated by the business but not checked against the offline method; the one-hour Sunday window is unrehearsed (COM-008, P23-008).
+- `authentication_model` MIXED_AUTH — the Advisor states the SQL login must move to managed identity under the Entra-only policy, but no typed remediation answer exists (COM-009).
+- `application_cutover_owner` — not named (COM-009, COM-012).
+- `validation_plan_status` and `rollback_plan_status` — not stated (COM-010, COM-011).
+- Backup encryption and Always Encrypted — TDE is off, but these are not stated, so the COM-006 condition cannot be shown false.
+- `dms_backup_landing_zone` — SMB share or Blob container not chosen; it decides whether the integration runtime applies (P23-005, P23-009).
+- `blob_https_reachability` UNKNOWN — the upload path to Blob is untested and transfer speed is unmeasured (P23-004).
+- P23-001 — the Advisor reports the target Managed Instance as not provisioned, but only in free text, so the row stays unknown until verified.
 
 **🧾 Assumptions and inherited Advisor facts**
 
-- Non-interactive run: no question was put to the user; unanswered fields are UNKNOWN and listed under questionsAsked in the JSON.
-- The Advisor output is context, not proof. Its source facts (SQL2014, Express, Windows, on-prem, 2 databases) are inherited as stated.
-- Inherited, not verified: sysadmin available (source only), TDE not enabled, mixed SQL authentication, OFFLINE downtime, Sweden Central named.
-- Entra-only policy on the target is firm (Advisor assumption), so mixed authentication requires remediation.
-- `DMS (offline)` with an Azure SQL Managed Instance target resolves uniquely to P23; dms_migration_mode is OFFLINE.
-- Both databases migrate to one managed instance (Advisor assumption); no CLR; SIMPLE recovery needs no log chain for offline DMS.
-- The website stays on ASP.NET MVC 5 and .NET Framework 4.7.2; no framework upgrade.
-- No overlay applies: P27 is AVS-only.
-- Smart Bulk Copy (P22) is not selected. It is an archived community sample, not an Azure service or supported runtime.
+- Path resolved to P23: target `Azure SQL Managed Instance` with method `Azure DMS (offline)` matches only P23's alias. No disambiguation question was needed.
+- Non-interactive run: no question was put to the user. Facts not inherited stay UNKNOWN and appear in the JSON `questionsAsked` with their UNKNOWN effect. Answering them could change the verdict.
+- A row fed by several questions is confirmed only when every applicable answer satisfies it. Any unknown makes it unknown; any missing makes it missing.
+- `tde_status` is known (TDE off), but COM-006 also needs backup-encryption and Always Encrypted inventory, which no question asks. COM-006 stays unknown.
+- No row is confirmed. No verified evidence record was supplied, and the Advisor's self-reported flags (`dependenciesToolConfirmed` true, `performanceMeasured` false) confirm nothing.
+- The KB states no version, edition or OS floor for P23 and no numeric Managed Instance database limit. The Advisor's "documented from SQL Server 2008" caveat is outside the KB and is not used.
+- The Advisor's `controlPlane` `azure-migrate` is carried. No P23 prerequisite depends on it, and the assessment path P28 is not selected.
+- No platform overlay applies. P27 is required only for an AVS-hosted SQL Server.
+- Advisor versions (knowledge base and decision rules v3.15) are the Advisor's own lines. The prerequisite KB is v1.11; the schema line is 1.0.
+- This plan asserts no Azure-side verification, no architect approval and no target selection.
+
+Inherited from the Advisor (provisional, confidence low) — carried, not re-asked:
+
+- `source_version` SQL2014 — carried; no KB floor for P23.
+- `source_edition` EXPRESS — carried; Express as a DMS source is an open item.
+- `source_os` WINDOWS_SERVER_2012_OR_LATER — carried; no KB OS floor.
+- `source_location` ON_PREM — carried; matches the on-premises case in P23-005.
+- `database_count` 2 — carried; no numeric KB limit.
+- `target_region` Sweden Central — named only; availability unverified.
+- `tier` General Purpose — indicated, not sized (not convertible).
+- `size` UNDER_150_GB — band only (not convertible).
+- `source_permissions` SYSADMIN_AVAILABLE — source sysadmin carried; target not stated.
+- `downtime` OFFLINE — carried as `downtime_tolerance`; window fit unproven.
+- `authentication` MIXED_AUTH — carried as mixed; remediation expected but not typed.
+- `performance` null — not measured (not convertible).
+- `feature_dependencies` — named, not an inventory (not convertible).
+- `ancillary_services` NONE_CONFIRMED — not an inventory (not convertible).
+- `rpo` — requirement only (not convertible).
+- `rto` — requirement only (not convertible).
+- `tde_status` TDE_NOT_ENABLED — carried; P23-007 not applicable.
+- `recovery_model` SIMPLE — carried; not consumed by P23.
+- `log_chain_status` CHAIN_BROKEN — converted to `backup_chain_status` MISSING; not consumed by P23.
+- `blob_https_reachability` UNKNOWN — converted to `blob_https_status` UNKNOWN; staging route untested.
+- `method` Azure DMS (offline) — exact P23 alias; `dms_migration_mode` not asked.
+- `controlPlane` azure-migrate — carried; no P23 dependency.
+- `targetAvailabilityDuringSync` not-present — carried; consistent with offline.
+- `businessCutoverDowntime` total-migration-time — carried; outage starts at migration start (P23-008).
 
 **➡️ Next actions**
 
-1. Run the HTTPS upload test to Azure Blob at the largest database size and record transfer speed.
-2. Move the website's SQL login to managed identity and confirm Entra support in the data-access library (COM-009).
-3. Confirm the backup landing zone, SMB share or Blob (P23-004, P23-005, P23-009).
-4. Provision the target managed instance (P23-001), then run the compatibility assessment (P23-002).
-5. Assign source and target roles and keep the export (COM-004, P23-003).
-6. Test network and DNS from the migration runtime; confirm Sweden Central and size the tier (COM-005, COM-003).
-7. Capture the performance baseline; inventory features, instance objects and logins (COM-007, COM-002).
-8. Rehearse the timed offline DMS cutover against the 1-hour window; sign the outage change (P23-008, COM-008).
-9. Define validation, rollback and cutover owner; register Microsoft.DataMigration (COM-010, COM-011, COM-009, COM-012, P23-006).
-10. Rerun this plan with the recorded answers so each unknown can be resolved.
+1. Record the exact SQL Server build, edition and OS, and confirm whether Express is a supported DMS backup source (COM-001, P23-002). The bundled KB cannot settle this.
+2. Provision the target Managed Instance with tier, vCores and subnet recorded (P23-001). Then capture the 7-day performance baseline and size the tier (COM-003, COM-007).
+3. Grant the migration account Contributor on the instance and storage and Reader on the resource group, and export the role assignments (P23-003, COM-004).
+4. Register `Microsoft.DataMigration` and show `Registered` (P23-006). Run the Blob HTTPS upload test at the largest database size and record transfer speed (P23-004).
+5. Choose SMB share or Blob for backup staging. If SMB, install the dedicated integration runtime and prove TCP 443 and 445 (P23-005, P23-009).
+6. Run the compatibility assessment to zero blocking findings, resolve the Catalyst TraceFlags warning, and complete the feature and instance-object inventory (P23-002, COM-002).
+7. Inventory the logins by type and move the website SQL login to managed identity before cutover. Name the application cutover owner (COM-009, COM-012).
+8. Agree RPO and RTO in writing. Rehearse the offline DMS run, timed from migration start against the one-hour window (COM-008, P23-008).
+9. Confirm routing and DNS from the DMS runtime (COM-005). Write the validation (COM-010) and rollback (COM-011) plans, and confirm backup encryption and Always Encrypted status (COM-006).
+10. Re-run this plan with the answers and verified evidence records. The verdict can move only when the unknowns are settled.
 
 **🔗 Official source register**
 
@@ -133,5 +161,5 @@ Reported items: none. Evidence records: none. Every confirmed row rests on an in
 - [SQL Server to Azure SQL Managed Instance migration overview](https://learn.microsoft.com/en-us/data-migration/sql-server/managed-instance/overview) — verified 2026-08-13
 - [Migrate databases at scale using Azure PowerShell and CLI](https://learn.microsoft.com/en-us/azure/dms/migration-dms-powershell-cli) — verified 2026-08-13
 - [Self-hosted integration runtime for SQL Server migrations](https://learn.microsoft.com/en-us/data-migration/sql-server/self-hosted-integration-runtime) — verified 2026-08-13
-- [Supported database migration scenarios](https://learn.microsoft.com/en-us/azure/dms/resource-scenario-status) — verified 2026-08-13
 - [Self-hosted integration runtime for database migrations — Recommendations](https://learn.microsoft.com/en-us/data-migration/sql-server/self-hosted-integration-runtime#recommendations) — verified 2026-08-13
+- [Supported database migration scenarios](https://learn.microsoft.com/en-us/azure/dms/resource-scenario-status) — verified 2026-08-13

@@ -1,0 +1,18 @@
+{
+  "cutoverAt": "2026-12-05T13:55:20Z",
+  "instance": "fgicat-sqlmi-pl7gxq",
+  "websiteAccess": {
+    "principal": "fgicat-orders-pl7gxq",
+    "rights": "ContosoOrders: read, write, execute; ContosoArchive: read",
+    "authentication": "Active Directory Managed Identity"
+  },
+  "websiteHealth": {
+    "status": "ok",
+    "webHost": "Azure App Service",
+    "dbServer": "fgicat-sqlmi-pl7gxq.9793e8ce4a95.database.windows.net",
+    "dbEngine": "Azure SQL Managed Instance",
+    "dbVersion": "12.0.2000.8",
+    "isAzure": true
+  },
+  "websiteOnline": true
+}

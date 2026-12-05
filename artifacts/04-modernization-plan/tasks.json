@@ -3,74 +3,77 @@
   "description": "Tasks template for modernization plan. Generate this file alongside plan.md to track individual migration tasks.",
   "tasks": [
     {
-      "type": "transform",
-      "id": "001-transform-migration-sql-login-to-sqlmi-managed-identity",
-      "description": "Migrate ContosoOrders data access from a SQL login with a password to Azure SQL Managed Instance using the App Service managed identity.",
-      "reason": "The target SQL Managed Instance (fgicat-sqlmi-pl7gxq) accepts Microsoft Entra authentication only, so the SQL login and its password cannot be used. The password in Web.config must be removed.",
-      "requirements": "Target: Azure SQL Managed Instance fgicat-sqlmi-pl7gxq. Authentication: system-assigned managed identity of the App Service, using Microsoft.Data.SqlClient with Authentication=Active Directory Managed Identity. Replace System.Data.SqlClient usages in App_Code\\OrdersRepository.cs. Remove the SQL login password from ContosoOrders\\Web.config and keep no secret in the repository. The connection string is named ContosoOrders and is provided by App Service at runtime. Keep the existing pages, the /Home/Health JSON endpoint, all current queries and stored procedure calls, and the cross-database three-part-name query to ContosoArchive working on SQL Managed Instance. Keep ASP.NET MVC 5 on .NET Framework 4.7.2; do not upgrade the framework.",
-      "environmentConfiguration": "Azure SQL Managed Instance: fgicat-sqlmi-pl7gxq (Microsoft Entra authentication only). Database: ContosoOrders. Connection string name: ContosoOrders (provided by App Service at runtime). Existing Azure resources; do not create or change infrastructure.",
-      "status": "success",
-      "taskSummary": "Migrated data access to Microsoft.Data.SqlClient 6.0.2 with Authentication=Active Directory Managed Identity. Replaced System.Data.SqlClient in App_Code/OrdersRepository.cs; queries, usp_CreateOrder, dbo.vCustomerHistory and ContosoArchive three-part-name query unchanged. Removed contoso_app login and password from Web.config ContosoOrders connection string. Added binding redirects (MSB3247). Framework kept on v4.7.2, MVC 5.3.0 unchanged. Build passed via MSBuild (VS 2022 Build Tools, Release). No test project exists, so passUnitTests is not verified. Commit baf1142. Summary: 001-transform-migration-sql-login-to-sqlmi-managed-identity/modernization-summary.md.",
+      "type": "setupBaseline",
+      "id": "000-setup-baseline",
+      "status": "failed",
+      "summary": "Frozen behavior spec created (19 test cases TC-WEB-001..019, infra-decision-table, testdata) in ContosoOrders/test/test-cases, committed as 7d29fd3. MSBuild Restore/Rebuild (Debug, .NET Framework 4.7.2) succeeded. No unit test project exists, so passUnitTests cannot be true. No Azure command was run.",
+      "failureReason": "passUnitTests is false: the repository has no unit test project, so zero unit tests exist and none run.",
+      "successCriteriaStatus": {
+        "passBuild": "true",
+        "generateNewUnitTests": false,
+        "passUnitTests": "false"
+      },
+      "description": "Establish the modernization baseline for ContosoOrders before any change is made.",
+      "reason": "Integration tests are part of this plan, so a frozen baseline is required to compare behavior before and after the change.",
+      "requirements": "Snapshot the ContosoOrders source folder (snapshotFolder: ContosoOrders) and operate on the snapshot. Capture the current pages (Home Index, Create order, History, /Home/Health JSON) as the frozen test specification. Record the infra-decision-table: real Azure SQL Managed Instance fgicat-sqlmi-pl7gxq, reached with Microsoft Entra managed identity, for every database call. Do not mock the database. Infrastructure is not provisioned or changed by this plan.",
+      "dependencies": [],
       "successCriteria": {
         "passBuild": "true",
         "passUnitTests": "true"
-      },
-      "successCriteriaStatus": {
-        "passBuild": "true",
-        "passUnitTests": "false"
-      },
+      }
+    },
+    {
+      "type": "transform",
+      "id": "001-transform-sql-managed-identity",
+      "description": "Move ContosoOrders database access from a SQL login and password to Azure SQL Managed Instance with managed identity.",
+      "reason": "The SQL login and password in Web.config are a 2014-era credential. The target instance fgicat-sqlmi-pl7gxq accepts Microsoft Entra authentication only, so the application must authenticate with its App Service managed identity.",
+      "requirements": "Target: Azure SQL Managed Instance fgicat-sqlmi-pl7gxq (existing; do not create or change infrastructure). Keep ASP.NET MVC 5 on .NET Framework 4.7.2; no framework upgrade. Keep the data access shape in App_Code/OrdersRepository.cs (ADO.NET style, same methods and results). Replace System.Data.SqlClient with Microsoft.Data.SqlClient and use Authentication=Active Directory Managed Identity through the App Service system-assigned managed identity. Remove the SQL login and password from ContosoOrders/Web.config; keep the connection string named ContosoOrders without any secret. App Service supplies the ContosoOrders connection string at runtime, so the repository must contain no password, key, or secret. Keep the cross-database view dbo.vCustomerHistory and ContosoArchive.dbo.ArchivedOrders working on the managed instance. Keep the existing pages and the /Home/Health JSON endpoint with the same response fields.",
       "skills": [
         {
           "name": "migration-azure-sql-database",
           "location": "builtin"
-        },
-        {
-          "name": "migration-managed-identity",
-          "location": "builtin"
         }
       ],
-      "dependencies": []
-    },
-    {
-      "type": "security",
-      "id": "002-security-cve-remediation",
-      "description": "Scan all project dependencies for known CVEs and remediate any identified vulnerabilities before deployment.",
-      "reason": "Every modernization plan includes CVE remediation so the modernized application is free of known vulnerabilities.",
-      "requirements": "Upgrade vulnerable dependencies to the minimum patched version. If a CVE fix requires a major version upgrade, document the affected dependency, the current version, the upgraded major version, and the breaking change risk. Keep ASP.NET MVC 5 on .NET Framework 4.7.2; do not upgrade the framework. Verify that the project builds and all tests pass after remediation.",
-      "environmentConfiguration": "Runtime: .NET Framework 4.7.2. Build tool: MSBuild.",
-      "status": "success",
-      "taskSummary": "Scanned 41 packages with GitHub Advisory Database (NuGet API unreachable). Two advisories (CVE-2026-84008 high, CVE-2026-70162 medium) affected System.Security.Cryptography.Pkcs 8.0.1, pulled transitively by Microsoft.Data.SqlClient 6.0.2. Added direct reference to Pkcs 8.0.2 in ContosoOrders.csproj. Post-fix scan reported 0 issues. No major-version upgrades. Framework kept on .NET Framework 4.7.2 and MVC 5. Release build via MSBuild passed. No test project exists, so passUnitTests is not verified. Report: 002-security-cve-remediation/final-cve-report.json.",
+      "dependencies": [],
       "successCriteria": {
         "passBuild": "true",
         "passUnitTests": "true"
-      },
-      "successCriteriaStatus": {
-        "passBuild": "true",
-        "passUnitTests": "false"
-      },
-      "cveReport": "002-security-cve-remediation\\final-cve-report.json",
-      "skills": [
-        {
-          "name": "validate-cves-and-fix",
-          "location": "builtin"
-        }
-      ],
+      }
+    },
+    {
+      "type": "integrationTest",
+      "id": "002-integrationTest",
+      "description": "Build integration tests for migrated Azure services and run post-migration verification",
+      "reason": "Verify that the migrated application reaches Azure SQL Managed Instance with managed identity and that every page still works.",
+      "requirements": "Run against the real Azure SQL Managed Instance fgicat-sqlmi-pl7gxq (Real mode) using the frozen baseline from 000-setup-baseline. Verify /Home/Health returns status ok, isAzure true, and dbEngine Azure SQL Managed Instance when running on App Service. Verify the dashboard loads, a new order can be created through usp_CreateOrder, and the customer history shows archived and current orders through the cross-database view. Resource ID or subscription and resource group are recorded in ./infra/infra-config.md when provided.",
       "dependencies": [
-        "001-transform-migration-sql-login-to-sqlmi-managed-identity"
+        "000-setup-baseline",
+        "001-transform-sql-managed-identity"
       ]
     },
     {
+      "type": "security",
+      "id": "003-security-cve-remediation",
+      "description": "Scan ContosoOrders dependencies for known CVEs and remediate them before deployment.",
+      "reason": "Security compliance is required in every modernization plan.",
+      "requirements": "Use skill validate-cves-and-fix (builtin). Scan all NuGet dependencies of ContosoOrders.csproj, including Microsoft.Data.SqlClient. Upgrade vulnerable dependencies to the minimum patched version; if a fix needs a major upgrade, document the dependency, versions, and breaking-change risk. Keep .NET Framework 4.7.2. Verify the build and unit tests pass after remediation. Do not store any secret in the repository.",
+      "dependencies": [
+        "001-transform-sql-managed-identity"
+      ],
+      "successCriteria": {
+        "passBuild": "true",
+        "passUnitTests": "true"
+      }
+    },
+    {
       "type": "deployment",
-      "id": "003-deployment-appservice",
-      "description": "Deploy the migrated ContosoOrders application to the existing Azure App Service (Windows).",
-      "reason": "The user requested migration of ContosoOrders to Azure App Service (Windows).",
-      "requirements": "Deploy the application code to the existing Azure App Service (Windows). Do not create or change infrastructure: the App Service and the SQL Managed Instance already exist. Enable the system-assigned managed identity on the App Service if it is not already enabled, and make sure the identity has access to the SQL Managed Instance. Configure the App Service connection string named ContosoOrders at runtime; do not store any password in the repository. Verify that the pages load and that the /Home/Health JSON endpoint responds.",
-      "environmentConfiguration": "Azure App Service (Windows) and Azure SQL Managed Instance fgicat-sqlmi-pl7gxq. Existing resources; do not create or change infrastructure.",
-      "resourceStatus": "existing",
-      "targetAzureService": "appservice",
+      "id": "004-deployment-appservice",
+      "description": "Deploy ContosoOrders to the existing Azure App Service (Windows) with managed identity access to Azure SQL Managed Instance.",
+      "reason": "The target hosting for this migration is Azure App Service on Windows.",
+      "requirements": "Deploy to the existing Azure App Service (Windows). Enable the system-assigned managed identity on the App Service and grant it access to Azure SQL Managed Instance fgicat-sqlmi-pl7gxq through Microsoft Entra. Provide the connection string named ContosoOrders as an App Service connection string at runtime, without a password. Do not create or change infrastructure; no IaC files are generated. Keep the /Home/Health endpoint reachable for the demo.",
+      "resourceStatus": "Existing: App Service (Windows) and Azure SQL Managed Instance fgicat-sqlmi-pl7gxq already exist. Do not create or change them.",
       "deploymentTool": "bicep",
-      "status": "skipped",
-      "taskSummary": "Skipped by user instruction. The deploy phase publishes the website to the existing App Service after the database switch-over. No Azure commands were run.",
+      "targetAzureService": "appservice",
       "skills": [
         {
           "name": "azcli-appservice-deploy",
@@ -78,7 +81,8 @@
         }
       ],
       "dependencies": [
-        "002-security-cve-remediation"
+        "002-integrationTest",
+        "003-security-cve-remediation"
       ]
     }
   ],
@@ -86,7 +90,7 @@
     "planName": "to-azure",
     "projectName": "ContosoOrders",
     "language": "dotnet",
-    "createdAt": "2026-12-04T21:27:22+01:00",
+    "createdAt": "2026-12-05T13:58:07\u002B01:00",
     "version": "1.0"
   }
 }

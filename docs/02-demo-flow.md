@@ -1,6 +1,6 @@
 # The demo flow
 
-In short: 6 steps, about 35 minutes. The SQL skills step in at steps 3 and 6.
+In short: 6 steps (live cutover in **12 min 45 s** from freeze to validated, with **8 min 47 s** of downtime; full narrated presentation in about 15 to 25 minutes using replays for long commands). The SQL skills step in at steps 3, 5 (Go) and 6.
 
 Three windows on screen: the cockpit (the common thread), the Azure portal (Catalyst) and the terminal (Copilot CLI and Modernize CLI).
 

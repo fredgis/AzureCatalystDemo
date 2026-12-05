@@ -7,7 +7,7 @@
     "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
     "tool": "Azure Catalyst Azure SQL assessment",
     "toolVersion": null,
-    "reference": "artifacts/03-input/recommend-profile.json sha256:de628ce92b6f4810441017c0dc11b8f081e8ed6faba424ea634ca5bce44f4cb1",
+    "reference": "artifacts/03-input/recommend-profile.json sha256:f1482910e8f6e3efc55f4346f7ffbd1fe2bd666842da00ba1a9d6f1080fc251b",
     "supports": [
       "COM-002",
       "P23-002"
@@ -17,11 +17,11 @@
     "id": "EV-002",
     "type": "instance_object_inventory",
     "status": "verified",
-    "collectedAt": "2026-12-04T18:59:43Z",
+    "collectedAt": "2026-12-05T11:23:21Z",
     "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
     "tool": "Azure Catalyst discovery + DBA interview",
     "toolVersion": null,
-    "reference": "artifacts/03-input/recommend-profile.json sha256:de628ce92b6f4810441017c0dc11b8f081e8ed6faba424ea634ca5bce44f4cb1",
+    "reference": "artifacts/03-input/recommend-profile.json sha256:f1482910e8f6e3efc55f4346f7ffbd1fe2bd666842da00ba1a9d6f1080fc251b",
     "supports": [
       "COM-002",
       "P23-002"
@@ -31,11 +31,11 @@
     "id": "EV-003",
     "type": "code_analysis",
     "status": "verified",
-    "collectedAt": "2026-12-04T18:20:02Z",
+    "collectedAt": "2026-12-05T11:17:51Z",
     "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
     "tool": "Modernize CLI assess (step 2)",
     "toolVersion": null,
-    "reference": "artifacts/02-code-insights/repos/contoso-orders/report.json sha256:274d30252fda5430f67782760f47093b4b33cfd9102d8ee6d88305fb92e06278",
+    "reference": "artifacts/02-code-insights/repos/contoso-orders/report.json sha256:2d6668f966acfc17dd9f4ec4381a0f6d082f334eeb83512d1bd6d2088d64097a",
     "supports": [
       "COM-009"
     ]
@@ -195,7 +195,7 @@
     "status": "verified",
     "collectedAt": "2026-12-04T10:49:08Z",
     "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
-    "tool": "Log Replay Service with the instance managed identity",
+    "tool": "Azure DMS (offline) with the instance managed identity",
     "toolVersion": null,
     "reference": "artifacts/runs/2026-12-04_1256/05-restore.json sha256:025f23ae955ef630531d0c015c8a27d5138f49deabfb4efacf4ef7dd5e2831f3",
     "supports": [
@@ -247,12 +247,12 @@
   {
     "id": "EV-019",
     "type": "application_switch_plan",
-    "status": "verified",
-    "collectedAt": "2026-12-04T19:36:57Z",
+    "status": "reported",
+    "collectedAt": "2026-12-05T12:07:34Z",
     "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
     "tool": "Modernize CLI, plan execute (step 4)",
     "toolVersion": null,
-    "reference": "artifacts/04-modernization-plan/tasks.json sha256:3d751765079c893f2f87b758cf5f0108e4c4e03a17724af879765d3d3c9c7077",
+    "reference": "artifacts/04-modernization-plan/tasks.json sha256:3c86c3713f4b6954026194baaaa095cc8ac28e06fac98cd2bbdbd930c3185d28",
     "supports": [
       "COM-009"
     ]
@@ -261,11 +261,11 @@
     "id": "EV-020",
     "type": "cutover_runbook",
     "status": "reported",
-    "collectedAt": "2026-12-04T09:40:52Z",
+    "collectedAt": "2026-12-05T10:37:42Z",
     "origin": "Demo scripts on the demo environment (demo.ps1), output kept in the repository",
     "tool": "Document in the repository",
     "toolVersion": null,
-    "reference": "docs/08-cutover-runbook.md sha256:69367451f7a0e37df08c692eb3d5dba0701bc6b929eeb8690159909b6205e3e6",
+    "reference": "docs/08-cutover-runbook.md sha256:de6e715ca5a1dffdc49a1bb8d71029e9900219f304a3f96a4e1f9d505658bb83",
     "supports": [
       "COM-008",
       "COM-010",

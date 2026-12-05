@@ -1,8 +1,8 @@
 # Contoso Orders: input of recommend-migration-path
 
-Built by `scripts/build-input.ps1` at 2026-12-04T19:59:43Z from the outputs of steps 1 and 2 and from the customer's answers, nothing else. Each part says where it comes from; what nobody measured is listed at the end.
+Built by `scripts/build-input.ps1` at 2026-12-05T12:23:21Z from the outputs of steps 1 and 2 and from the customer's answers, nothing else. Each part says where it comes from; what nobody measured is listed at the end.
 
-## Step 1: discovered by Azure Catalyst (project contoso-catalyst, read at 2026-12-04T19:59:43Z)
+## Step 1: discovered by Azure Catalyst (project contoso-catalyst, read at 2026-12-05T12:23:21Z)
 
 - Server CONTOSO-SQL14: Windows Server 2019 Server Datacenter (10.0.17763), 2 cores, 3.9 GB of memory.
 - SQL Server instance MSSQLSERVER on CONTOSO-SQL14: version SQL Server 2014 (build 12.3.6024.0), Express Edition (64-bit). Support status: OutOfSupport, extended security updates: Unknown. 2 user databases, 12 MB of user data, 17 logins, 2 logical CPUs, max server memory not capped (default setting), clustered: false, high availability: false.
@@ -15,7 +15,7 @@ Built by `scripts/build-input.ps1` at 2026-12-04T19:59:43Z from the outputs of s
 - Database `ContosoArchive` (Catalyst recommends Azure SQL Managed Instance for the PaaSPreferred and PaaSCentric strategies): Azure SQL Database: ConditionallySuitable (Issue: ServiceBroker). Azure SQL Managed Instance: Suitable.
 - Database `ContosoOrders` (Catalyst recommends Azure SQL Managed Instance for the PaaSPreferred and PaaSCentric strategies): Azure SQL Database: ConditionallySuitable (Issue: ServiceBroker; Issue: CrossDatabaseReferences). Azure SQL Managed Instance: Suitable.
 
-## Step 2: found by the Modernize CLI in the code (analysis of 2026-12-04 19:19 UTC, `artifacts/02-code-insights/repos/contoso-orders/report.json`)
+## Step 2: found by the Modernize CLI in the code (analysis of 2026-12-05 12:17 UTC, `artifacts/02-code-insights/repos/contoso-orders/report.json`)
 
 - Application ContosoOrders: C#, .NET Framework 4.7.2, built with MSBuild.
 - SQL database connection detected (potential, 1 occurrence): `ContosoOrders\Web.config`.

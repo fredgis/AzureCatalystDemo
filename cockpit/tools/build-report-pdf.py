@@ -1,19 +1,21 @@
 """Builds the printable migration report (docs/report/migration-report.pdf).
 
-A4, about 15 pages: editorial cover, executive summary, the full six-step story of the live run
-of 4 December 2026, the Before / During / After diagrams, the validation result and the evidence
-index. The page is plain HTML and CSS rendered by Microsoft Edge through Playwright, with the
-vector diagrams of docs/media embedded at their native aspect ratio.
+A4, 14 pages: editorial cover, executive summary, the full six-step story of the live cutover of
+5 December 2026 (discovery and assessment: 4 December), the Before / During / After diagrams, the
+validation result and the evidence index. The page is plain HTML and CSS rendered by Microsoft Edge
+through Playwright, with the vector diagrams of docs/media embedded at their native aspect ratio.
 
     python cockpit/tools/build-report-pdf.py
     python cockpit/tools/build-report-pdf.py --preview <folder>    (also writes one PNG per page, needs PyMuPDF)
 
 The numbers of the run are an embedded snapshot (the artifacts of steps 5 and 6 move to
 artifacts/runs/ when the demo is reset). check_snapshot() compares the snapshot with the artifacts
-that are still present, so a report never drifts from the run it describes.
+that are still present (05-*.json, 06-validation-script.json, the prerequisite plans, the evidence
+register and the Live CLI run times), so a report never drifts from the run it describes.
 """
 import argparse
 import base64
+import datetime
 import html
 import json
 import pathlib
@@ -34,30 +36,37 @@ STEP_TOOL = {1: "catalyst", 2: "modernize", 3: "skills", 4: "modernize", 5: "cat
 STEP_NAMES = {1: "Discover", 2: "Read the code", 3: "Decide", 4: "Adapt the code", 5: "Migrate", 6: "Check"}
 TOOL_NAMES = {"catalyst": "Azure Catalyst", "modernize": "Modernize CLI", "skills": "SQL skills"}
 
+URL_CATALYST = "https://learn.microsoft.com/en-us/azure/migrate/migrate-services-overview?view=migrate"
+URL_MODERNIZE = "https://learn.microsoft.com/en-us/azure/developer/github-copilot-app-modernization/overview"
+URL_SKILLS = "https://github.com/microsoft/microsoft-sql/tree/main/plugins/microsoft-sql-migration"
+
 # Snapshot of the live run (UTC). check_snapshot() verifies it against artifacts/ when they are present.
 RUN = {
-    "frozenAt": "2026-12-04T21:28:20Z",
-    "backupAt": "2026-12-04T21:29:35Z",
-    "dbCreatedAt": "2026-12-04T21:53:16Z",
-    "restoredAt": "2026-12-04T21:57:19Z",
-    "cutoverAt": "2026-12-04T22:06:23Z",
-    "snapshotAt": "2026-12-04T22:21:14Z",
+    "frozenAt": "2026-12-05T13:46:33Z",
+    "backupAt": "2026-12-05T13:49:07Z",
+    "dbCreatedAt": "2026-12-05T13:50:28Z",
+    "restoredAt": "2026-12-05T13:52:07Z",
+    "cutoverAt": "2026-12-05T13:55:20Z",
+    "snapshotAt": "2026-12-05T13:59:18Z",
     "miVersion": "12.0.2000.8",
+    # Seconds between artifact timestamps: freeze to backup, backup to restore, freeze to cutover, freeze to snapshot.
+    "seconds": {"backup": 154, "restore": 180, "window": 527, "validated": 765},
     "backups": {
-        "ContosoOrders": {"bytes": 3465216, "rows": 15726, "tables": 4, "lastLsn": "69000000030400001", "sha": "e68f148b0f94"},
-        "ContosoArchive": {"bytes": 3203072, "rows": 8000, "tables": 1, "lastLsn": "44000000007200001", "sha": "48131b5fe1bd"},
+        "ContosoOrders": {"bytes": 3465216, "rows": 15814, "tables": 4, "lastLsn": "73000000030400001", "sha": "1ed809bbd076"},
+        "ContosoArchive": {"bytes": 3203072, "rows": 8000, "tables": 1, "lastLsn": "45000000012800001", "sha": "fa6dca0f2b74"},
     },
     "rows": {  # table: (frozen source, SQL Managed Instance)
         "ContosoOrders.dbo.Customers": (200, 200),
         "ContosoOrders.dbo.Products": (40, 40),
-        "ContosoOrders.dbo.Orders": (5243, 5245),
-        "ContosoOrders.dbo.OrderLines": (10243, 10245),
+        "ContosoOrders.dbo.Orders": (5287, 5287),
+        "ContosoOrders.dbo.OrderLines": (10287, 10287),
         "ContosoArchive.dbo.ArchivedOrders": (8000, 8000),
     },
-    "baseline": {"confirmed": 1, "not_applicable": 1, "missing": 1, "unknown": 18},
-    "withEvidence": {"confirmed": 9, "not_applicable": 4, "missing": 0, "unknown": 8},
+    "baseline": {"confirmed": 0, "not_applicable": 1, "missing": 0, "unknown": 20},
+    "withEvidence": {"confirmed": 8, "not_applicable": 3, "missing": 0, "unknown": 10},
+    "evidence": {"verified": 18, "reported": 2},
     # Wall-clock seconds of the Live CLI runs (.state/cli-runs, local only).
-    "cli": {"assess": 33, "recommend": 419, "prerequisites": 488, "plan": 56, "execute": 422, "evidence": 765, "validate": 271},
+    "cli": {"assess": 39, "recommend": 435, "prerequisites": 467, "plan": 73, "execute": 315, "evidence": 495, "validate": 307},
 }
 
 
@@ -67,6 +76,11 @@ RUN = {
 def _json(rel):
     p = ARTIFACTS / rel
     return json.loads(p.read_text(encoding="utf-8-sig")) if p.exists() else None
+
+
+def _secs(start, end):
+    parse = lambda s: datetime.datetime.fromisoformat(s.replace("Z", "+00:00"))
+    return round((parse(end) - parse(start)).total_seconds())
 
 
 def check_snapshot():
@@ -83,6 +97,8 @@ def check_snapshot():
     cutover, valid = _json("05-cutover.json"), _json("06-validation-script.json")
     if freeze and backup and restore and cutover and valid:
         eq("freeze", freeze["frozenAt"], RUN["frozenAt"])
+        eq("freeze sessions", freeze["userSessionsOnDbs"], 0)
+        eq("freeze go verdict", freeze["go"]["verdict"], "unknown_requires_assessment")
         eq("backup time", backup["takenAt"], RUN["backupAt"])
         for db in backup["databases"]:
             want = RUN["backups"][db["name"]]
@@ -96,14 +112,30 @@ def check_snapshot():
         eq("cutover", cutover["cutoverAt"], RUN["cutoverAt"])
         eq("SQL MI version", cutover["websiteHealth"]["dbVersion"], RUN["miVersion"])
         eq("snapshot time", valid["checkedAt"], RUN["snapshotAt"])
+        eq("validation result", valid["result"], "Passed")
         eq("DMS database creation", valid["comparison"]["migratedAt"], RUN["dbCreatedAt"])
+        eq("seconds, freeze to backup", _secs(freeze["frozenAt"], backup["takenAt"]), RUN["seconds"]["backup"])
+        eq("seconds, backup to restore", _secs(backup["takenAt"], restore["restoredAt"]), RUN["seconds"]["restore"])
+        eq("seconds, freeze to cutover", _secs(freeze["frozenAt"], cutover["cutoverAt"]), RUN["seconds"]["window"])
+        eq("seconds, freeze to snapshot", _secs(freeze["frozenAt"], valid["checkedAt"]), RUN["seconds"]["validated"])
         seen = {}
         for db in valid["databases"]:
             for t in db["tables"]:
                 seen[f"{db['database']}.{t['table']}"] = (t["source"], t["target"])
         eq("validation tables", seen, RUN["rows"])
+        eq("validation total", sum(v[0] for v in seen.values()), sum(v[1] for v in seen.values()))
     else:
         skipped.append("steps 5 and 6 (artifacts moved to artifacts/runs/ by Reset)")
+
+    evidence = _json("03-evidence/evidence.json")
+    if evidence:
+        counts = {}
+        for rec in evidence:
+            counts[rec["status"]] = counts.get(rec["status"], 0) + 1
+        for status, want in RUN["evidence"].items():
+            eq(f"evidence {status}", counts.get(status, 0), want)
+    else:
+        skipped.append("03-evidence/evidence.json")
 
     for name, key in (("03-prerequisite-plan.json", "baseline"), ("03-prerequisite-plan-with-evidence.json", "withEvidence")):
         plan = _json(name)
@@ -359,7 +391,7 @@ CSS = r"""
   size: A4;
   margin: 23mm 17mm 20mm 17mm;
   @top-left { content: "CONTOSO ORDERS  \00B7  SQL SERVER 2014 TO AZURE"; width: 50%; font: 600 6.8pt "Segoe UI", sans-serif; letter-spacing: .09em; color: #616161; vertical-align: bottom; padding-bottom: 3mm; border-bottom: .6pt solid #d1d1d1; }
-  @top-right { content: "LIVE MIGRATION REPORT  \00B7  4 DECEMBER 2026"; width: 50%; font: 600 6.8pt "Segoe UI", sans-serif; letter-spacing: .09em; color: #616161; text-align: right; vertical-align: bottom; padding-bottom: 3mm; border-bottom: .6pt solid #d1d1d1; }
+  @top-right { content: "LIVE MIGRATION REPORT  \00B7  5 DECEMBER 2026"; width: 50%; font: 600 6.8pt "Segoe UI", sans-serif; letter-spacing: .09em; color: #616161; text-align: right; vertical-align: bottom; padding-bottom: 3mm; border-bottom: .6pt solid #d1d1d1; }
   @bottom-left { content: "Azure Catalyst  \00B7  Modernize CLI  \00B7  SQL migration skills"; font: 7pt "Segoe UI", sans-serif; color: #707070; vertical-align: top; padding-top: 4mm; }
   @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 600 7pt "Segoe UI", sans-serif; color: #424242; vertical-align: top; padding-top: 4mm; }
 }
@@ -510,6 +542,8 @@ h3.cap { font: 700 7.2pt var(--font); letter-spacing: .12em; text-transform: upp
 .card dl { margin: 0; }
 .card dt { font: 700 6.2pt var(--font); letter-spacing: .1em; text-transform: uppercase; color: var(--ink4); margin: 2mm 0 .4mm; }
 .card dd { margin: 0; font-size: 8.1pt; line-height: 1.42; color: var(--ink2); }
+.card dd.doc { font: 5.9pt/1.4 var(--mono); overflow-wrap: anywhere; }
+.card dd.doc a, a.lnk { color: var(--brand); text-decoration: underline; text-decoration-thickness: .4pt; }
 .finding { display: grid; grid-template-columns: 8mm 1fr; gap: 3mm; margin: 0 0 3.4mm; break-inside: avoid; }
 .finding .fn { width: 8mm; height: 8mm; display: grid; place-items: center; border-radius: 50%; background: var(--brand); color: #fff; font: 700 11pt/1 var(--display); }
 .finding h4 { font: 700 10pt/1.25 var(--display); color: var(--ink); margin: .3mm 0 .6mm; }
@@ -587,7 +621,7 @@ h3.cap { font: 700 7.2pt var(--font); letter-spacing: .12em; text-transform: upp
 .tbl.dense td { padding: .75mm 2.4mm; }
 .tbl.dense td:first-child { width: 62mm; }
 .tbl.files code { font-size: 6.8pt; }
-.fig.narrow { width: 82%; margin-left: auto; margin-right: auto; }
+.fig.narrow { width: 76%; margin-left: auto; margin-right: auto; }
 .fig.shot.narrow { width: 70%; }
 """
 
@@ -601,14 +635,14 @@ def page_cover(toc):
         ("Source", "CONTOSO-SQL14", "Windows Server 2019, SQL Server 2014 SP3 Express, IIS 10"),
         ("Target", "SQL Managed Instance and App Service", "fgicat-sqlmi-pl7gxq, fgicat-orders-pl7gxq"),
         ("Method", "Azure DMS offline", "Managed identity over private, keyless storage"),
-        ("Run", "4 December 2026", "Sweden Central, all times UTC"),
+        ("Run", "5 December 2026", "Sweden Central, all times UTC. Assessment on 4 December"),
     ]
     meta_html = "".join(f'<div><div class="mk">{k}</div><div class="mv">{esc(v)}</div><div class="ms">{esc(s)}</div></div>' for k, v, s in meta)
     kpis = (
-        kpi("2 min 13 s", "Azure DMS offline restore of both databases", "blue")
-        + kpi("38 min", "Freeze to live website, inside the 1 hour window", "teal")
-        + kpi("0", "Passwords, storage keys or SAS tokens left in the chain", "green")
-        + kpi("+2", "Test orders placed on the live site before the Step 6 validation", "purple")
+        kpi("3 min 00 s", "Azure DMS offline restore of both databases", "blue")
+        + kpi("8 min 47 s", "Offline window from freeze to live website", "teal")
+        + kpi("12 min 45 s", "Freeze to validated, under 15 minutes", "green")
+        + kpi("100%", "Row match on all 5 tables, 23,814 of 23,814 rows", "purple")
     )
     tools = "".join(f'<span class="cv-tool"><i style="background:{c}"></i>{n}</span>' for c, n in (("#0f6cbd", "Azure Catalyst"), ("#24292f", "GitHub Copilot Modernize CLI"), ("#037579", "Microsoft SQL migration skills")))
     toc_html = "".join(f"<div><b>{esc(pages)}</b>{esc(title)}</div>" for pages, title in toc)
@@ -625,34 +659,34 @@ def page_cover(toc):
   <div class="cv-meta">{meta_html}</div>
   <div class="cv-kpis">{kpis}</div>
   <div class="cv-toc">{toc_html}</div>
-  <div class="cv-foot"><div class="cv-tools">{tools}</div><div class="cv-note">Contoso is a fictional customer. The Azure resources and every number in this report come from the live run of 4 December 2026.</div></div>
+  <div class="cv-foot"><div class="cv-tools">{tools}</div><div class="cv-note">Contoso is a fictional customer. The Azure resources and every number in this report come from the live run of 5 December 2026, after discovery and assessment on 4 December.</div></div>
 </section>"""
 
 
 def page_summary():
     rows = [
-        ("Restore of both databases, Azure DMS offline", "2 min 13 s"),
-        ("Freeze to new website live", "38 min"),
-        ("Rows in the frozen source", "23,726 in 5 tables"),
+        ("Restore of both databases, Azure DMS offline", "3 min 00 s"),
+        ("Offline window, freeze to website live", "8 min 47 s"),
+        ("Freeze to validated", "12 min 45 s"),
+        ("Rows matched, source against target", "23,814 of 23,814 in 5 tables"),
         ("Credentials left anywhere", "0"),
         ("CVEs fixed, left in 41 packages", "2, 0"),
-        ("Go decision", "`blocked`, then `unknown_requires_assessment`, then a human Go"),
-        ("Evidence records verified", "19 of 20, with sha256"),
-        ("Tables migrated (3 identical, 2 with the +2 test orders)", "5 of 5"),
+        ("Go decision", "`unknown_requires_assessment`, 0 missing, then a human Go"),
+        ("Evidence records verified", "18 of 20, with sha256"),
     ]
     return f"""
 <section class="page">
   <div class="eyebrow">Executive summary</div>
-  <h1 class="h-page">A clean migration inside a 38 minute offline window</h1>
+  <h1 class="h-page">From freeze to validated in 12 min 45 s, with every row matching</h1>
   <p class="lead">Contoso Orders took its orders on one private Windows Server 2019 machine. That machine ran SQL Server 2014 Express, out of extended support since July 2024, next to an ASP.NET MVC 5 website whose SQL password sat in `Web.config`.</p>
-  <p>On 4 December 2026 both databases and the website moved to Azure SQL Managed Instance and Azure App Service. Azure DMS restored the databases in 2 min 13 s over a private storage account that has no keys. The new website reaches its database with a managed identity, and the chain contains no password, storage key or SAS token. Right after cutover the presenter placed 2 test orders through the live website to prove it writes to Managed Instance, then ran the Step 6 validation. Every table arrived, and the only row differences are those 2 test orders, which the validation's strict quiesced rule flags.</p>
+  <p>On 5 December 2026 both databases and the website moved to Azure SQL Managed Instance and Azure App Service. The old site froze at 13:46:33 and the new website went live at 13:55:20, an offline window of 8 min 47 s. Azure DMS restored the databases in 3 min 00 s over a private storage account that has no keys. The validation snapshot at 13:59:18 matched all 23,814 rows across the 5 tables with 0 difference. The new website reaches its database with a managed identity, and the chain contains no password, storage key or SAS token.</p>
 
   <div class="two two-wide-left mt">
     <div>
       <h3 class="cap" style="margin-top:0">Three findings that shaped the result</h3>
       <div class="finding"><div class="fn">1</div><div><h4>The deciding fact sat inside the database</h4><p>A cross-database view and Service Broker rule out Azure SQL Database. Modernize CLI, which cannot see inside SQL Server, defaulted to it. Catalyst raised the flag, the SQL skills made the decision, and Modernize CLI then planned for Managed Instance.</p></div></div>
       <div class="finding"><div class="fn" style="background:#037579">2</div><div><h4>No layer keeps a password</h4><p>The website signs in with its managed identity, Managed Instance accepts Entra only, DMS reads private storage with the instance's own identity, and 2 CVEs are patched.</p></div></div>
-      <div class="finding"><div class="fn" style="background:#5c2d91">3</div><div><h4>Step 6 confirmed the data and a live write test</h4><p>3 of 5 tables match exactly. `Orders` and `OrderLines` show +2 from 2 test orders the presenter placed on the live website after cutover, which the strict quiesced rule flags.</p></div></div>
+      <div class="finding"><div class="fn" style="background:#5c2d91">3</div><div><h4>Step 6 matched every row</h4><p>All 5 tables match, 23,814 of 23,814 rows. The skill still wants a second read pass before formal wave sign-off, because the target has accepted writes since cutover.</p></div></div>
     </div>
     <div>
       <h3 class="cap" style="margin-top:0">The result in numbers</h3>
@@ -715,28 +749,29 @@ def page_situation():
 
 
 def page_tools():
-    def card(tool, name, steps, sees, does, cannot):
+    def card(tool, name, steps, sees, does, cannot, url):
         return (
             f'<div class="card" style="--tc:{TOOL[tool]}"><h4>{esc(name)}</h4><div class="steps">{esc(steps)}</div><dl>'
-            f"<dt>Sees</dt><dd>{m(sees)}</dd><dt>Does</dt><dd>{m(does)}</dd><dt>Cannot do alone</dt><dd>{m(cannot)}</dd></dl></div>"
+            f"<dt>Sees</dt><dd>{m(sees)}</dd><dt>Does</dt><dd>{m(does)}</dd><dt>Cannot do alone</dt><dd>{m(cannot)}</dd>"
+            f'<dt>Documentation</dt><dd class="doc"><a href="{esc(url)}">{esc(url)}</a></dd></dl></div>'
         )
 
     cards = (
-        card("catalyst", "Azure Catalyst", "Azure Migrate · Steps 1 and 5", "Servers, SQL Server, databases, IIS, dependencies, performance and cost, with or without source code", "Assesses, plans waves and runs Azure DMS offline", "Read or change what the application code does with its connection")
-        + card("modernize", "Modernize CLI", "GitHub Copilot · Steps 2 and 4", "Source code in .NET, Java and JS/TS: `Web.config`, packages, OS calls, SQL authentication", "Rewrites it for Azure (managed identity, secrets, framework upgrades) and opens pull requests", "See servers, IIS or anything inside SQL Server")
-        + card("skills", "SQL migration skills", "Copilot plugin · Steps 3, 5 and 6", "Nothing on their own. They read what the other two produced, plus the customer's answers", "Pick target and method, check prerequisites before Go, compare data after cutover", "Discover an estate or change a line of code")
+        card("catalyst", "Azure Catalyst", "Azure Migrate · Steps 1 and 5", "Servers, SQL Server, databases, IIS, dependencies, performance and cost, with or without source code", "Assesses, plans waves and runs Azure DMS offline", "Read or change what the application code does with its connection", URL_CATALYST)
+        + card("modernize", "Modernize CLI", "GitHub Copilot · Steps 2 and 4", "Source code in .NET, Java and JS/TS: `Web.config`, packages, OS calls, SQL authentication", "Rewrites it for Azure (managed identity, secrets, framework upgrades) and opens pull requests", "See servers, IIS or anything inside SQL Server", URL_MODERNIZE)
+        + card("skills", "SQL migration skills", "Copilot plugin · Steps 3, 5 and 6", "Nothing on their own. They read what the other two produced, plus the customer's answers", "Pick target and method, check prerequisites before Go, compare data after cutover", "Discover an estate or change a line of code", URL_SKILLS)
     )
     rows = [
         ["Where should the database go?", f'{pill("Managed Instance Suitable", "ok")} {pill("SQL Database ConditionallySuitable", "warn")}', f'{pill("Azure SQL Database", "err")} its default; it cannot see the instance', f'{pill("SQL Managed Instance", "ok")} via DMS offline. SQL Database `unsupported`'],
-        ["What must change in the code?", "Out of scope", "A plaintext SQL login and `System.Data.SqlClient`, 31 occurrences", "The login becomes blocker `COM-009` for an Entra-only target"],
-        ["Can we start?", "Provides the wave that runs the move", "Out of scope", f'{pill("blocked", "err")} then {pill("unknown_requires_assessment", "warn")}, then a human Go'],
-        ["Did the data arrive?", "Runs DMS", "Out of scope", "Row counts per table: all 5 tables present, 3 identical, 2 with the +2 test orders"],
+        ["What must change in the code?", "Out of scope", "A plaintext SQL login and `System.Data.SqlClient`, 31 occurrences", "Tracks the website's connection strings as open item `COM-009` for an Entra-only target"],
+        ["Can we start?", "Provides the wave that runs the move", "Out of scope", f'{pill("unknown_requires_assessment", "warn")} with 0 missing, then a human Go'],
+        ["Did the data arrive?", "Runs DMS", "Out of scope", "Row counts per table: all 5 tables identical, 23,814 of 23,814 rows"],
     ]
     return f"""
 <section class="page">
   <div class="eyebrow">Why three tools</div>
   <h1 class="h-page">Each tool sees what the other two miss</h1>
-  <p class="lead">Azure Catalyst sees and migrates what runs in production. GitHub Copilot Modernize CLI reads and transforms source code. The Microsoft SQL migration skills decide and prove.</p>
+  <p class="lead"><a class="lnk" href="{URL_CATALYST}">Azure Catalyst</a> sees and migrates what runs in production. <a class="lnk" href="{URL_MODERNIZE}">GitHub Copilot Modernize CLI</a> reads and transforms source code. The <a class="lnk" href="{URL_SKILLS}">Microsoft SQL migration skills</a> decide and prove.</p>
   <div class="cards3 mt">{cards}</div>
   <h3 class="cap">What each one said about the same estate</h3>
   {table(["Question", "Azure Catalyst", "Modernize CLI", "SQL skills"], rows, cls="keyfirst")}
@@ -751,18 +786,18 @@ def page_overview():
         ("1. Discover", "Azure Catalyst", "Inventory, Azure SQL assessment `contoso-orders-sql-sql`, wave plan"),
         ("2. Read the code", "Modernize CLI", "Code report with 5 findings"),
         ("3. Decide", "SQL skills", "Recommendation and baseline prerequisite plan"),
-        ("4. Adapt the code", "Modernize CLI", "Plan `to-azure`, two successful tasks, pull request #3"),
+        ("4. Adapt the code", "Modernize CLI", "Plan `to-azure`, two successful tasks, pull request #3 (4 December)"),
         ("5. Migrate", "SQL skills, then Catalyst and DMS", "Go decision, freeze, backups, restore, cutover"),
         ("6. Check", "SQL skills", "Row count validation report"),
     ]
     runs = [
-        ("2", "Modernize CLI assess", "modernize", "assess", "33 s"),
-        ("3", "recommend-migration-path", "skills", "recommend", "7 min"),
-        ("3", "prerequisite plan, baseline", "skills", "prerequisites", "8 min"),
-        ("4", "Modernize CLI plan", "modernize", "plan", "56 s"),
-        ("4", "Modernize CLI execute", "modernize", "execute", "7 min"),
-        ("5", "prerequisite plan with evidence", "skills", "evidence", "12 min 45 s"),
-        ("6", "validate-post-migration-data", "skills", "validate", "4 min 31 s"),
+        ("2", "Modernize CLI assess", "modernize", "assess", "39 s"),
+        ("3", "recommend-migration-path", "skills", "recommend", "7 min 15 s"),
+        ("3", "prerequisite plan, baseline", "skills", "prerequisites", "7 min 47 s"),
+        ("4", "Modernize CLI plan", "modernize", "plan", "1 min 13 s"),
+        ("4", "Modernize CLI execute", "modernize", "execute", "5 min 15 s"),
+        ("5", "prerequisite plan with evidence", "skills", "evidence", "8 min 15 s"),
+        ("6", "validate-post-migration-data", "skills", "validate", "5 min 7 s"),
     ]
     top = max(RUN["cli"].values())
     chart = "".join(
@@ -770,17 +805,17 @@ def page_overview():
         for s, label, tool, key, t in runs
     )
     tl = [
-        ("19:02", "t-catalyst", "The Azure SQL assessment `contoso-orders-sql-sql` is ready", False),
-        ("19:19", "t-modernize", "Modernize CLI starts reading the code at tag `legacy-2014`", False),
-        ("19:59", "t-skills", "`recommend-migration-path` starts and settles on Managed Instance via DMS offline", False),
-        ("20:08", "t-skills", "The first prerequisite plan says `blocked`", False),
-        ("20:27", "t-modernize", "Modernize CLI plans `to-azure`, then executes it from 20:29", False),
-        ("20:53", "t-skills", "The evidence register feeds a second plan: `unknown_requires_assessment`", False),
-        ("21:28", "t-catalyst", "**Freeze.** The old site shows a maintenance page", True),
-        ("21:29", "t-catalyst", "Checksummed backups land in private storage", False),
-        ("21:53", "t-catalyst", "DMS creates both databases on SQL Managed Instance", False),
-        ("22:06", "t-catalyst", "**The new website goes live** on Azure SQL Managed Instance", True),
-        ("22:21", "t-skills", "Row count snapshot for Step 6, 15 minutes after cutover", False),
+        ("19:02", "t-catalyst", "The day before (4 December), the Azure SQL assessment `contoso-orders-sql-sql` is ready", False),
+        ("12:17", "t-modernize", "Modernize CLI starts reading the code at tag `legacy-2014`", False),
+        ("12:23", "t-skills", "`recommend-migration-path` starts and settles on Managed Instance via DMS offline", False),
+        ("12:38", "t-skills", "The first prerequisite plan says `unknown_requires_assessment`, 0 missing", False),
+        ("12:57", "t-modernize", "Modernize CLI plans `to-azure` again, then executes it from 13:02", False),
+        ("13:36", "t-skills", "The evidence register feeds the Go plan: `unknown_requires_assessment`, 10 unknown", False),
+        ("13:46", "t-catalyst", "**Freeze.** The old site shows a maintenance page", True),
+        ("13:49", "t-catalyst", "Checksummed backups land in private storage", False),
+        ("13:52", "t-catalyst", "DMS has both databases Online on SQL Managed Instance", False),
+        ("13:55", "t-catalyst", "**The new website goes live** on Azure SQL Managed Instance", True),
+        ("13:59", "t-skills", "Row count snapshot for Step 6: 23,814 = 23,814", False),
     ]
     tl_html = "".join(f'<li class="{c}{" big" if big else ""}"><div class="tm">{t}</div><div class="tx">{m(x)}</div></li>' for t, c, x, big in tl)
     return f"""
@@ -791,7 +826,7 @@ def page_overview():
   {table(["Step", "Tool", "Produces"], [[a, b, c] for a, b, c in steps], cls="keyfirst")}
   <h3 class="cap">Where the tool time went in this run <span style="text-transform:none;letter-spacing:0;font-weight:500">(the stage plan budgets 35 minutes)</span></h3>
   <div class="chart">{chart}</div>
-  <h3 class="cap">4 December 2026, in UTC</h3>
+  <h3 class="cap">5 December 2026, in UTC</h3>
   <ul class="timeline">{tl_html}</ul>
 </section>"""
 
@@ -812,7 +847,7 @@ def page_step1():
     return f"""
 <section class="page">
   {step_head(1, "Discover what runs in production", "Catalyst starts from the running estate. Its appliance reads the server over WinRM and SQL and sends metadata out over HTTPS.")}
-  {strip([("Tool", "Azure Catalyst"), ("Reads", "`CONTOSO-SQL14` through the appliance"), ("Produces", "Inventory, Azure SQL assessment, wave plan"), ("Ready", "19:02")])}
+  {strip([("Tool", "Azure Catalyst"), ("Reads", "`CONTOSO-SQL14` through the appliance"), ("Produces", "Inventory, Azure SQL assessment, wave plan"), ("Ready", "19:02 on 4 December")])}
   <p>The project `contoso-catalyst` lives in resource group `FGI-CATALYSTDEMO`. The appliance `CONTOSO-APPL` (10.10.2.10) sits in the customer network and reads `CONTOSO-SQL14` (10.10.1.10). It was installed with the Physical scenario, so it runs without the Azure guest agent, like a machine at a customer site.</p>
   <h3 class="cap">What Catalyst discovered</h3>
   {table(["Layer", "Discovered", "Measured details"], inv, cls="keyfirst")}
@@ -846,8 +881,8 @@ def page_step2():
     return f"""
 <section class="page">
   {step_head(2, "Read the code", "Modernize CLI scanned the website exactly as it runs on the old server: tag `legacy-2014` (commit `349b9cc`) in an isolated git worktree, never `main`.")}
-  {strip([("Tool", "Modernize CLI v1.0.95"), ("Reads", "`contoso-orders` at tag `legacy-2014`"), ("Produces", "Code report, 5 findings"), ("Ready", "19:20")])}
-  <p>The command was `modernize assess --source . --format markdown` with Claude Haiku 5.5. The assessment task took 28 s, the wrapper 33 s. The report finds <strong>no mandatory blocker</strong>, 2 potential issues and 3 optional ones, and rates the effort Medium.</p>
+  {strip([("Tool", "Modernize CLI v1.0.95"), ("Reads", "`contoso-orders` at tag `legacy-2014`"),   ("Produces", "Code report, 5 findings"), ("Ready", "12:17 on 5 December")])}
+    <p>The command was `modernize assess --source . --format markdown` with Claude Haiku 5.5. The assessment task took 29 s, the wrapper 39 s. The report finds <strong>no mandatory blocker</strong>, 2 potential issues and 3 optional ones, and rates the effort Medium.</p>
   <h3 class="cap">Cloud readiness findings</h3>
   {table(["Finding", "Criticality", "Count", "Where"], findings, ["", "", "num", ""], cls="keyfirst")}
   <h3 class="cap">The connection string it flags, as it ships in the 2014 code</h3>
@@ -863,24 +898,24 @@ def page_step3():
     decisions = [
         ["Target", f'{pill("Azure SQL Managed Instance", "ok")} General Purpose indicated', "Managed PaaS is the stated model, and Managed Instance supports the cross-database view and Service Broker"],
         ["Method", f'{pill("Azure DMS offline", "ok")} orchestrated by the Catalyst waves (`controlPlane: azure-migrate`)', "Fits the 1 hour Sunday window and needs no FULL recovery model and no log chain"],
-        ["Best alternative", "SQL Server on Azure VM via DMS offline", "Wins only if \"no OS or server to manage\" is withdrawn or the Blob upload path fails"],
-        ["Ruled out as target", pill("Azure SQL Database: unsupported", "err"), "Cross-database view and Service Broker on both databases"],
-        ["Ranked below or set aside", "SQL database in Fabric (`unknown_requires_assessment`), Azure VMware Solution, Arc-enabled SQL MI, SQL Server container, Arc in-place (`excluded_by_preference`)", "No requirement asks for them"],
+        ["Best alternative", "SQL Server on Azure VM via native backup and restore", "Wins only if the Blob upload path is blocked or \"no OS or server to manage\" is withdrawn"],
+        ["Ruled out as target", pill("SQL Database and Fabric: unsupported", "err"), "Cross-database view and Service Broker on both databases, and Service Broker again on Fabric"],
+        ["Set aside", "Azure VMware Solution, Arc-enabled SQL MI, SQL Server container, Arc in-place (`excluded_by_preference`)", "No requirement asks for them"],
         ["Ruled out as method", "MI Link, Log Replay Service, DMS online", "SQL Server 2014 is below 2016 and Express is not supported by MI Link. Both databases use the SIMPLE recovery model, so there is no log chain"],
     ]
     base = prereq_statuses("03-prerequisite-plan.json")
     return f"""
 <section class="page">
   {step_head(3, "Decide with the SQL skills", "The skills take what Steps 1 and 2 produced and what Contoso answered, and turn it into a target, a method and a checklist.")}
-  {strip([("Tool", "`recommend-migration-path` and `generate-migration-prerequisite-plan`"), ("Reads", "Steps 1 and 2, plus the customer's answers"), ("Produces", "Recommendation and baseline plan"), ("Run time", "7 min and 8 min")])}
+  {strip([("Tool", "`recommend-migration-path` and `generate-migration-prerequisite-plan`"), ("Reads", "Steps 1 and 2, plus the customer's answers"), ("Produces", "Recommendation and baseline plan"), ("Run time", "7 min 15 s and 7 min 47 s")])}
   <p>`recommend-migration-path` (knowledge base v3.15) builds its profile from the Catalyst discovery and assessment, the Modernize CLI report and the interview, and nothing else. Every field of the profile says where it came from.</p>
   {table(["Question", "Decision", "Why"], decisions, cls="keyfirst")}
   {callout("warning", "Caveats of the recommendation", "<p>The recommendation is `provisional` with confidence `low`. No 7-day performance baseline exists, so the tier is indicated, not certified. Its largest risk: the Blob upload path and the 1 hour offline window are both untested. Step 5 puts both to the test.</p>")}
-  <h3 class="cap">The first prerequisite plan: 21 items for path P23, verdict {pill("blocked", "err")}</h3>
+  <h3 class="cap">The first prerequisite plan: 21 items for path P23, verdict {pill("unknown_requires_assessment", "warn")}</h3>
   <p>`generate-migration-prerequisite-plan` lists what must be ready before Go for Azure SQL Managed Instance with modern DMS offline.</p>
   {tiles(base)}
   <div>{count_chips(RUN["baseline"])}</div>
-  <p style="margin-top:1.6mm">The missing item is `COM-009`: the website signs in with a SQL login, and the target accepts Entra only. Step 4 exists to remove that blocker.</p>
+  <p style="margin-top:1.6mm">None is confirmed and none is known missing. One open item is `COM-009`: the website's connection strings and SQL login must move to managed identity for the Entra-only target. Step 4 does that work.</p>
 </section>"""
 
 
@@ -910,8 +945,8 @@ def page_step4():
     ]
     return f"""
 <section class="page">
-  {step_head(4, "Adapt the code", "Built from the Step 3 recommendation, the plan targets Managed Instance and not Modernize CLI's default. The plan took 56 s, execution 7 min 2 s.")}
-  {strip([("Tool", "Modernize CLI"), ("Reads", "Step 2 report, Step 3 target, `legacy-2014` worktree"), ("Produces", "Plan `to-azure`, pull request #3 (open: 15 files, 433 added, 98 removed)"), ("Ready", "20:27 plan, 20:29 execution")])}
+  {step_head(4, "Adapt the code", "Built from the Step 3 recommendation, the plan targets Managed Instance and not Modernize CLI's default. On 4 December the plan took 56 s and execution 7 min 2 s.")}
+  {strip([("Tool", "Modernize CLI"), ("Reads", "Step 2 report, Step 3 target, `legacy-2014` worktree"), ("Produces", "Plan `to-azure`, pull request #3 (open: 15 files, 524 added, 70 removed)"), ("Ready", "Deployed 4 December, replayed 5 December")])}
   {table(["Task", "Status", "What changed"], tasks, cls="cols-task wrapcode")}
   <h3 class="cap" style="margin-top:2mm">The connection string now carries an identity instead of a secret</h3>
   {diff_block(webconfig, "tight")}
@@ -922,12 +957,12 @@ def page_step4():
       <p class="small">`System.Security.Cryptography.Pkcs` 8.0.1 came in through `Microsoft.Data.SqlClient` 6.0.2. Pinning 8.0.2 clears both .NET denial of service advisories. The scan used the GitHub Advisory Database, because the NuGet API was unreachable.</p>
     </div>
     <div>
-      <h3 class="cap" style="margin-top:1mm">A third fix came from the rehearsal</h3>
-      <p class="small">`Microsoft.Data.SqlClient` 6.0.2 is built against Azure.Core 1.38 and Azure.Identity 1.11.4, while the package graph brings 1.46.1 and 1.14.0. On .NET Framework, without binding redirects the first managed identity sign-in throws a `FileLoadException`. The redirects are part of the branch.</p>
-      <p class="small">No test project exists, so unit tests are not verified. The Release build passes with MSBuild 17.14.</p>
+      <h3 class="cap" style="margin-top:1mm">A third fix, and the 5 December replay</h3>
+      <p class="small">A rehearsal on 4 December found that `Microsoft.Data.SqlClient` 6.0.2 is built against Azure.Core 1.38 and Azure.Identity 1.11.4, while the package graph brings 1.46.1 and 1.14.0. On .NET Framework, without binding redirects the first managed identity sign-in throws a `FileLoadException`. The redirects are part of the branch.</p>
+      <p class="small">On 5 December the chain ran again from Step 2. The new plan adds a baseline task, and execution stopped after it: 19 frozen test cases, `passUnitTests` false because no unit test project exists. The cutover used the code deployed on 4 December.</p>
     </div>
   </div>
-  {callout("note", "One line for Easy Auth", "<p>App Service Entra Easy Auth sets `NameIdentifier` but not the legacy ACS `identityprovider` claim, so `@Html.AntiForgeryToken()` throws on the home page. One line in `Global.cs` fixes it: pushed at 22:04:13, deployed at 22:04:42, live at 22:06:23.</p>")}
+  {callout("note", "One line for Easy Auth", "<p>App Service Entra Easy Auth sets `NameIdentifier` but not the legacy ACS `identityprovider` claim, so `@Html.AntiForgeryToken()` throws on the home page. One line in `Global.cs` fixes it: pushed on 4 December at 22:04:13 and deployed at 22:04:42. The cutover used that build.</p>")}
   {diff_block(globalcs, "tight")}
 </section>"""
 
@@ -939,26 +974,29 @@ def page_step5a():
     return f"""
 <section class="page">
   {step_head(5, "The Go decision", "The skill ran a second time with an evidence register. It reports how ready the migration is, and a person decides Go.", tool="skills")}
-  {strip([("Tool", "`generate-migration-prerequisite-plan` with evidence"), ("Reads", "Evidence register, Steps 1 to 4"), ("Produces", "Go verdict"), ("Run time", "12 min 45 s, from 20:53")])}
-  <p>`demo.ps1 -Phase Evidence` collected <strong>20 records, 19 verified and 1 reported</strong>, each with a sha256: the Catalyst assessment and inventory (`EV-001`, `EV-002`), the Modernize CLI results (`EV-003`, `EV-019`), the Prepare checks (`EV-004` to `EV-012`), the rehearsal (`EV-013` to `EV-018`) and the cutover runbook (`EV-020`, reported).</p>
+  {strip([("Tool", "`generate-migration-prerequisite-plan` with evidence"), ("Reads", "Evidence register, Steps 1 to 4"), ("Produces", "Go verdict"), ("Run time", "8 min 15 s, from 13:36")])}
+  <p>`demo.ps1 -Phase Evidence` collected <strong>20 records, 18 verified and 2 reported</strong>, each with a sha256: the Catalyst assessment and inventory (`EV-001`, `EV-002`), the Modernize CLI code report (`EV-003`), the Prepare checks (`EV-004` to `EV-012`), the rehearsal (`EV-013` to `EV-018`), the Step 4 switch plan (`EV-019`, reported) and the cutover runbook (`EV-020`, reported).</p>
   <div class="verdict-row">
-    <div class="vbox v-block"><div class="vk">Step 3 baseline</div><div class="vv">blocked</div><div>{count_chips(base)}</div></div>
+    <div class="vbox v-go"><div class="vk">Step 3 baseline</div><div class="vv">unknown_requires_assessment</div><div>{count_chips(base)}</div></div>
     <div class="arrow">&rarr;</div>
     <div class="vbox v-go"><div class="vk">Step 5 with evidence</div><div class="vv">unknown_requires_assessment</div><div>{count_chips(ev)}</div></div>
   </div>
   {tiles(with_ev)}
-  <h3 class="cap">Eight items stayed unknown; none is known to be missing</h3>
+  <h3 class="cap">Ten items stayed unknown; none is known to be missing</h3>
   {table(["Item", "What is still open"], [
-      ["`COM-003`", "Sizing sign-off for the target tier"],
-      ["`COM-004`, `P23-003`", "Export of the migration identity's Azure roles"],
-      ["`COM-007`", "The 7-day performance baseline"],
-      ["`COM-008`, `P23-008`", "A signed change request and a timed DMS offline rehearsal"],
-      ["`COM-009`", "The owner-approved switch plan. It moved from missing to unknown because the skill could not re-verify the Step 4 commit it was pointed to"],
-      ["`P23-002`", "Scripts for the 17 logins"],
-  ], cls="keyfirst fc")}
+      ["`COM-001`", "Exact source version, build, edition and OS, and Express confirmed as a DMS backup source"],
+      ["`COM-003`, `COM-007`", "The 7-day performance baseline and an approved sizing record"],
+      ["`COM-004`", "Least-privilege review of database permissions"],
+      ["`COM-006`", "Backup encryption and Always Encrypted status"],
+      ["`COM-008`", "RPO restated as a duration, and approved cutover acceptance criteria"],
+      ["`COM-009`", "Typed authentication model and an owner-approved switch plan"],
+      ["`P23-002`", "`TraceFlags` warning resolved and instance-level T-SQL applied"],
+      ["`P23-004`", "Export of the storage grant for the SQL Server service account"],
+      ["`P23-008`", "Signed change request that counts the outage from migration start"],
+  ], cls="keyfirst fc dense")}
   <div class="two">
     <div>{callout("important", "A person says Go", "<p>The migration lead recorded `go: \"human decision (presenter)\"` in `05-freeze.json`, with the verdict `unknown_requires_assessment` beside it. The skill makes the risk visible. The decision stays with the person who owns the window.</p>")}</div>
-    <div>{callout("note", "A rehearsal that used another method", "<p>A morning rehearsal, archived in `artifacts/runs/2026-12-04_1256`, had restored with Log Replay Service. The plan flags that no timed DMS offline rehearsal existed, so downtime and RTO were unmeasured. The live run used the method Step 3 chose.</p>")}</div>
+    <div>{callout("note", "A rehearsal that used another method", "<p>The rehearsal records (`EV-013` to `EV-018`) come from 4 December, when the databases were restored with Log Replay Service. The live run used Azure DMS offline, the method Step 3 chose.</p>")}</div>
   </div>
 </section>"""
 
@@ -970,16 +1008,15 @@ def page_step5b():
   {step_head(5, "Cut over with Azure DMS offline", "", tool="catalyst")}
   {figure(diagram("architecture-during.svg", "During the migration: the appliance, Catalyst, the backups and the code, step by step"), "Figure 3. During the migration, step by step. Both networks stay private, joined by VNet peering that stands in for the customer VPN.").replace('class="fig"', 'class="fig narrow"')}
   <ul class="timeline">
-    <li class="t-catalyst big"><div class="tm">21:28:20</div><div class="tx"><b>Freeze.</b> Maintenance page on the old IIS site, background order generator `Disabled`, 0 open SQL sessions.</div></li>
-    <li class="t-catalyst"><div class="tm">21:29:35</div><div class="tx"><b>Backup.</b> Full backups `WITH CHECKSUM` and `RESTORE VERIFYONLY`, uploaded with an Entra token to the private storage account `fgicatstpl7gxq`.</div></li>
-    <li class="t-catalyst"><div class="tm">21:53:16</div><div class="tx"><b>Databases created.</b> Azure DMS offline creates both databases on `fgicat-sqlmi-pl7gxq` from private storage.</div></li>
-    <li class="t-catalyst"><div class="tm">21:57:19</div><div class="tx"><b>Restore done.</b> `ContosoOrders` and `ContosoArchive` `Online`. The DMS offline restore took 2 min 13 s.</div></li>
-    <li class="t-modernize"><div class="tm">22:04:42</div><div class="tx"><b>Deploy.</b> The branch with the Easy Auth fix is built with MSBuild and published through Kudu with an Entra token, so no publishing password exists. The "coming soon" page stays up.</div></li>
-    <li class="t-catalyst big"><div class="tm">22:06:23</div><div class="tx"><b>Cutover.</b> The website identity gets read, write and execute on `ContosoOrders` and read on `ContosoArchive`. The "coming soon" page goes. `/Home/Health` answers `ok` on Azure SQL Managed Instance {RUN["miVersion"]}.</div></li>
+    <li class="t-catalyst big"><div class="tm">13:46:33</div><div class="tx">    <b>Freeze.</b> Maintenance page on the old IIS site, order generator `Disabled`, 0 open SQL sessions, Go recorded.</div></li>
+        <li class="t-catalyst"><div class="tm">13:49:07</div><div class="tx"><b>Backup</b> (+2 min 34 s). Full backups `WITH CHECKSUM` and `RESTORE VERIFYONLY`, uploaded with an Entra token to private storage `fgicatstpl7gxq`.</div></li>
+    <li class="t-catalyst"><div class="tm">13:50:28</div><div class="tx"><b>Databases created.</b> Azure DMS offline creates both databases on `fgicat-sqlmi-pl7gxq` from private storage.</div></li>
+    <li class="t-catalyst"><div class="tm">13:52:07</div><div class="tx"><b>Restore done</b> (+5 min 34 s). `ContosoOrders` and `ContosoArchive` `Online`. The DMS offline restore took 3 min 00 s.</div></li>
+    <li class="t-catalyst big"><div class="tm">13:55:20</div><div class="tx"><b>Cutover</b> (+8 min 47 s). The website identity gets read, write and execute on `ContosoOrders` and read on `ContosoArchive`. The "coming soon" page goes. `/Home/Health` answers `ok` on Azure SQL Managed Instance {RUN["miVersion"]}.</div></li>
   </ul>
   {table(["Backup file", "Size", "Tables · rows", "Last LSN", "sha256 (first 12)"], [
-      ["`ContosoOrders_full_20261204212935.bak`", "3.3 MB", "4 · 15,726", f"`{b['ContosoOrders']['lastLsn']}`", f"`{b['ContosoOrders']['sha']}`"],
-      ["`ContosoArchive_full_20261204212935.bak`", "3.1 MB", "1 · 8,000", f"`{b['ContosoArchive']['lastLsn']}`", f"`{b['ContosoArchive']['sha']}`"],
+      ["`ContosoOrders_full_20261205134906.bak`", "3.47 MB", "4 · 15,814", f"`{b['ContosoOrders']['lastLsn']}`", f"`{b['ContosoOrders']['sha']}`"],
+      ["`ContosoArchive_full_20261205134906.bak`", "3.20 MB", "1 · 8,000", f"`{b['ContosoArchive']['lastLsn']}`", f"`{b['ContosoArchive']['sha']}`"],
   ], ["nobr", "nobr", "nobr", "nobr", "nobr"], cls="files")}
   <div class="two">
     <div>{callout("note", "Why DMS runs through the API", "<p>The portal wizard was blocked by the private, keyless storage account: public access is disabled and shared keys are off. The `Restore` phase calls Azure DMS directly (`Microsoft.DataMigration/databaseMigrations`, API `2025-06-30`, service `ContosoDMSDemo`).</p><p>With `authType: ManagedIdentity`, SQL Managed Instance reads each backup folder itself, through its private endpoint, with its system-assigned identity (`Storage Blob Data Reader`). The restore needs no SAS token, storage key or self-hosted integration runtime.</p>")}</div>
@@ -1008,33 +1045,31 @@ def page_step6():
         db, _, table_name = key.partition(".")
         diff = tgt - src
         ok = diff == 0
-        rows.append({"cls": "" if ok else "note", "cells": [f"`{db}`", f"`{table_name}`", f"{src:,}", f"{tgt:,}", f"{diff:+,}" if diff else "0", pill("Pass", "ok") if ok else pill("+2 test orders", "info")]})
+        rows.append({"cls": "", "cells": [f"`{db}`", f"`{table_name}`", f"{src:,}", f"{tgt:,}", f"{diff:+,}" if diff else "0", pill("Pass", "ok")]})
     tot_s = sum(v[0] for v in RUN["rows"].values())
     tot_t = sum(v[1] for v in RUN["rows"].values())
-    rows.append({"cls": "total", "cells": ["Total", "5 user tables", f"{tot_s:,}", f"{tot_t:,}", f"{tot_t - tot_s:+,}", pill("Migrated", "ok")]})
-    orders = RUN["rows"]["ContosoOrders.dbo.Orders"]
-    lines = RUN["rows"]["ContosoOrders.dbo.OrderLines"]
-    assert orders[1] - orders[0] == 2 and lines[1] - lines[0] == 2
+    rows.append({"cls": "total", "cells": ["Total", "5 user tables", f"{tot_s:,}", f"{tot_t:,}", f"{tot_t - tot_s:+,}" if tot_t != tot_s else "0", pill("Passed", "ok")]})
+    assert tot_s == tot_t == 23814 and all(s == t for s, t in RUN["rows"].values())
 
     return f"""
 <section class="page">
   {step_head(6, "Check what arrived", "`validate-post-migration-data` compares both sides. Both servers are private, so the `RowCount` queries ran inside `CONTOSO-SQL14`: Windows authentication on SQL Server 2014, an Entra token on Managed Instance.")}
-  {strip([("Tool", "`validate-post-migration-data`"), ("Reads", "Freeze, backup, restore and cutover artifacts, plus a row count snapshot"), ("Produces", "`06-validation.md`"), ("Ready", "22:23, run time 4 min 31 s")])}
-  <p>The snapshot is from 22:21:14. The comparison is quiesced, because the source has been frozen since 21:28:20.</p>
+  {strip([("Tool", "`validate-post-migration-data`"), ("Reads", "Freeze, backup, restore and cutover artifacts, plus a row count snapshot"), ("Produces", "`06-validation.md`"), ("Ready", "14:01, run time 5 min 7 s")])}
+  <p>The snapshot is from 13:59:18, 12 min 45 s after the freeze and 3 min 58 s after the website went live. The comparison is quiesced on the source, which has been frozen since 13:46:33.</p>
   {table(["Database", "Table", "SQL Server 2014 (frozen)", "SQL Managed Instance", "Difference", "Status"], [r for r in rows], ["", "", "num", "num", "num", ""])}
-  <p>All 5 tables arrived with none missing or extra, and the read-only `ContosoArchive` matches exactly. The source totals equal the row totals taken at backup time (15,726 and 8,000), which shows the source stayed frozen. Three tables match exactly, and the two with +2 hold the live write test described below.</p>
-  <h3 class="cap">Where the +2 comes from</h3>
+  <p>All 5 tables arrived with none missing or extra, and every count matches. The source totals equal the row totals taken at backup time (15,814 and 8,000), which supports the frozen reference.</p>
+  <h3 class="cap">Freeze to validated: 12 min 45 s</h3>
   <div class="mini-tl">
-    <div class="mt-i" style="--c:#0f6cbd"><b>22:06:23</b>Website live on SQL MI</div>
-    <div class="mt-i" style="--c:#5c2d91"><b>2 test orders</b>One order line each, placed on the live website</div>
-    <div class="mt-i" style="--c:#037579"><b>22:21:14</b>Row count snapshot</div>
+    <div class="mt-i" style="--c:#0f6cbd"><b>13:46:33</b>Freeze, source quiesced</div>
+    <div class="mt-i" style="--c:#5c2d91"><b>13:55:20</b>Website live on SQL MI, 8 min 47 s later</div>
+    <div class="mt-i" style="--c:#037579"><b>13:59:18</b>Row count snapshot, 23,814 = 23,814</div>
   </div>
-  {callout("note", "Why +2: the live write test", "<p>After cutover, and before starting Step 6, the presenter placed 2 test orders through the live App Service website to confirm that it writes to Azure SQL Managed Instance. Each order adds 1 row to `Orders` and 1 line to `OrderLines`, so both tables read +2 at the snapshot. The source stayed frozen at 5,243 and 10,243.</p><p>`validate-post-migration-data` applies a strict quiesced rule: any difference is flagged, so its verdict reads `Failed` and the wave sign-off waits for this explanation to be recorded. For a production cutover, run the validation before opening the site to write traffic.</p>")}
-  <div class="sign"><div class="sv">Migration complete</div><div>The databases are on SQL Managed Instance and the website is live on them. The only difference from the frozen source is the 2 test orders.</div></div>
+  {callout("note", "Reading the verdict", "<p>The script snapshot passed with 0 difference across all 23,814 rows, and `validate-post-migration-data` still reports the wave as not signed off until a second read pass is captured, because the target has accepted writes since the cutover at 13:55:20.</p>")}
+  <div class="sign"><div class="sv">Migration complete</div><div>The databases are on SQL Managed Instance, the website is live on them, and every row matches the frozen source.</div></div>
   <h3 class="cap">Next steps</h3>
   <ol style="margin:0 0 0 4.4mm;padding:0;font-size:8.6pt;line-height:1.5">
-    <li>Record in the migration handoff that the +2 rows are the presenter's 2 test orders, so an approver can sign off the wave.</li>
-    <li>In a production cutover, run the validation before opening the site to write traffic, or bracket the counts with pass A and pass B.</li>
+    <li>Capture a second read pass on both sides, so the wave can be signed off formally.</li>
+    <li>Reconcile the validation's `migratedAt` time (13:50:28, database creation) with the Online times of the restore (13:52:05 and 13:52:07).</li>
     <li>Capture the 7-day performance baseline, so the General Purpose tier can be certified.</li>
     <li>Review pull request #3.</li>
   </ol>
@@ -1073,8 +1108,8 @@ def page_replay():
     left = [
         ["`02-code-insights/`", "Modernize CLI code report"],
         ["`03-recommendation.md`", "Target and method, with the Phase A trace"],
-        ["`03-prerequisite-plan.md`", "Baseline plan, verdict `blocked`"],
-        ["`03-evidence/index.md`", "20 evidence records, 19 verified"],
+        ["`03-prerequisite-plan.md`", "Baseline plan, verdict `unknown_requires_assessment`"],
+        ["`03-evidence/index.md`", "20 evidence records, 18 verified"],
         ["`03-prerequisite-plan-with-evidence.md`", "The Go plan, `unknown_requires_assessment`"],
         ["`04-modernization-plan/`", "Plan, tasks and CVE reports"],
     ]
@@ -1093,7 +1128,7 @@ def page_replay():
   {figure(shot, "Figure 5. The local cockpit during the run: the six steps, the live architecture and the Live CLI panel.").replace('class="fig"', 'class="fig shot narrow"')}
   <p>One command rewinds the demo in about 2 minutes, without redeploying Azure resources: `./scripts/demo.ps1 -Phase Reset`.</p>
   {table(["Reset puts back", "Reset keeps"], reset, cls="dense wrapcode")}
-  <p>That is also the rollback. The cutover runbook sets a decision deadline 30 minutes into the window, and the old server stays stopped but intact for 30 days after a successful cutover. The rehearsal rolled back at 11:56 and the old website answered again.</p>
+  <p>That is also the rollback. The cutover runbook sets a decision deadline 30 minutes into the window, and the old server stays stopped but intact for 30 days after a successful cutover. The rehearsal on 4 December rolled back at 11:56 and the old website answered again.</p>
   <h3 class="cap" style="margin-top:3mm">Where every number comes from, in `artifacts/`</h3>
   {table(["File", "What it holds"], left + right, cls="dense")}
   <div class="docfoot" style="margin-top:1mm;padding-top:1.6mm">Regenerate this PDF with `python cockpit/tools/build-report-pdf.py`.</div>
