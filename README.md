@@ -34,8 +34,6 @@
 | :---: | :---: | :---: | :---: |
 | **8 min 47 s**<br/><sub>Freeze to live App Service</sub> | **12 min 45 s**<br/><sub>Under 15 min total</sub> | **23,814 / 23,814**<br/><sub>5 tables, 0 difference</sub> | **0 passwords · 0 CVEs**<br/><sub>Private VNets &amp; Entra ID</sub> |
 
-> **Why this demo exists:** Contoso Orders runs on an out-of-support SQL Server 2014 SP3 Express server (`CONTOSO-SQL14`) with a plaintext SQL password in `Web.config` and an undocumented cross-database view (`dbo.vCustomerHistory`) joining `ContosoOrders` and `ContosoArchive`. Scanning the code alone picks Azure SQL Database and breaks that view; scanning SQL alone leaves the password in `Web.config`. Running **Azure Catalyst**, **Modernize CLI**, and the **Microsoft SQL migration skills** together avoids both traps.
-
 ---
 
 ## Tools and roles
