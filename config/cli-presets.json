@@ -94,7 +94,7 @@
       "title": "Go decision: the prerequisite plan, with the evidence",
       "summary": "Re-run the checklist with collected evidence for the Go decision.",
       "before": "./scripts/build-input.ps1 -For prerequisites-evidence && ./scripts/demo.ps1 -Phase Evidence",
-      "prompt": "Use the skill generate-migration-prerequisite-plan of the microsoft-sql-migration plugin with the request in artifacts/03-evidence/prerequisite-request.json: the recommendation plus the evidence records collected since, each with its sha256, including the code adapted in step 4. Check every hash against its file. Do not ask questions. Write the plan to artifacts/03-prerequisite-plan-with-evidence.md and its JSON to artifacts/03-prerequisite-plan-with-evidence.json. End with the verdict, what changed since artifacts/03-prerequisite-plan.json, and what remains open with who closes it.",
+      "prompt": "Use the skill generate-migration-prerequisite-plan of the microsoft-sql-migration plugin with artifacts/03-evidence/prerequisite-request.json as its only input (the Evidence step just generated it with verified sha256 hashes). Read only artifacts/03-evidence/prerequisite-request.json and artifacts/03-prerequisite-plan.json: do not re-hash evidence files, do not scan or inspect repository source files, and do not ask questions. Write the updated plan to artifacts/03-prerequisite-plan-with-evidence.md and its JSON to artifacts/03-prerequisite-plan-with-evidence.json. End with three short lines: the verdict, what changed since artifacts/03-prerequisite-plan.json, and what remains open.",
       "inputs": [
         "artifacts/03-evidence/prerequisite-request.json",
         "artifacts/03-prerequisite-plan.json"
