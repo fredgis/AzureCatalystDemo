@@ -261,8 +261,10 @@ switch ($For) {
         $os = $(if ("$($site.kind)" -match 'linux') { 'Linux' } else { 'Windows' })
         $entraOnly = [bool](Get-Val $mi 'administrators.azureAdOnlyAuthentication')
         $connection = @($code.issues | Where-Object { $_.rule -like 'Database.*' } | ForEach-Object { $_.files } | Sort-Object -Unique)
-        $notSqlDb = "$((@($rec.eligibilityTrace) | Where-Object { $_.target -eq 'sql_db' } | Select-Object -First 1).reason)"
-        $scope = "$((@($customer.answers) | Where-Object { $_.topic -eq 'Website scope' } | Select-Object -First 1).answer)"
+        $notSqlDbEntry = @((Get-Val $rec 'eligibilityTrace') | Where-Object { $_ -and "$(Get-Val $_ 'target')" -eq 'sql_db' }) | Select-Object -First 1
+        $notSqlDb = "$(Get-Val $notSqlDbEntry 'reason')"
+        $scopeEntry = @((Get-Val $customer 'answers') | Where-Object { $_ -and "$(Get-Val $_ 'topic')" -eq 'Website scope' }) | Select-Object -First 1
+        $scope = "$(Get-Val $scopeEntry 'answer')"
         $settings = $Config.Settings.appService
         $tier = "$(Get-Val $rec 'recommendation.tier')"
 
@@ -274,6 +276,7 @@ switch ($For) {
               else { "Sign in to the instance $($mi.name) with the App Service system-assigned managed identity, using Microsoft.Data.SqlClient and Authentication=$($settings.sqlAuthentication): no password." }),
             "App Service provides the connection string named $($settings.connectionStringName) at runtime: remove the password from Web.config and keep no secret in the repository."
             $(if ($scope) { "Customer scope: $scope" }),
+            'There is no unit test project in this repository: do not require passUnitTests or a baseline unit-test gate; validate tasks with MSBuild compilation only.',
             'Keep the existing pages and the /Home/Health JSON endpoint, which the demo reads to check the website. The Azure resources already exist: do not create or change infrastructure.'
         ) | Where-Object { $_ }
         $dir = Join-Path (Get-ArtifactsDir) '04-input'
@@ -287,14 +290,14 @@ switch ($For) {
         $plan = Read-Artifact '04-modernization-plan\tasks.json'
         if (-not $plan) { throw 'No modernization plan yet (artifacts/04-modernization-plan/tasks.json): run "Modernization plan" first.' }
         $code = Get-CodeAnalysis
-        $tasks = @($plan.tasks)
-        $run = @($tasks | Where-Object { $_.type -ne 'deployment' } | ForEach-Object { $_.id })
-        $skip = @($tasks | Where-Object { $_.type -eq 'deployment' } | ForEach-Object { $_.id })
+        $tasks = @(Get-Val $plan 'tasks' | Where-Object { $_ })
+        $run = @($tasks | Where-Object { "$(Get-Val $_ 'type')" -ne 'deployment' } | ForEach-Object { "$(Get-Val $_ 'id')" } | Where-Object { $_ })
+        $skip = @($tasks | Where-Object { "$(Get-Val $_ 'type')" -eq 'deployment' } | ForEach-Object { "$(Get-Val $_ 'id')" } | Where-Object { $_ })
         if (-not $run) { throw 'The modernization plan has no task to run besides its deployment.' }
         $prompt = @(
             "Run the tasks $($run -join ', ') of the plan $(Get-Val $plan 'metadata.planName')."
             $(if ($skip) { "Skip $($skip -join ', '): the Deploy phase of the demo publishes the website to the existing App Service after the database switch-over. Do not run any Azure command." }),
-            "Build with $($code.buildTools) from the Visual Studio Build Tools: $($code.frameworks) project."
+            "Build with $($code.buildTools) from the Visual Studio Build Tools: $($code.frameworks) project. No unit test project exists in this repository: validate with MSBuild only."
         ) | Where-Object { $_ }
         $dir = Join-Path (Get-ArtifactsDir) '04-input'
         New-Item -ItemType Directory -Force -Path $dir | Out-Null

@@ -102,9 +102,14 @@ Add-Evidence 'change_rate_measure' ($null -ne (Get-Val $network 'source.ordersLa
 Add-Evidence 'provider_registration' ($provider.registrationState -eq 'Registered') (Get-Val $provider 'collectedAt') 'az provider show' (Join-Path $dir 'p23-006-provider.json') @('P23-006') `
     "Microsoft.DataMigration $($provider.registrationState)"
 
-# Latest rehearsal: the same steps as the wave, timed, then rolled back.
-$run = Get-ChildItem -LiteralPath (Join-Path $artifacts 'runs') -Directory -ErrorAction SilentlyContinue |
-    Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName '05-restore.json') } | Sort-Object Name | Select-Object -Last 1
+# Latest rehearsal: prefer the most recent complete run whose validation passed; fall back to the newest run with 05-restore.json.
+$runDirs = @(Get-ChildItem -LiteralPath (Join-Path $artifacts 'runs') -Directory -ErrorAction SilentlyContinue |
+        Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName '05-restore.json') } | Sort-Object Name)
+$passedRun = @($runDirs | Where-Object {
+        $v = Read-Json (Join-Path $_.FullName '06-validation-script.json')
+        "$(Get-Val $v 'result')" -eq 'Passed'
+    }) | Select-Object -Last 1
+$run = $(if ($passedRun) { $passedRun } else { $runDirs | Select-Object -Last 1 })
 $rehearsal = $null
 if ($run) {
     $freeze = Read-Json (Join-Path $run.FullName '05-freeze.json')
@@ -114,24 +119,40 @@ if ($run) {
     $validation = Read-Json (Join-Path $run.FullName '06-validation-script.json')
     $rollback = Read-Json (Join-Path $run.FullName '07-rollback.json')
     $minutes = $null
-    if ($freeze -and $restore) { $minutes = [math]::Ceiling((([datetime]$restore.restoredAt).ToUniversalTime() - ([datetime]$freeze.frozenAt).ToUniversalTime()).TotalMinutes) }
+    $frozenAt = Get-Val $freeze 'frozenAt'
+    $restoredAt = Get-Val $restore 'restoredAt'
+    if ($frozenAt -and $restoredAt) { $minutes = [math]::Ceiling((([datetime]$restoredAt).ToUniversalTime() - ([datetime]$frozenAt).ToUniversalTime()).TotalMinutes) }
     $rehearsal = [ordered]@{ name = $run.Name; minutesFreezeToOnline = $minutes }
 
-    Add-Evidence 'freeze_rehearsal' ([bool]($freeze.maintenancePage -and $freeze.userSessionsOnDbs -eq 0)) $freeze.frozenAt 'demo.ps1 -Phase Freeze' (Join-Path $run.FullName '05-freeze.json') @('COM-008') `
-        'Freeze rehearsed: maintenance page, activity stopped, no user session left'
-    Add-Evidence 'final_backup_set' ([bool]($backup -and -not ($backup.databases | Where-Object { -not ($_.hasChecksums -and $_.verified) }))) $backup.takenAt 'BACKUP WITH CHECKSUM, RESTORE VERIFYONLY, upload over HTTPS with an Entra token' (Join-Path $run.FullName '05-backup.json') @('P23-004', 'COM-007') `
-        "Final backups taken with checksums, verified, one file per database in its own folder"
-    $restoreTool = $(if (Get-Val $restore 'method') { "$($restore.method)" } else { 'Azure DMS (offline) with the instance managed identity' })
-    Add-Evidence 'dry_run_restore' ([bool]($restore -and -not ($restore.databases | Where-Object { $_.status -ne 'Online' }))) $restore.restoredAt $restoreTool (Join-Path $run.FullName '05-restore.json') @('P23-008', 'COM-007', 'COM-005') `
-        "Both databases online on the instance $minutes minutes after the freeze started"
-    Add-Evidence 'application_switch_rehearsal' ([bool]$cutover.websiteOnline) $cutover.cutoverAt 'demo.ps1 -Phase Cutover, website health endpoint' (Join-Path $run.FullName '05-cutover.json') @('COM-009', 'COM-005') `
-        'The website signs in to the instance with its managed identity (no password) and reports Azure SQL Managed Instance'
+    if ($freeze) {
+        $freezeOk = [bool]((Get-Val $freeze 'maintenancePage') -and (Get-Val $freeze 'userSessionsOnDbs') -eq 0)
+        Add-Evidence 'freeze_rehearsal' $freezeOk $frozenAt 'demo.ps1 -Phase Freeze' (Join-Path $run.FullName '05-freeze.json') @('COM-008') `
+            'Freeze rehearsed: maintenance page, activity stopped, no user session left'
+    }
+    if ($backup) {
+        $backupDbs = @(Get-Val $backup 'databases' | Where-Object { $_ })
+        $backupOk = [bool]($backupDbs.Count -gt 0 -and -not ($backupDbs | Where-Object { -not ((Get-Val $_ 'hasChecksums') -and (Get-Val $_ 'verified')) }))
+        Add-Evidence 'final_backup_set' $backupOk (Get-Val $backup 'takenAt') 'BACKUP WITH CHECKSUM, RESTORE VERIFYONLY, upload over HTTPS with an Entra token' (Join-Path $run.FullName '05-backup.json') @('P23-004', 'COM-007') `
+            'Final backups taken with checksums, verified, one file per database in its own folder'
+    }
+    if ($restore) {
+        $restoreDbs = @(Get-Val $restore 'databases' | Where-Object { $_ })
+        $restoreOk = [bool]($restoreDbs.Count -gt 0 -and -not ($restoreDbs | Where-Object { "$(Get-Val $_ 'status')" -ne 'Online' }))
+        $restoreTool = $(if (Get-Val $restore 'method') { "$(Get-Val $restore 'method')" } else { 'Azure DMS (offline) with the instance managed identity' })
+        Add-Evidence 'dry_run_restore' $restoreOk $restoredAt $restoreTool (Join-Path $run.FullName '05-restore.json') @('P23-008', 'COM-007', 'COM-005') `
+            "Both databases online on the instance $(if ($null -ne $minutes) { "$minutes minutes after the freeze started" } else { 'during rehearsal' })"
+    }
+    if ($cutover) {
+        Add-Evidence 'application_switch_rehearsal' ([bool](Get-Val $cutover 'websiteOnline')) (Get-Val $cutover 'cutoverAt') 'demo.ps1 -Phase Cutover, website health endpoint' (Join-Path $run.FullName '05-cutover.json') @('COM-009', 'COM-005') `
+            'The website signs in to the instance with its managed identity (no password) and reports Azure SQL Managed Instance'
+    }
     if ($validation) {
-        Add-Evidence 'data_validation_rehearsal' ($validation.result -eq 'Passed') $validation.checkedAt 'RowCount profile of validate-post-migration-data, by script' (Join-Path $run.FullName '06-validation-script.json') @('COM-010') `
-            "Same user tables and row counts on both sides: $($validation.result)"
+        $valResult = "$(Get-Val $validation 'result')"
+        Add-Evidence 'data_validation_rehearsal' ($valResult -eq 'Passed') (Get-Val $validation 'checkedAt') 'RowCount profile of validate-post-migration-data, by script' (Join-Path $run.FullName '06-validation-script.json') @('COM-010') `
+            "Same user tables and row counts on both sides: $valResult"
     }
     if ($rollback) {
-        Add-Evidence 'rollback_rehearsal' ("$(Get-Val $rollback 'oldWebsite.status')" -eq 'ok') $rollback.rolledBackAt 'demo.ps1 -Phase Reset' (Join-Path $run.FullName '07-rollback.json') @('COM-011') `
+        Add-Evidence 'rollback_rehearsal' ("$(Get-Val $rollback 'oldWebsite.status')" -eq 'ok') (Get-Val $rollback 'rolledBackAt') 'demo.ps1 -Phase Reset' (Join-Path $run.FullName '07-rollback.json') @('COM-011') `
             "Rollback rehearsed: the old website answers again on $(Get-Val $rollback 'oldWebsite.dbEngine'), the migrated databases are deleted"
     }
 }
@@ -236,9 +257,10 @@ $lines += @('', '## Records', '', '| ID | What | Status | Collected (UTC) | File
 foreach ($r in $records) {
     $file = ($r.reference -split ' ')[0]
     $link = [IO.Path]::GetRelativePath($dir, (Join-Path $Config.Root $file)).Replace('\', '/')
-    $lines += "| $($r.id) | $($r.summary) | $($r.status) | $($r.collectedAt.Replace('T', ' ').TrimEnd('Z')) | [$(Split-Path $file -Leaf)]($link) |"
+    $when = $(if ($r.collectedAt) { "$($r.collectedAt)".Replace('T', ' ').TrimEnd('Z') } else { '-' })
+    $lines += "| $($r.id) | $($r.summary) | $($r.status) | $when | [$(Split-Path $file -Leaf)]($link) |"
 }
-if ($rehearsal) { $lines += @('', "Rehearsal used: ``artifacts/runs/$($rehearsal.name)``, $($rehearsal.minutesFreezeToOnline) minutes from the freeze to the databases online.") }
+if ($rehearsal) { $lines += @('', "Rehearsal used: ``artifacts/runs/$($rehearsal.name)``$(if ($null -ne $rehearsal.minutesFreezeToOnline) { ", $($rehearsal.minutesFreezeToOnline) minutes from the freeze to the databases online" }).") }
 Set-Content -LiteralPath (Join-Path $dir 'index.md') -Value $lines -Encoding utf8
 
 # Register for the cockpit: one entry per prerequisite of the plan, with where it stands. The plan the skill
@@ -246,16 +268,18 @@ Set-Content -LiteralPath (Join-Path $dir 'index.md') -Value $lines -Encoding utf
 $replan = Read-Artifact '03-prerequisite-plan-with-evidence.json'
 $plan = $(if ($replan) { $replan } else { Read-Artifact '03-prerequisite-plan.json' })
 if ($plan) {
-    $register = @(foreach ($p in @($plan.prerequisites)) {
-            $ev = @($byPrerequisite[$p.id] | Where-Object { $_ })
-            $state = if ($p.status -eq 'not_applicable') { 'na' }
-            elseif ($p.status -eq 'confirmed') { 'proven' }
-            elseif ($open.Contains($p.id)) { $open[$p.id].state }
+    $register = @(foreach ($p in @(Get-Val $plan 'prerequisites' | Where-Object { $_ })) {
+            $prereqId = "$(Get-Val $p 'id')"
+            $pStatus = "$(Get-Val $p 'status')"
+            $ev = @($byPrerequisite[$prereqId] | Where-Object { $_ })
+            $state = if ($pStatus -eq 'not_applicable') { 'na' }
+            elseif ($pStatus -eq 'confirmed') { 'proven' }
+            elseif ($open.Contains($prereqId)) { $open[$prereqId].state }
             elseif (-not $replan -and ($ev | Where-Object { $_.status -eq 'verified' })) { 'proven' }
             elseif ($ev.Count -gt 0) { 'signoff' }
             else { 'open' }
-            $expected = if ($state -eq 'proven' -or $state -eq 'na') { $null } elseif ($open.Contains($p.id)) { $open[$p.id].text } elseif ($state -eq 'signoff') { 'Presenter sign-off in the approval step of the wave' } else { $null }
-            [ordered]@{ id = $p.id; title = $p.title; blocking = [bool]$p.blocking; state = $state; evidence = @($ev | ForEach-Object { $_.id }); expected = $expected }
+            $expected = if ($state -eq 'proven' -or $state -eq 'na') { $null } elseif ($open.Contains($prereqId)) { $open[$prereqId].text } elseif ($state -eq 'signoff') { 'Presenter sign-off in the approval step of the wave' } else { $null }
+            [ordered]@{ id = $prereqId; title = "$(Get-Val $p 'title')"; blocking = [bool](Get-Val $p 'blocking'); state = $state; evidence = @($ev | ForEach-Object { $_.id }); expected = $expected }
         })
     $register | ConvertTo-Json -Depth 5 -AsArray | Set-Content -LiteralPath (Join-Path $dir 'register.json') -Encoding utf8
 }

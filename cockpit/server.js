@@ -288,6 +288,8 @@ const server = http.createServer((req, res) => {
   // Only same-origin calls may start a phase (protects against other web pages calling localhost).
   if (req.method === 'POST') {
     const origin = req.headers.origin;
+    const fetchSite = req.headers['sec-fetch-site'];
+    if (fetchSite && fetchSite !== 'same-origin' && fetchSite !== 'none') return send(res, 403, { error: 'origin' });
     if (origin && origin !== `http://localhost:${PORT}` && origin !== `http://127.0.0.1:${PORT}`) return send(res, 403, { error: 'origin' });
   }
 

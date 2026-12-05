@@ -31,7 +31,8 @@ if ($dmsServices.Count -gt 0) {
     Write-Ok "Azure DMS service: $dmsName"
 }
 else {
-    $dmsName = 'ContosoDMSDemo'
+    $configuredDms = "$(Get-Val $Config.Settings 'catalyst.dmsServiceName')"
+    $dmsName = $(if ($configuredDms) { $configuredDms } else { 'ContosoDMSDemo' })
     $dmsId = "/subscriptions/$sub/resourceGroups/$rg/providers/Microsoft.DataMigration/SqlMigrationServices/$dmsName"
     $dmsBody = Join-Path (Get-StateDir) 'dms-service-body.json'
     try {

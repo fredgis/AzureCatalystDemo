@@ -72,11 +72,12 @@ if (-not $backup) {
     $last = Get-ChildItem -LiteralPath (Join-Path (Get-ArtifactsDir) 'runs') -Recurse -Filter '05-backup.json' -ErrorAction SilentlyContinue | Sort-Object FullName | Select-Object -Last 1
     if ($last) { $backup = Get-Content -Raw -LiteralPath $last.FullName | ConvertFrom-Json }
 }
-if (-not $backup) { throw 'No backup in the private storage yet: run the Backup phase once (outside the freeze, it is only a test file).' }
+$backupDbs = @(Get-Val $backup 'databases' | Where-Object { $_ -and (Get-Val $_ 'blob') })
+if ($backupDbs.Count -eq 0) { throw 'No backup blob recorded in 05-backup.json yet: run the Backup phase once (outside the freeze, it is only a test file).' }
 $sqlToken = (Invoke-Az @('account', 'get-access-token', '--resource', 'https://database.windows.net/', '--subscription', $sub)).accessToken
 $out = Invoke-VmScript -Config $Config -VmName $s.vm.sourceName -Name 'contoso-35-connectivity' -PassThru -TimeoutSeconds 600 `
     -ScriptPath (Join-Path $Config.Root 'scripts\vm\source\35-connectivity-tests.ps1') `
-    -Parameters @{ MiFqdn = $instance.fullyQualifiedDomainName; StorageAccount = $infra.storageAccountName; BackupBlob = $backup.databases[0].blob } `
+    -Parameters @{ MiFqdn = $instance.fullyQualifiedDomainName; StorageAccount = $infra.storageAccountName; BackupBlob = "$(Get-Val $backupDbs[0] 'blob')" } `
     -ProtectedParameters @{ SqlToken = $sqlToken }
 $network = Get-JsonLine $out
 Save-Evidence 'com-005-connectivity-onprem.json' $network

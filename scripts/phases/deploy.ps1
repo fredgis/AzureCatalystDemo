@@ -54,7 +54,7 @@ Write-Done "Deployed to App Service $($infra.siteName)"
 
 # Before the cutover, the website stays behind the "coming soon" page.
 $cutover = Read-Artifact '05-cutover.json'
-if (-not ($cutover -and $cutover.websiteOnline)) {
+if (-not [bool](Get-Val $cutover 'websiteOnline')) {
     Set-SiteOffline -Config $Config -Offline $true | Out-Null
     Write-Ok 'Coming soon page kept until the cutover'
 }

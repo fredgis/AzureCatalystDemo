@@ -853,8 +853,22 @@ function describeResult(path) {
 }
 
 const escapeHtml = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-// Raw HTML inside a result is shown as text, never run.
-if (window.marked) marked.use({ gfm: true, renderer: { html(token) { return escapeHtml(token.raw || token.text || ''); } } });
+const safeHref = (h) => (/^(https?:\/\/|mailto:|\/|\.\.?\/|#)/i.test(String(h || '').trim()) ? h : '#');
+// Raw HTML inside a result is shown as text, never run; disallow javascript:/data: links.
+if (window.marked) {
+  marked.use({
+    gfm: true,
+    renderer: {
+      html(token) { return escapeHtml(token.raw || token.text || ''); },
+      link(token) {
+        const href = escapeHtml(safeHref(token.href));
+        const title = token.title ? ` title="${escapeHtml(token.title)}"` : '';
+        const text = this.parser.parseInline(token.tokens || []);
+        return `<a href="${href}"${title}>${text}</a>`;
+      },
+    },
+  });
+}
 
 function resolvePath(base, relative) {
   const parts = base.split('/').slice(0, -1);

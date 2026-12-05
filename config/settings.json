@@ -49,6 +49,7 @@
   "catalyst": {
     "projectName": "contoso-catalyst",
     "location": "swedencentral",
-    "applianceName": "contosoappl"
+    "applianceName": "contosoappl",
+    "dmsServiceName": "ContosoDMSDemo"
   }
 }
