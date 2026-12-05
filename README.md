@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/media/banner.jpg" alt="Azure SQL and application migration experience with Azure Catalyst, Modernize CLI and SQL migration skills" width="100%">
+  <img src="docs/media/banner.jpg" alt="Database and application migration experience with Azure Catalyst, Modernize CLI and SQL migration skills" width="100%">
 </p>
 
-<h1 align="center">Azure SQL &amp; App Migration Experience</h1>
+<h1 align="center">Database &amp; App Migration Experience</h1>
 
 <p align="center">
   <strong>How Azure Catalyst, GitHub Copilot Modernize CLI, and the Microsoft SQL migration skills work together across discovery, code modernization, target decision, prerequisite gating, database migration, and post-migration validation, illustrated live with a SQL Server 2014 + ASP.NET sample workload.</strong>
