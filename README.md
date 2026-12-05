@@ -60,7 +60,9 @@ Three layers share the work: **Azure Catalyst** sees and moves what runs in prod
 
 Measured live on **5 December 2026** (from planned freeze on `CONTOSO-SQL14` to verified row counts on `fgicat-sqlmi-pl7gxq`):
 
-![Live migration timeline: 12 min 45 s from freeze to post-migration check](docs/media/migration-timeline.png)
+<p align="center">
+  <img src="docs/media/migration-timeline.svg" alt="Live migration timeline: 8 min 47 s downtime, 12 min 45 s freeze to validated" width="740">
+</p>
 
 | Phase | Elapsed | Live result |
 |---|---:|---|
