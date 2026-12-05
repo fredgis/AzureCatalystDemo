@@ -339,78 +339,67 @@
     if (step) svg.classList.add(`focus-${step}`);
   }
 
-  // The 6-step migration workflow, aligned with the keynote banner and dashboard tool colors (no timings).
+  // The 6-step migration workflow, same light Fluent 2 look and tool colors as the banner (no timings).
   const FLOW = [
-    { n: 1, title: 'Discover', tool: 'catalyst', toolName: 'Azure Catalyst', icon: 'az-migrate', see: ['Inventory servers, databases', 'and apps; assess readiness'] },
-    { n: 2, title: 'Read the code', tool: 'modernize', toolName: 'Modernize CLI', icon: 'gh-copilot', see: ['Scan source for drivers,', 'secrets and cloud blockers'] },
-    { n: 3, title: 'Decide', tool: 'skills', toolName: 'SQL skills', icon: 'az-sqlserver', see: ['Pick target, migration path', 'and prerequisite checklist'] },
-    { n: 4, title: 'Adapt the code', tool: 'modernize', toolName: 'Modernize CLI', icon: 'gh-copilot', see: ['Move to managed identity,', 'patch CVEs and open a PR'] },
-    { n: 5, title: 'Migrate', tool: 'catalyst', toolName: 'Azure Catalyst', icon: 'az-migrate', see: ['Approve Go, move databases', 'and switch the app live'] },
-    { n: 6, title: 'Check', tool: 'skills', toolName: 'SQL skills', icon: 'az-sqlserver', see: ['Verify tables and row counts', 'for final wave sign-off'] },
+    { n: 1, title: 'Discover', tool: 'catalyst', toolName: 'Azure Catalyst', icon: 'az-migrate', see: ['Inventory servers,', 'databases and apps,', 'assess readiness'] },
+    { n: 2, title: 'Read the code', tool: 'modernize', toolName: 'Modernize CLI', icon: 'gh-copilot', see: ['Scan source for drivers,', 'secrets and cloud', 'blockers'] },
+    { n: 3, title: 'Decide', tool: 'skills', toolName: 'SQL skills', icon: 'az-sqlserver', see: ['Pick the target, the', 'migration path and the', 'prerequisite checklist'] },
+    { n: 4, title: 'Adapt the code', tool: 'modernize', toolName: 'Modernize CLI', icon: 'gh-copilot', see: ['Move to managed', 'identity, patch CVEs,', 'open a pull request'] },
+    { n: 5, title: 'Migrate', tool: 'catalyst', toolName: 'Azure Catalyst', icon: 'az-migrate', see: ['Approve Go, move the', 'databases, switch the', 'app live'] },
+    { n: 6, title: 'Check', tool: 'skills', toolName: 'SQL skills', icon: 'az-sqlserver', see: ['Verify tables and row', 'counts for final', 'wave sign-off'] },
   ];
   const TOOL_COLOR = {
-    catalyst: ['#0f6cbd', '#ebf3fc', '#2899f5'],
-    modernize: ['#24292f', '#eef0f2', '#4b5563'],
-    skills: ['#037579', '#e3f5f4', '#14b8a6'],
+    catalyst: ['#0f6cbd', '#ebf3fc'],
+    modernize: ['#24292f', '#eef0f2'],
+    skills: ['#037579', '#e3f5f4'],
   };
   const FLOW_STYLE = `
-    text { font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; text-anchor: middle; }
-    .eyebrow { font-size: 11.5px; font-weight: 700; letter-spacing: 2.2px; fill: #7cd4ff; }
-    .num { font-size: 27px; font-weight: 700; fill: #ffffff; }
-    .title { font-size: 16.5px; font-weight: 700; fill: #132030; }
-    .tool { font-size: 12px; font-weight: 700; }
-    .see { font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; font-size: 12px; fill: #4b5d70; }
-    .legend { font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; font-size: 12px; font-weight: 600; fill: #cde3f8; text-anchor: start; }`;
+    text { font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; fill: #424242; }
+    .head { font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-size: 17px; font-weight: 700; fill: #242424; }
+    .num { font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-size: 19px; font-weight: 700; fill: #ffffff; text-anchor: middle; }
+    .title { font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-size: 18px; font-weight: 700; fill: #242424; }
+    .tool { font-size: 13px; font-weight: 600; }
+    .see { font-size: 13px; fill: #5b6b7a; }
+    .legend { font-size: 13px; font-weight: 600; fill: #424242; }`;
 
   function drawFlow() {
-    const w = 1200;
-    const h = 304;
+    const w = 1240;
+    const h = 308;
     const svg = el('svg', { viewBox: `0 0 ${w} ${h}`, role: 'img', 'aria-label': 'The 6-step database and application migration workflow' });
     svg.append(el('title', {}, [document.createTextNode('The 6-step database and application migration workflow')]));
     svg.append(el('style', {}, [document.createTextNode(FLOW_STYLE)]));
-    const defs = el('defs');
-    const mkGrad = (id, x1, y1, x2, y2, stops) => {
-      const g = el('linearGradient', { id, x1, y1, x2, y2 });
-      stops.forEach(([o, c, op]) => g.append(el('stop', { offset: o, 'stop-color': c, ...(op !== undefined ? { 'stop-opacity': op } : {}) })));
-      return g;
-    };
-    defs.append(
-      mkGrad('flow-bg', '0', '0', '1', '1', [['0%', '#040e21'], ['48%', '#091f44'], ['100%', '#05152f']]),
-      mkGrad('flow-wave', '0', '0', '1', '0', [['0%', '#1e88e5', '0.18'], ['55%', '#0ea5e9', '0.28'], ['100%', '#14b8a6', '0.32']]),
-      mkGrad('flow-track', '0', '0', '1', '0', [['0%', '#38a6ff', '0.55'], ['50%', '#7cd4ff', '0.75'], ['100%', '#2dd4bf', '0.8']]),
-      mkGrad('flow-catalyst', '0', '0', '1', '1', [['0%', '#0f6cbd'], ['100%', '#2899f5']]),
-      mkGrad('flow-modernize', '0', '0', '1', '1', [['0%', '#1f2328'], ['100%', '#424b57']]),
-      mkGrad('flow-skills', '0', '0', '1', '1', [['0%', '#037579'], ['100%', '#0ea5a4']]),
-    );
-    const shadow = el('filter', { id: 'flow-shadow', x: '-8%', y: '-8%', width: '116%', height: '124%' });
-    shadow.append(el('feDropShadow', { dx: '0', dy: '6', stdDeviation: '7', 'flood-color': '#020814', 'flood-opacity': '0.36' }));
-    defs.append(shadow);
-    svg.append(defs);
+    svg.append(el('defs'));
 
-    // Keynote dark sapphire backdrop + sweeping luminous wave arcs (matching banner.jpg)
-    svg.append(el('rect', { x: 0, y: 0, width: w, height: h, rx: 16, fill: 'url(#flow-bg)' }));
-    svg.append(el('path', { d: 'M 0 245 C 290 190, 560 285, 920 170 C 1060 125, 1140 85, 1200 38 L 1200 112 C 1100 175, 980 220, 820 250 C 520 304, 240 248, 0 278 Z', fill: 'url(#flow-wave)' }));
-    svg.append(el('path', { d: 'M 0 232 C 320 185, 620 272, 960 148 C 1085 104, 1152 62, 1200 18', fill: 'none', stroke: '#38bdf8', 'stroke-opacity': '0.32', 'stroke-width': '1.6' }));
+    const line = '#b8c6d4';
+    const t = (s) => document.createTextNode(s);
+    svg.append(el('rect', { x: 0.5, y: 0.5, width: w - 1, height: h - 1, rx: 8, fill: '#f5f9fc', stroke: '#d8e1ea' }));
 
-    // Subtle eyebrow header
-    svg.append(el('rect', { x: 430, y: 24, width: 22, height: 2.5, rx: 1.25, fill: '#38a6ff' }));
-    svg.append(el('text', { x: w / 2, y: 29, class: 'eyebrow' }, [document.createTextNode('6-STEP MIGRATION WORKFLOW')]));
-    svg.append(el('rect', { x: 748, y: 24, width: 22, height: 2.5, rx: 1.25, fill: '#2dd4bf' }));
+    // Header: title on the left, the three tool colors as a legend on the right.
+    svg.append(el('text', { x: 24, y: 38, class: 'head' }, [t('6-step migration workflow')]));
+    const legend = [['Azure Catalyst', 'catalyst'], ['Modernize CLI', 'modernize'], ['SQL skills', 'skills']];
+    let lx = w - 24;
+    for (const [label, tool] of legend.slice().reverse()) {
+      const tw = label.length * 7 + 4;
+      lx -= tw;
+      svg.append(el('text', { x: lx, y: 37, class: 'legend' }, [t(label)]));
+      lx -= 18;
+      svg.append(el('rect', { x: lx, y: 26, width: 12, height: 12, rx: 3, fill: TOOL_COLOR[tool][0] }));
+      lx -= 26;
+    }
 
-    const cardW = 172;
-    const cardH = 198;
-    const gap = 22;
+    const cardW = 187;
+    const gap = 14;
+    const cardH = 160;
     const startX = (w - (FLOW.length * cardW + (FLOW.length - 1) * gap)) / 2;
-    const cardY = 58;
-    const circleY = 92;
+    const cardY = 124;
+    const lineY = 88;
     const cx = (i) => startX + i * (cardW + gap) + cardW / 2;
 
-    // Luminous connector track behind the step circles + crisp arrow pips between cards
-    svg.append(el('rect', { x: cx(0), y: circleY - 1.5, width: cx(FLOW.length - 1) - cx(0), height: 3, rx: 1.5, fill: 'url(#flow-track)' }));
+    // Horizontal flow line behind the numbered circles, with a chevron between each pair.
+    svg.append(el('line', { x1: cx(0), y1: lineY, x2: cx(FLOW.length - 1), y2: lineY, stroke: line, 'stroke-width': 2 }));
     for (let i = 0; i < FLOW.length - 1; i++) {
-      const mx = startX + i * (cardW + gap) + cardW + gap / 2;
-      svg.append(el('circle', { cx: mx, cy: cardY + cardH / 2, r: 10, fill: 'rgba(10, 29, 62, 0.92)', stroke: 'rgba(124, 212, 255, 0.55)', 'stroke-width': 1.2 }));
-      svg.append(el('path', { d: `M ${mx - 3.5} ${cardY + cardH / 2 - 3.5} L ${mx + 2} ${cardY + cardH / 2} L ${mx - 3.5} ${cardY + cardH / 2 + 3.5}`, fill: 'none', stroke: '#ffffff', 'stroke-width': 1.7, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+      const mx = (cx(i) + cx(i + 1)) / 2;
+      svg.append(el('path', { d: `M ${mx - 3} ${lineY - 6} L ${mx + 3.5} ${lineY} L ${mx - 3} ${lineY + 6}`, fill: 'none', stroke: '#7a8b9b', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
     }
 
     FLOW.forEach((s, i) => {
@@ -418,41 +407,19 @@
       const x = cx(i);
       const left = x - cardW / 2;
 
-      // Bright Fluent 2 white card floating on the keynote backdrop
-      const g = el('g', { filter: 'url(#flow-shadow)' });
-      g.append(el('rect', { x: left, y: cardY, width: cardW, height: cardH, rx: 14, fill: 'rgba(255, 255, 255, 0.96)', stroke: 'rgba(255, 255, 255, 0.98)', 'stroke-width': 1 }));
-      // Top colored accent strip clipped inside card corners
-      g.append(el('path', { d: `M ${left + 14} ${cardY} H ${left + cardW - 14} Q ${left + cardW} ${cardY} ${left + cardW} ${cardY + 5} H ${left} Q ${left} ${cardY} ${left + 14} ${cardY} Z`, fill: `url(#flow-${s.tool})` }));
-      svg.append(g);
+      svg.append(el('line', { x1: x, y1: lineY + 18, x2: x, y2: cardY, stroke: line, 'stroke-width': 1.5 }));
+      svg.append(el('circle', { cx: x, cy: lineY, r: 18, fill: color, stroke: '#f5f9fc', 'stroke-width': 4 }));
+      svg.append(el('text', { x, y: lineY + 6.5, class: 'num' }, [t(String(s.n))]));
 
-      // Vibrant saturated step circle medallion
-      svg.append(el('circle', { cx: x, cy: circleY + 12, r: 29, fill: tint }));
-      svg.append(el('circle', { cx: x, cy: circleY + 12, r: 25, fill: `url(#flow-${s.tool})` }));
-      svg.append(el('text', { x, y: circleY + 21, class: 'num' }, [document.createTextNode(String(s.n))]));
+      svg.append(el('rect', { x: left + 0.5, y: cardY + 0.5, width: cardW - 1, height: cardH - 1, rx: 8, fill: '#ffffff', stroke: '#d8e1ea' }));
+      svg.append(el('rect', { x: left + 16, y: cardY + 16, width: 30, height: 30, rx: 6, fill: tint }));
+      svg.append(use(s.icon, left + 31, cardY + 31, 20));
+      svg.append(el('text', { x: left + 54, y: cardY + 36, class: 'tool', style: `fill: ${color}` }, [t(s.toolName)]));
 
-      // Step title
-      svg.append(el('text', { x, y: 158, class: 'title' }, [document.createTextNode(s.title)]));
-
-      // Tool pill with icon + exact dashboard tool color
-      const pillW = Math.min(cardW - 22, Math.max(106, s.toolName.length * 7.2 + 34));
-      svg.append(el('rect', { x: x - pillW / 2, y: 170, width: pillW, height: 24, rx: 12, fill: tint, stroke: color, 'stroke-opacity': '0.32', 'stroke-width': 1 }));
-      svg.append(use(s.icon, x - pillW / 2 + 16, 182, 14));
-      svg.append(el('text', { x: x + 9, y: 186, class: 'tool', style: `fill: ${color}` }, [document.createTextNode(s.toolName)]));
-
-      // Crisp 2-line description
-      svg.append(...s.see.map((line, k) => el('text', { x, y: 215 + k * 17, class: 'see' }, [document.createTextNode(line)])));
+      svg.append(el('text', { x: left + 16, y: cardY + 72, class: 'title' }, [t(s.title)]));
+      svg.append(el('line', { x1: left + 16, y1: cardY + 84, x2: left + cardW - 16, y2: cardY + 84, stroke: '#e6ecf2' }));
+      svg.append(...s.see.map((txt, k) => el('text', { x: left + 16, y: cardY + 108 + k * 18, class: 'see' }, [t(txt)])));
     });
-
-    // Clean bottom legend echoing the 3 dashboard colors
-    const legendItems = [
-      ['Azure Catalyst · Discover, assess & migrate', '#38a6ff', 176],
-      ['Modernize CLI · Scan & adapt code', '#cbd5e1', 514],
-      ['SQL Migration Skills · Decide, gate & validate', '#2dd4bf', 798],
-    ];
-    for (const [label, dotColor, lx] of legendItems) {
-      svg.append(el('circle', { cx: lx, cy: 281, r: 4.5, fill: dotColor }));
-      svg.append(el('text', { x: lx + 11, y: 285, class: 'legend' }, [document.createTextNode(label)]));
-    }
     return svg;
   }
 
