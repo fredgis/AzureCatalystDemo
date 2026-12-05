@@ -1,105 +1,78 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 184" width="820" height="184" role="img" aria-label="Live migration timeline: 8 min 47 s downtime, 12 min 45 s freeze to validated">
-  <defs>
-    <filter id="cardShadow" x="-4%" y="-8%" width="108%" height="120%">
-      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.06"/>
-    </filter>
-    <linearGradient id="trackGrad" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#0e700e"/>
-      <stop offset="75%" stop-color="#107c10"/>
-      <stop offset="100%" stop-color="#037579"/>
-    </linearGradient>
-  </defs>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 248" width="1240" height="248" role="img" aria-label="Live migration timeline: 8 min 47 s downtime, 12 min 45 s freeze to validated">
+  <title>Live migration timeline: 8 min 47 s downtime, 12 min 45 s freeze to validated</title>
+  <style>
+    text { font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; fill: #424242; }
+    .head { font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-size: 17px; font-weight: 700; fill: #242424; }
+    .tag { font-size: 13px; font-weight: 600; text-anchor: middle; }
+    .num { font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-size: 19px; font-weight: 700; fill: #ffffff; text-anchor: middle; }
+    .title { font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-size: 18px; font-weight: 700; fill: #242424; }
+    .time { font-size: 13px; fill: #5b6b7a; }
+    .offset { font-size: 14.5px; font-weight: 700; text-anchor: end; }
+  </style>
 
-  <!-- Outer Fluent card -->
-  <rect x="6" y="6" width="808" height="172" rx="10" fill="#ffffff" stroke="#e0e0e0" stroke-width="1.2" filter="url(#cardShadow)"/>
+  <rect x="0.5" y="0.5" width="1239" height="247" rx="8" fill="#f5f9fc" stroke="#d8e1ea"/>
 
-  <!-- Header bar -->
-  <text x="28" y="34" font-family="Segoe UI Variable Display, Segoe UI, system-ui, sans-serif" font-size="14.5" font-weight="600" fill="#242424">Migration run · 5 December 2026</text>
+  <text x="24" y="38" class="head">Migration run · 5 December 2026</text>
+  <rect x="890.5" y="20.5" width="167" height="28" rx="6" fill="#ebf3fc" stroke="#b4d6fa"/>
+  <text x="974" y="39.5" class="tag" style="fill: #0f6cbd">8 min 47 s downtime</text>
+  <rect x="1067.5" y="20.5" width="148" height="28" rx="6" fill="#f1faf1" stroke="#9fd89f"/>
+  <text x="1141.5" y="39.5" class="tag" style="fill: #0e700e">12 min 45 s total</text>
 
-  <!-- Two clean right-aligned summary pills -->
-  <rect x="488" y="17" width="144" height="24" rx="12" fill="#ebf3fc" stroke="#b4d6fa" stroke-width="1"/>
-  <text x="560" y="33" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" font-weight="600" fill="#0f6cbd">8 min 47 s downtime</text>
-
-  <rect x="642" y="17" width="150" height="24" rx="12" fill="#f1faf1" stroke="#9fd89f" stroke-width="1"/>
-  <text x="717" y="33" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" font-weight="600" fill="#0e700e">12 min 45 s total</text>
-
-  <line x1="28" y1="50" x2="792" y2="50" stroke="#ebebeb" stroke-width="1"/>
-
-  <!-- Connecting progress track (solid rect so gradient renders cleanly in all SVG viewers) -->
-  <rect x="100" y="90.5" width="620" height="3" rx="1.5" fill="url(#trackGrad)"/>
-
-  <!-- Step 1: Freeze (x=100) -->
-  <g transform="translate(100, 92)">
-    <circle r="22" fill="#f1faf1" stroke="#107c10" stroke-width="2"/>
-    <!-- Snowflake icon -->
-    <g stroke="#0e700e" stroke-width="1.7" stroke-linecap="round" fill="none">
-      <line x1="0" y1="-9" x2="0" y2="9"/>
-      <line x1="-8" y1="-4.5" x2="8" y2="4.5"/>
-      <line x1="-8" y1="4.5" x2="8" y2="-4.5"/>
-      <polyline points="-2.5,-6.5 0,-4 2.5,-6.5"/>
-      <polyline points="-2.5,6.5 0,4 2.5,6.5"/>
-    </g>
-    <text y="40" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="13" font-weight="600" fill="#242424">Freeze</text>
-    <text y="56" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#616161">13:46:33 UTC</text>
-    <text y="71" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="11" font-weight="600" fill="#0e700e">0 min 00 s</text>
+  <line x1="138" y1="88" x2="1102" y2="88" stroke="#b8c6d4" stroke-width="2"/>
+  <g fill="none" stroke="#7a8b9b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 255.5 82 L 262 88 L 255.5 94"/>
+    <path d="M 496.5 82 L 503 88 L 496.5 94"/>
+    <path d="M 737.5 82 L 744 88 L 737.5 94"/>
+    <path d="M 978.5 82 L 985 88 L 978.5 94"/>
   </g>
 
-  <!-- Step 2: Backup (x=255) -->
-  <g transform="translate(255, 92)">
-    <circle r="22" fill="#f1faf1" stroke="#107c10" stroke-width="2"/>
-    <!-- Save/disk icon -->
-    <g stroke="#0e700e" stroke-width="1.7" stroke-linejoin="round" fill="none">
-      <path d="M-7,-8 L4,-8 L8,-4 L8,8 L-7,8 Z"/>
-      <rect x="-4" y="-8" width="6" height="4.5"/>
-      <rect x="-4" y="1" width="9" height="7"/>
-    </g>
-    <text y="40" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="13" font-weight="600" fill="#242424">Backup</text>
-    <text y="56" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#616161">13:49:07 UTC</text>
-    <text y="71" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="11" font-weight="600" fill="#0e700e">+2 min 34 s</text>
-  </g>
+  <!-- 1 Freeze -->
+  <line x1="138" y1="106" x2="138" y2="124" stroke="#b8c6d4" stroke-width="1.5"/>
+  <circle cx="138" cy="88" r="18" fill="#0e700e" stroke="#f5f9fc" stroke-width="4"/>
+  <text x="138" y="94.5" class="num">1</text>
+  <rect x="25.5" y="124.5" width="225" height="99" rx="8" fill="#ffffff" stroke="#d8e1ea"/>
+  <text x="41" y="160" class="title">Freeze</text>
+  <line x1="41" y1="174" x2="235" y2="174" stroke="#e6ecf2"/>
+  <text x="41" y="202" class="time">13:46:33 UTC</text>
+  <text x="235" y="202" class="offset" style="fill: #0e700e">0 min 00 s</text>
 
-  <!-- Step 3: Restore DMS (x=410) -->
-  <g transform="translate(410, 92)">
-    <circle r="22" fill="#ebf3fc" stroke="#0f6cbd" stroke-width="2"/>
-    <!-- Download/restore icon -->
-    <g stroke="#0f6cbd" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none">
-      <line x1="0" y1="-8" x2="0" y2="4"/>
-      <polyline points="-4.5,0 0,4.5 4.5,0"/>
-      <line x1="-7" y1="8" x2="7" y2="8"/>
-    </g>
-    <text y="40" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="13" font-weight="600" fill="#242424">Restore (DMS)</text>
-    <text y="56" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#616161">13:52:07 UTC</text>
-    <text y="71" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="11" font-weight="600" fill="#0f6cbd">+5 min 34 s</text>
-  </g>
+  <!-- 2 Backup -->
+  <line x1="379" y1="106" x2="379" y2="124" stroke="#b8c6d4" stroke-width="1.5"/>
+  <circle cx="379" cy="88" r="18" fill="#0e700e" stroke="#f5f9fc" stroke-width="4"/>
+  <text x="379" y="94.5" class="num">2</text>
+  <rect x="266.5" y="124.5" width="225" height="99" rx="8" fill="#ffffff" stroke="#d8e1ea"/>
+  <text x="282" y="160" class="title">Backup</text>
+  <line x1="282" y1="174" x2="476" y2="174" stroke="#e6ecf2"/>
+  <text x="282" y="202" class="time">13:49:07 UTC</text>
+  <text x="476" y="202" class="offset" style="fill: #0e700e">+2 min 34 s</text>
 
-  <!-- Step 4: Switch-over (x=565) -->
-  <g transform="translate(565, 92)">
-    <circle r="22" fill="#f1faf1" stroke="#107c10" stroke-width="2"/>
-    <!-- Swap arrows icon -->
-    <g stroke="#0e700e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none">
-      <line x1="-7" y1="-3.5" x2="7" y2="-3.5"/>
-      <polyline points="3.5,-7 7,-3.5 3.5,0"/>
-      <line x1="7" y1="3.5" x2="-7" y2="3.5"/>
-      <polyline points="-3.5,0 -7,3.5 -3.5,7"/>
-    </g>
-    <text y="40" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="13" font-weight="600" fill="#242424">Switch-over</text>
-    <text y="56" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#616161">13:55:20 UTC</text>
-    <text y="71" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="11" font-weight="600" fill="#0e700e">+8 min 47 s</text>
-  </g>
+  <!-- 3 Restore -->
+  <line x1="620" y1="106" x2="620" y2="124" stroke="#b8c6d4" stroke-width="1.5"/>
+  <circle cx="620" cy="88" r="18" fill="#0f6cbd" stroke="#f5f9fc" stroke-width="4"/>
+  <text x="620" y="94.5" class="num">3</text>
+  <rect x="507.5" y="124.5" width="225" height="99" rx="8" fill="#ffffff" stroke="#d8e1ea"/>
+  <text x="523" y="160" class="title">Restore (DMS)</text>
+  <line x1="523" y1="174" x2="717" y2="174" stroke="#e6ecf2"/>
+  <text x="523" y="202" class="time">13:52:07 UTC</text>
+  <text x="717" y="202" class="offset" style="fill: #0f6cbd">+5 min 34 s</text>
 
-  <!-- Step 5: Check (x=720) -->
-  <g transform="translate(720, 92)">
-    <circle r="22" fill="#e3f5f4" stroke="#037579" stroke-width="2"/>
-    <!-- Checklist icon -->
-    <g stroke="#037579" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none">
-      <rect x="-7.5" y="-7.5" width="15" height="15" rx="2.5"/>
-      <polyline points="-4,-2 -2,0 1,-3.5"/>
-      <line x1="3" y1="-2" x2="4.5" y2="-2"/>
-      <polyline points="-4,3 -2,5 1,1.5"/>
-      <line x1="3" y1="3" x2="4.5" y2="3"/>
-    </g>
-    <text y="40" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="13" font-weight="600" fill="#242424">Validation</text>
-    <text y="56" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#616161">13:59:18 UTC</text>
-    <text y="71" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="11" font-weight="600" fill="#037579">+12 min 45 s</text>
-  </g>
+  <!-- 4 Switch-over -->
+  <line x1="861" y1="106" x2="861" y2="124" stroke="#b8c6d4" stroke-width="1.5"/>
+  <circle cx="861" cy="88" r="18" fill="#0e700e" stroke="#f5f9fc" stroke-width="4"/>
+  <text x="861" y="94.5" class="num">4</text>
+  <rect x="748.5" y="124.5" width="225" height="99" rx="8" fill="#ffffff" stroke="#d8e1ea"/>
+  <text x="764" y="160" class="title">Switch-over</text>
+  <line x1="764" y1="174" x2="958" y2="174" stroke="#e6ecf2"/>
+  <text x="764" y="202" class="time">13:55:20 UTC</text>
+  <text x="958" y="202" class="offset" style="fill: #0e700e">+8 min 47 s</text>
+
+  <!-- 5 Validation -->
+  <line x1="1102" y1="106" x2="1102" y2="124" stroke="#b8c6d4" stroke-width="1.5"/>
+  <circle cx="1102" cy="88" r="18" fill="#037579" stroke="#f5f9fc" stroke-width="4"/>
+  <text x="1102" y="94.5" class="num">5</text>
+  <rect x="989.5" y="124.5" width="225" height="99" rx="8" fill="#ffffff" stroke="#d8e1ea"/>
+  <text x="1005" y="160" class="title">Validation</text>
+  <line x1="1005" y1="174" x2="1199" y2="174" stroke="#e6ecf2"/>
+  <text x="1005" y="202" class="time">13:59:18 UTC</text>
+  <text x="1199" y="202" class="offset" style="fill: #037579">+12 min 45 s</text>
 </svg>
