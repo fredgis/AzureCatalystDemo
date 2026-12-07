@@ -140,7 +140,9 @@ function setLink(id, href) {
 /* Journey */
 function renderJourney(steps) {
   const current = steps.find((s) => s.state === 'current');
-  if (!selectedStep || !steps.some((s) => s.id === selectedStep)) selectedStep = current ? current.id : (steps.length ? steps[steps.length - 1].id : null);
+  if (!focusPinned || !selectedStep || !steps.some((s) => s.id === selectedStep)) {
+    selectedStep = current ? current.id : (steps.length ? steps[steps.length - 1].id : null);
+  }
   const links = [...document.querySelectorAll('.links [id]')].map((a) => a.getAttribute('aria-disabled')).join();
   const key = JSON.stringify(steps) + selectedStep + links;
   if (key === journeyKey) return;
@@ -767,10 +769,11 @@ async function refresh() {
     offline = false;
     lastData = data;
     const st = data.status;
+    const renderKey = st ? `${st.generatedAt}|${st.localSig || ''}` : null;
     if (!st) { render(null); renderedAt = null; }
-    else if (st.generatedAt !== renderedAt) {
+    else if (renderKey !== renderedAt) {
       render(st);
-      renderedAt = st.generatedAt;
+      renderedAt = renderKey;
       if (pendingScroll) { window.scrollTo(0, pendingScroll); pendingScroll = 0; }
     }
     renderJob(data.job, data.refresh && data.refresh.running);
@@ -1251,12 +1254,17 @@ async function pollCli() {
     if (seq !== cli.seq) return;
     if (data.run && cli.run && data.run.id !== cli.run.id) data = await (await fetch('/api/cli?from=0')).json();
     if (seq !== cli.seq) return;
+    const wasRunning = Boolean(cli.run && cli.run.running);
     const recorded = (list) => list.map((p) => `${p.id}:${p.hasReplay}`).join();
     const presetsChanged = recorded(data.presets || []) !== recorded(cli.presets);
     cli.presets = data.presets || cli.presets;
     cli.canFollowUp = Boolean(data.canFollowUp);
     if (presetsChanged) { renderCliPresets(); selectCliPreset(cli.selected); }
     applyCliRun(data.run, Boolean(data.run && (!cli.run || data.run.id !== cli.run.id)));
+    if (wasRunning && data.run && !data.run.running) {
+      refresh();
+      if ($('viewer').open) updateResults();
+    }
   } catch (e) { /* the state poll already says when the cockpit server is away */ }
   if (seq === cli.seq) scheduleCliPoll(cli.run && cli.run.running ? 700 : 4000);
 }

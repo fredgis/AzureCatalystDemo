@@ -275,6 +275,163 @@ function send(res, code, body, type = 'application/json; charset=utf-8') {
   res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
 }
 
+function readJsonSafe(filePath) {
+  try { return JSON.parse(fs.readFileSync(filePath, 'utf8').replace(/^\uFEFF/, '')); } catch { return null; }
+}
+
+function toUtcIso(v) {
+  if (!v) return null;
+  const ms = Date.parse(String(v));
+  return Number.isFinite(ms) ? new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z') : null;
+}
+
+// Overlays fast local state (.state/session.json, artifacts/chain.json, prerequisite plans, and 05/06 run files)
+// on top of the cached Azure status.json so finishing any Live CLI run, replay, or wave script updates the 6 steps,
+// "Ready to migrate?", and "Migration run" immediately (< 50 ms) without waiting 20-30 s for an Azure Status pass.
+function applyLocalOverlay(base) {
+  if (!base) return null;
+  const session = readJsonSafe(SESSION_FILE);
+  const resetAt = session && session.resetAt ? session.resetAt : null;
+  const resetMs = resetAt ? Date.parse(resetAt) : null;
+  const replayed = (session && session.replayed && typeof session.replayed === 'object') ? session.replayed : {};
+  const ledger = readJsonSafe(path.join(ARTIFACTS, 'chain.json'));
+  const ledgerSteps = (ledger && ledger.steps) || {};
+
+  const ids = ['assess', 'recommend', 'prerequisites', 'prerequisites-evidence', 'plan', 'execute', 'validate'];
+  const chain = {};
+  for (const id of ids) {
+    const repAt = replayed[id];
+    const repMs = repAt ? Date.parse(repAt) : NaN;
+    const stepAt = ledgerSteps[id] && ledgerSteps[id].at;
+    const stepMs = stepAt ? Date.parse(stepAt) : NaN;
+    if (resetMs !== null && Number.isFinite(resetMs)) {
+      chain[id] = Boolean((Number.isFinite(repMs) && repMs >= resetMs) || (Number.isFinite(stepMs) && stepMs >= resetMs));
+    } else {
+      chain[id] = Boolean((base.chain && base.chain[id]) || Number.isFinite(repMs));
+    }
+  }
+
+  // Prerequisites ("Ready to migrate?"): driven directly by the skill JSON files gated on the current session.
+  const planJson = chain.prerequisites ? readJsonSafe(path.join(ARTIFACTS, '03-prerequisite-plan.json')) : null;
+  const replan = chain['prerequisites-evidence'] ? readJsonSafe(path.join(ARTIFACTS, '03-prerequisite-plan-with-evidence.json')) : null;
+  const skillPlan = replan || planJson;
+  const verdict = (planJson && planJson.overallStatus) ? String(planJson.overallStatus) : null;
+  const verdictWithEvidence = (replan && replan.overallStatus) ? String(replan.overallStatus) : null;
+  const register = ((skillPlan && skillPlan.prerequisites) || []).filter(Boolean).map((p) => {
+    const state = String(p.status || '');
+    const settled = state === 'confirmed' || state === 'not_applicable';
+    let expected = String(p.evidenceRequired || '');
+    const m = /Still expected:\s*(.+)$/.exec(expected);
+    if (m) expected = m[1];
+    return {
+      id: String(p.id || ''),
+      title: String(p.title || ''),
+      state,
+      blocking: Boolean(p.blocking),
+      owner: String(p.owner || ''),
+      evidence: (p.acceptedEvidence || []).filter(Boolean),
+      expected: settled ? null : (expected || null),
+    };
+  });
+  const prerequisites = {
+    verdict,
+    blockingMissing: planJson && planJson.summary ? planJson.summary.blockingMissing : null,
+    blockingUnknown: planJson && planJson.summary ? planJson.summary.blockingUnknown : null,
+    evidence: (chain['prerequisites-evidence'] && fs.existsSync(path.join(ARTIFACTS, '03-evidence', 'index.md'))) ? 'artifacts/03-evidence/index.md' : null,
+    verdictWithEvidence,
+    registerFrom: replan ? 'artifacts/03-prerequisite-plan-with-evidence.json' : (planJson ? 'artifacts/03-prerequisite-plan.json' : null),
+    register,
+  };
+
+  // Migration run timeline (05-* and 06-* in artifacts/).
+  const freeze = readJsonSafe(path.join(ARTIFACTS, '05-freeze.json'));
+  const backup = readJsonSafe(path.join(ARTIFACTS, '05-backup.json'));
+  const restore = readJsonSafe(path.join(ARTIFACTS, '05-restore.json'));
+  const cutover = readJsonSafe(path.join(ARTIFACTS, '05-cutover.json'));
+  const valScript = readJsonSafe(path.join(ARTIFACTS, '06-validation-script.json'));
+  const valMdPath = path.join(ARTIFACTS, '06-validation.md');
+  const hasValMd = fs.existsSync(valMdPath);
+  const hasCurrentRun = Boolean(freeze || backup || restore || cutover || valScript || hasValMd);
+
+  let run = base.run || null;
+  if (hasCurrentRun) {
+    let checkedAt = valScript && valScript.checkedAt ? valScript.checkedAt : null;
+    if (!checkedAt && hasValMd) { try { checkedAt = fs.statSync(valMdPath).mtime.toISOString(); } catch {} }
+    if (!checkedAt && chain.validate && replayed.validate) checkedAt = replayed.validate;
+    run = {
+      source: 'current',
+      name: 'artifacts',
+      items: [
+        { key: 'freeze', at: toUtcIso(freeze && freeze.frozenAt) },
+        { key: 'backup', at: toUtcIso(backup && backup.takenAt) },
+        { key: 'restore', at: toUtcIso(restore && restore.restoredAt), by: 'Restore phase' },
+        { key: 'cutover', at: toUtcIso(cutover && cutover.cutoverAt) },
+        { key: 'validation', at: toUtcIso(checkedAt) },
+        { key: 'rollback', at: null },
+      ],
+    };
+  } else if (resetMs !== null && Number.isFinite(resetMs)) {
+    run = null;
+  }
+
+  // Recompute steps 2-6 immediately using the same rules as scripts/phases/status.ps1.
+  const baseSteps = Array.isArray(base.steps) ? base.steps : [];
+  const step1 = baseSteps[0] ? { ...baseSteps[0] } : { id: 1, title: 'Discover', tool: 'Catalyst', done: false, summary: '' };
+  const rec = readJsonSafe(path.join(ARTIFACTS, '03-recommendation.json'));
+  const shortenRec = (s) => String(s || '')
+    .replace(/Azure SQL Managed Instance/g, 'SQL MI')
+    .replace(/Azure DMS \((\w+)\)/g, 'DMS $1')
+    .replace(/Azure SQL Database/g, 'SQL Database');
+  const recTarget = rec && rec.recommendation && rec.recommendation.target ? String(rec.recommendation.target) : '';
+  const recMethod = rec && rec.recommendation && rec.recommendation.method ? String(rec.recommendation.method) : '';
+  const decision = recTarget ? shortenRec(`${recTarget}, ${recMethod}`) : '';
+  const verdictWords = { blocked: 'blocked', unknown_requires_assessment: 'waits for the assessment', ready_with_conditions: 'ready with conditions', ready: 'ready' };
+  const verdictText = verdict ? `checklist ${verdictWords[verdict] || verdict}` : '';
+  const goText = (chain['prerequisites-evidence'] && verdictWithEvidence) ? `Go decision: ${verdictWords[verdictWithEvidence] || verdictWithEvidence}` : '';
+
+  const baseDbs = ((base.sqlmi && base.sqlmi.databases) || []).map((d) => d && d.name);
+  const restoreDbs = ((restore && restore.databases) || []).filter((d) => d && d.status === 'Online').map((d) => d.name);
+  const migrated = (baseDbs.includes('ContosoOrders') && baseDbs.includes('ContosoArchive'))
+    || (restoreDbs.includes('ContosoOrders') && restoreDbs.includes('ContosoArchive'));
+  const onAppService = Boolean((base.appService && base.appService.health && base.appService.health.webHost === 'Azure App Service')
+    || (cutover && cutover.websiteOnline));
+  const onMi = Boolean((base.appService && base.appService.health && base.appService.health.isAzure)
+    || (cutover && cutover.websiteOnline));
+
+  const steps = [
+    step1,
+    { id: 2, title: 'Read the code', tool: 'Modernize CLI', done: chain.assess,
+      summary: chain.assess ? 'Code analysed' : 'Run in Live CLI' },
+    { id: 3, title: 'Decide', tool: 'SQL skills', done: Boolean(chain.recommend && chain.prerequisites && recTarget),
+      summary: (chain.recommend && !recTarget) ? 'Shortlist; no target yet'
+        : (chain.recommend && chain.prerequisites) ? `${decision}; ${verdictText}`
+        : chain.recommend ? `${decision}; checklist next`
+        : 'Run in Live CLI' },
+    { id: 4, title: 'Adapt the code', tool: 'Modernize CLI', done: chain.execute,
+      summary: (chain.execute && onAppService) ? 'Live on App Service'
+        : chain.execute ? 'PR opened'
+        : chain.plan ? 'Plan ready'
+        : 'Run in Live CLI' },
+    { id: 5, title: 'Migrate', tool: 'Catalyst', done: Boolean(migrated && onMi),
+      summary: (migrated && onMi) ? 'On SQL MI, switched'
+        : migrated ? 'On SQL MI, switch next'
+        : goText || 'Still on SQL 2014' },
+    { id: 6, title: 'Check', tool: 'validate-post-migration-data skill', done: Boolean(chain.validate || hasValMd),
+      summary: chain.validate ? 'Validated by skill' : hasValMd ? 'Validated' : 'Run in Live CLI' },
+  ];
+
+  let waitingFor = null;
+  for (const st of steps) {
+    if (waitingFor && st.done) { st.done = false; st.ahead = true; st.summary = `Done; waits for step ${waitingFor}`; }
+    if (!st.done && !waitingFor) waitingFor = st.id;
+  }
+  const current = steps.find((s) => !s.done);
+  for (const st of steps) st.state = st.done ? 'done' : (current && st.id === current.id ? 'current' : 'next');
+
+  const localSig = crypto.createHash('sha1').update(JSON.stringify({ chain, prerequisites, run, steps })).digest('hex').slice(0, 12);
+  return { ...base, chain, prerequisites, run, steps, localSig };
+}
+
 // The last good state is kept: a file caught while being written never blanks the page.
 let statusCache = { mtimeMs: 0, value: null };
 function readStatus() {
@@ -286,7 +443,8 @@ function readStatus() {
     }
   } catch { /* missing or half-written: keep the last good state */ }
   if (!statusCache.value) return null;
-  return { ...statusCache.value, writtenAt: new Date(statusCache.mtimeMs).toISOString(),
+  const overlaid = applyLocalOverlay(statusCache.value);
+  return { ...overlaid, writtenAt: new Date(statusCache.mtimeMs).toISOString(),
     ageSeconds: Math.round((Date.now() - Date.parse(statusCache.value.generatedAt)) / 1000) };
 }
 
