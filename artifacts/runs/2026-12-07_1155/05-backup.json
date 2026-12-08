@@ -1,0 +1,34 @@
+{
+  "takenAt": "2026-12-07T10:30:31Z",
+  "frozen": true,
+  "databases": [
+    {
+      "name": "ContosoOrders",
+      "file": "ContosoOrders_full_20261207103031.bak",
+      "blob": "backups/ContosoOrders/ContosoOrders_full_20261207103031.bak",
+      "bytes": 3530752,
+      "sha256": "86e21c36bbda437ec627a5557d8b47a50c8e3f3aaba9e27096f107a5c0982de5",
+      "firstLsn": "88000000021600037",
+      "lastLsn": "88000000024800001",
+      "backupFinishDate": "2026-12-07T10:30:31Z",
+      "hasChecksums": true,
+      "verified": true,
+      "userTables": 4,
+      "userTableRows": 16136
+    },
+    {
+      "name": "ContosoArchive",
+      "file": "ContosoArchive_full_20261207103031.bak",
+      "blob": "backups/ContosoArchive/ContosoArchive_full_20261207103031.bak",
+      "bytes": 3203072,
+      "sha256": "fc77e552c9bda67345eb7e62adcd9c8c696caabc87e867d8b0f8acb4633b8786",
+      "firstLsn": "46000000029600037",
+      "lastLsn": "46000000032800001",
+      "backupFinishDate": "2026-12-07T10:30:33Z",
+      "hasChecksums": true,
+      "verified": true,
+      "userTables": 1,
+      "userTableRows": 8000
+    }
+  ]
+}
