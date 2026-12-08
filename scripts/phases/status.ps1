@@ -75,9 +75,16 @@ if ($status.azure.resourceGroup) {
     }
 
     # Azure Catalyst: project, appliance site, discovered servers, waves
-    $projects = @(Invoke-Az @('resource', 'list', '-g', $rg, '--subscription', $sub, '--resource-type', 'Microsoft.Migrate/migrateProjects') -AllowFailure | Where-Object { $_ })
-    if ($projects.Count -gt 0) {
+    $projectsRaw = Invoke-Az @('resource', 'list', '-g', $rg, '--subscription', $sub, '--resource-type', 'Microsoft.Migrate/migrateProjects') -AllowFailure
+    $projects = @($projectsRaw | Where-Object { $_ })
+    if ($null -eq $projectsRaw -and (Get-Val $previous 'catalyst')) {
+        # Transient ARM failure listing Catalyst projects: keep the last known state instead of resetting Step 1.
+        $status.catalyst = Get-Val $previous 'catalyst'
+        $status.appliance = Get-Val $previous 'appliance'
+    }
+    elseif ($projects.Count -gt 0) {
         $p = $projects[0]
+        $prevCat = $(if ("$(Get-Val $previous 'catalyst.project')" -eq "$($p.name)") { Get-Val $previous 'catalyst' } else { $null })
         $machines = 0
         $heartbeat = $null
         foreach ($site in @(Invoke-Az @('resource', 'list', '-g', $rg, '--subscription', $sub, '--resource-type', 'Microsoft.OffAzure/serverSites') -AllowFailure | Where-Object { $_ })) {
@@ -88,6 +95,9 @@ if ($status.azure.resourceGroup) {
             $list = Invoke-Az @('rest', '--method', 'get', '--url', "$siteUrl/machines?api-version=2024-12-01-preview") -AllowFailure
             if (Get-Val $list 'value') { $machines += @($list.value).Count }
         }
+        # Keep the last known Catalyst inventory if a periodic appliance sync or transient ARM error returns empty.
+        if (-not $heartbeat -and (Get-Val $previous 'appliance.lastHeartbeat')) { $heartbeat = Get-Val $previous 'appliance.lastHeartbeat' }
+        if ($machines -eq 0 -and [int](Get-Val $prevCat 'discovered') -gt 0) { $machines = [int](Get-Val $prevCat 'discovered') }
         # The appliance VM has no Azure guest agent once installed: its registration is read from Catalyst.
         $status.appliance = [ordered]@{ registered = [bool]$heartbeat; lastHeartbeat = $heartbeat }
         # Inside the server: SQL instances and databases, IIS websites (they come after the server itself).
@@ -102,18 +112,31 @@ if ($status.azure.resourceGroup) {
                 $webApps += @(Get-Val (Invoke-Az @('rest', '--method', 'get', '--url', "$msUrl/webAppSites/$($ws.name)/iisWebApplications?api-version=2024-12-01-preview") -AllowFailure) 'value' | Where-Object { $_ }).Count
             }
         }
+        $sqlDatabases = @($sqlDatabases | Where-Object { $_ } | Sort-Object -Unique)
+        if ($sqlInstances -eq 0 -and [int](Get-Val $prevCat 'sqlInstances') -gt 0) { $sqlInstances = [int](Get-Val $prevCat 'sqlInstances') }
+        if ($sqlDatabases.Count -eq 0 -and @(Get-Val $prevCat 'sqlDatabases' | Where-Object { $_ }).Count -gt 0) { $sqlDatabases = @(Get-Val $prevCat 'sqlDatabases' | Where-Object { $_ }) }
+        if ($webApps -eq 0 -and [int](Get-Val $prevCat 'webApps') -gt 0) { $webApps = [int](Get-Val $prevCat 'webApps') }
+
         $waves = Invoke-Az @('rest', '--method', 'get', '--url', "https://management.azure.com$($p.id)/waves?api-version=2026-09-01-preview") -AllowFailure
         # Step 1 ends with the Azure SQL assessment (Assess > Azure SQL in the portal): step 3 reads it.
         $assessment = Find-CatalystSqlAssessment $Config
+        $sqlAssessmentOut = if ($assessment) {
+            [ordered]@{ name = $assessment.name; group = $assessment.group; status = $assessment.status; updated = $assessment.updated; sizing = $assessment.sizing }
+        }
+        elseif (Get-Val $prevCat 'sqlAssessment') {
+            $pa = Get-Val $prevCat 'sqlAssessment'
+            [ordered]@{ name = "$(Get-Val $pa 'name')"; group = (Get-Val $pa 'group'); status = 'Syncing'; updated = (Get-Val $pa 'updated'); sizing = "$(Get-Val $pa 'sizing')" }
+        }
+        else { $null }
         $status.catalyst = [ordered]@{
             project    = $p.name
             portalUrl  = "https://portal.azure.com/#@$($Config.TenantId)/resource$($p.id)/overview"
             keyVaults  = @(Invoke-Az @('keyvault', 'list', '-g', $rg, '--subscription', $sub) -AllowFailure | Where-Object { $_ }).Count
             discovered = $machines
             sqlInstances = $sqlInstances
-            sqlDatabases = @($sqlDatabases | Where-Object { $_ } | Sort-Object -Unique)
+            sqlDatabases = $sqlDatabases
             webApps    = $webApps
-            sqlAssessment = $(if ($assessment) { [ordered]@{ name = $assessment.name; group = $assessment.group; updated = $assessment.updated; sizing = $assessment.sizing } })
+            sqlAssessment = $sqlAssessmentOut
             waves      = @(if (Get-Val $waves 'value') { $waves.value | ForEach-Object { [ordered]@{ name = $_.name; state = "$(Get-Val $_ 'properties.provisioningState')" } } })
         }
     }
@@ -284,10 +307,12 @@ $discovered = [int](Get-Val $status 'catalyst.discovered') -gt 0
 $catalystDbs = @(Get-Val $status 'catalyst.sqlDatabases')
 $sqlSeen = ($catalystDbs -contains 'ContosoOrders') -and ($catalystDbs -contains 'ContosoArchive')
 $assessed = [bool](Get-Val $status 'catalyst.sqlAssessment')
+$asmStatus = "$(Get-Val $status 'catalyst.sqlAssessment.status')"
+$asmSyncing = $assessed -and $asmStatus -and ($asmStatus -notin @('Completed', 'Ready'))
 $seen = "Server, SQL$(if ([int](Get-Val $status 'catalyst.webApps') -gt 0) { ' & website' })"
 $steps = @(
     [ordered]@{ id = 1; title = 'Discover'; tool = 'Catalyst'; done = ($discovered -and $sqlSeen -and $assessed)
-        summary = $(if ($discovered -and $sqlSeen -and $assessed) { "$seen; assessed" } elseif ($discovered -and $sqlSeen) { "$seen; SQL assessment next" } elseif ($discovered) { 'Server found; SQL in progress' } elseif ($status.catalyst) { 'Discovery in progress' } else { 'Project to create' }) },
+        summary = $(if ($discovered -and $sqlSeen -and $assessed) { "$seen; assessed$(if ($asmSyncing) { ' (syncing)' })" } elseif ($discovered -and $sqlSeen) { "$seen; SQL assessment next" } elseif ($discovered) { 'Server found; SQL in progress' } elseif ($status.catalyst) { 'Discovery in progress' } else { 'Project to create' }) },
     [ordered]@{ id = 2; title = 'Read the code'; tool = 'Modernize CLI'; done = $chain['assess']
         summary = $(if ($chain['assess']) { 'Code analysed' } elseif ($rerun['assess']) { $again } elseif ($status.artifacts.Contains('codeInsights')) { 'Run in Live CLI' } else { 'Code analysis to run' }) },
     [ordered]@{ id = 3; title = 'Decide'; tool = 'SQL skills'; done = ($chain['recommend'] -and $chain['prerequisites'])

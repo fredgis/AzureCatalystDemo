@@ -296,7 +296,11 @@
       setNode(svg, 'catalyst', 'warn', 'server found, SQL pending',
         'Catalyst has found the server. The SQL Server instance and its databases come next, through the appliance: up to 24 hours according to Microsoft.');
     }
-    else setNode(svg, 'catalyst', 'ok', `${cat.discovered} server, ${cat.sqlDatabases.length} databases`);
+    else {
+      const asmSt = cat.sqlAssessment && cat.sqlAssessment.status;
+      const syncing = asmSt && asmSt !== 'Completed' && asmSt !== 'Ready';
+      setNode(svg, 'catalyst', 'ok', `${cat.discovered} server, ${cat.sqlDatabases.length} databases${syncing ? ' (syncing)' : ''}`);
+    }
 
     const run = st.run && st.run.source === 'current' ? Object.fromEntries(st.run.items.map((i) => [i.key, i])) : {};
     const backedUp = Boolean(run.backup && run.backup.at);

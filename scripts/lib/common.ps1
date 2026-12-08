@@ -239,7 +239,12 @@ function Find-CatalystSqlAssessment($Config) {
             }
         }
     }
-    @($found | Where-Object { $_.status -eq 'Completed' } | Sort-Object { try { [datetime]$_.updated } catch { [datetime]::MinValue } } -Descending) | Select-Object -First 1
+    # Prefer a Completed assessment; if Catalyst is periodically re-syncing/recalculating an existing
+    # assessment (OutDated, Running, InProgress, Ready), return it instead of $null so Step 1 stays stable.
+    $usable = @($found | Where-Object { $_.status -in @('Completed', 'Ready', 'OutDated', 'Running', 'InProgress', 'Generating') })
+    $completed = @($usable | Where-Object { $_.status -in @('Completed', 'Ready') })
+    $pool = $(if ($completed.Count -gt 0) { $completed } else { $usable })
+    @($pool | Sort-Object { try { [datetime]$_.updated } catch { [datetime]::MinValue } } -Descending) | Select-Object -First 1
 }
 
 # Steps 3 to 5 plan for the target and the method the recommendation names. A shortlist or a status without a
