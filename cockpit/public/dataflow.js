@@ -219,7 +219,8 @@ const DataFlow = (() => {
       const st = stepBox[s.id];
       svg.append(wire(`M${st.cx},${src.b + 2} L${st.cx},${st.t - 3}`, 'neutral', { from: `src${s.id}`, to: s.id }));
       const first = outBox[s.outputs[0].id];
-      const x = st.l + 26;
+      // Arrows into a step land on the left half of its card; the arrow to its outputs leaves from the right.
+      const x = st.r - 28;
       const d = `M${x},${st.b + 2} L${x},${first.t - 3}`;
       produce.push(svgEl('path', { d, class: 'flow-casing' }), wire(d, s.tool, { from: s.id, to: `out${s.id}`, out: s.outputs.map((o) => o.id).join(' ') }, 'is-produce'));
     }
@@ -242,8 +243,9 @@ const DataFlow = (() => {
       }
     }
     const lanes = Math.max(...edges.map((e) => e.lane)) + 1;
-    const pitch = Math.min(15, (bandBottom - bandTop - 24) / Math.max(1, lanes));
-    const laneY = (n) => bandTop + 14 + n * pitch;
+    // The first lane keeps some room under the steps, so every arrow climbs a visible length into its card.
+    const pitch = Math.min(18, (bandBottom - bandTop - 50) / Math.max(1, lanes - 1));
+    const laneY = (n) => bandTop + 32 + n * pitch;
 
     // One trunk per output: its edges share the same climb up the gutter and branch off at their lanes.
     // In a gutter, the trunk that reaches the higher lane runs on the left; under a step, higher lanes land on the left.
@@ -262,7 +264,10 @@ const DataFlow = (() => {
     for (const e of edges) (byTo[e.to] ||= []).push(e);
     for (const list of Object.values(byTo)) {
       list.sort((a, b) => a.lane - b.lane);
-      list.forEach((e, i) => { e.tx = stepBox[e.to].cx + (i - (list.length - 1) / 2) * 34; });
+      const st = stepBox[list[0].to];
+      const from = st.l + 30;
+      const to = st.cx + 18;
+      list.forEach((e, i) => { e.tx = list.length === 1 ? (from + to) / 2 : from + (i * (to - from)) / (list.length - 1); });
     }
     for (const t of Object.values(trunks)) {
       const card = outBox[t.out];

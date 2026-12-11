@@ -174,6 +174,22 @@ main { max-width: 1560px; margin: 20px auto; padding: 0 32px; display: grid; gap
 .layer-join { display: grid; place-items: center; color: var(--text-4); }
 .layer-join .icon { width: 20px; height: 20px; }
 
+/* Tools & roles: swimlanes, one per layer, with the steps in the order they hand over. */
+.swim-card { display: grid; gap: 12px; padding: 16px 18px; border-radius: var(--radius-card); background: var(--surface); border: 1px solid var(--stroke); }
+.swim-card h3 { font-size: 15.5px; color: var(--text); }
+.swim { display: block; width: 100%; height: auto; font-family: var(--font); }
+.swim-band { fill: var(--tool-tint); }
+.swim-label { fill: var(--tool); }
+.swim-name { fill: #ffffff; font: 700 22px var(--font-display); text-anchor: middle; }
+.swim-sub { fill: #ffffff; font-size: 16px; text-anchor: middle; opacity: .9; }
+.swim-links path { fill: none; stroke: #6b7280; stroke-width: 2; marker-end: url(#swim-arrow); }
+.swim-head { fill: #6b7280; }
+.swim-box rect { fill: var(--surface); stroke: var(--tool); stroke-width: 3; }
+.swim-box circle { fill: var(--tool); }
+.swim-n { fill: #ffffff; font: 700 16px var(--font); text-anchor: middle; }
+.swim-title { fill: var(--tool); font: 700 21px var(--font-display); }
+.swim-text { fill: var(--text-2); font-size: 17px; text-anchor: middle; }
+
 .webapp-split { display: grid; gap: 12px; padding: 16px 18px; border-radius: var(--radius-card); background: var(--surface-2); border: 1px solid var(--stroke); }
 .webapp-split-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .webapp-split-head h3 { font-size: 15.5px; color: var(--text); }
@@ -194,7 +210,7 @@ a.bridge-tag:hover { background: var(--brand-tint); color: var(--brand); text-de
 /* Architecture tab: Data flow. Cards in a 6-column grid; dataflow.js draws the arrows over them. */
 .arch-flow[hidden] { display: none; }
 .arch-flow { display: grid; gap: 16px; }
-.flow-board { position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: 40px; row-gap: 30px; padding: 18px 16px 20px; border: 1px solid var(--stroke); border-radius: var(--radius-card); background: radial-gradient(circle at 1px 1px, #e6e6e6 1px, transparent 0) 0 0 / 18px 18px, var(--surface-2); }
+.flow-board { position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: 48px; row-gap: 30px; padding: 18px 16px 20px; border: 1px solid var(--stroke); border-radius: var(--radius-card); background: radial-gradient(circle at 1px 1px, #e6e6e6 1px, transparent 0) 0 0 / 18px 18px, var(--surface-2); }
 .flow-wires { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
 .flow-src, .flow-step, .flow-outs { position: relative; z-index: 1; }
 .flow-card-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -222,7 +238,7 @@ a.bridge-tag:hover { background: var(--brand-tint); color: var(--brand); text-de
 .flow-step .num { color: var(--text-4); font-weight: 400; }
 .flow-how { font: 11.5px/1.4 var(--mono); color: var(--text-3); overflow-wrap: anywhere; }
 
-.flow-outs { grid-row: 3; margin-top: 150px; display: grid; gap: 12px; align-content: start; }
+.flow-outs { grid-row: 3; margin-top: 185px; display: grid; gap: 12px; align-content: start; }
 .flow-out { display: grid; gap: 6px; padding: 10px 12px; border-radius: var(--radius-card); background: var(--surface); border: 1px solid var(--stroke); border-left: 4px solid var(--tool); box-shadow: var(--shadow-4); transition: opacity .2s, box-shadow .2s; }
 .flow-out .flow-card-icon { background: var(--tool-tint); color: var(--tool); }
 .flow-feeds { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
