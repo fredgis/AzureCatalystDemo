@@ -193,10 +193,9 @@ a.bridge-tag:hover { background: var(--brand-tint); color: var(--brand); text-de
 
 /* Architecture tab: Data flow. Cards in a 6-column grid; dataflow.js draws the arrows over them. */
 .arch-flow[hidden] { display: none; }
-.arch-flow { display: grid; gap: 16px; overflow-x: auto; }
-.arch-flow > .tools-lead { position: sticky; left: 0; }
-.flow-board { position: relative; min-width: 1180px; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: 40px; row-gap: 30px; padding: 18px 16px 20px; border: 1px solid var(--stroke); border-radius: var(--radius-card); background: radial-gradient(circle at 1px 1px, #e6e6e6 1px, transparent 0) 0 0 / 18px 18px, var(--surface-2); }
-.flow-wires { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+.arch-flow { display: grid; gap: 16px; }
+.flow-board { position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: 40px; row-gap: 30px; padding: 18px 16px 20px; border: 1px solid var(--stroke); border-radius: var(--radius-card); background: radial-gradient(circle at 1px 1px, #e6e6e6 1px, transparent 0) 0 0 / 18px 18px, var(--surface-2); }
+.flow-wires { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
 .flow-src, .flow-step, .flow-outs { position: relative; z-index: 1; }
 .flow-card-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .flow-card-head strong { font-size: 14px; line-height: 1.25; color: var(--text); overflow-wrap: anywhere; }

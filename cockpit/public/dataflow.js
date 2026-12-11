@@ -172,10 +172,14 @@ const DataFlow = (() => {
   // steps and the outputs, then up into the step. Lanes are ordered to keep crossings few.
   function draw() {
     if (!board || !board.offsetParent) return;
-    const box = board.getBoundingClientRect();
-    svg.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`);
-    svg.setAttribute('width', box.width);
-    svg.setAttribute('height', box.height);
+    const outer = board.getBoundingClientRect();
+    const box = { left: outer.left + board.clientLeft, top: outer.top + board.clientTop };
+    // Sized to the padding box: the border-box size overflows the board by its border and adds scroll bars.
+    const w = board.clientWidth;
+    const h = board.clientHeight;
+    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    svg.setAttribute('width', w);
+    svg.setAttribute('height', h);
     svg.replaceChildren();
     const r = (node) => {
       const b = node.getBoundingClientRect();
