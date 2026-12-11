@@ -148,7 +148,7 @@ const DataFlow = (() => {
     for (const w of svg.querySelectorAll('[data-wire]')) {
       let on = false;
       if (key && key.startsWith('out:')) on = (w.dataset.out || '').split(' ').includes(key.slice(4));
-      else if (key) on = w.dataset.from === key.slice(5) || w.dataset.to === key.slice(5);
+      else if (key) on = w.dataset.from === key.slice(5) || (w.dataset.to || '').split(' ').includes(key.slice(5));
       w.classList.toggle('is-on', on);
     }
     for (const c of board.querySelectorAll('.flow-out, .flow-step, .flow-src')) {
@@ -219,7 +219,7 @@ const DataFlow = (() => {
       const st = stepBox[s.id];
       svg.append(wire(`M${st.cx},${src.b + 2} L${st.cx},${st.t - 3}`, 'neutral', { from: `src${s.id}`, to: s.id }));
       const first = outBox[s.outputs[0].id];
-      const x = st.r - 26;
+      const x = st.l + 26;
       const d = `M${x},${st.b + 2} L${x},${first.t - 3}`;
       produce.push(svgEl('path', { d, class: 'flow-casing' }), wire(d, s.tool, { from: s.id, to: `out${s.id}`, out: s.outputs.map((o) => o.id).join(' ') }, 'is-produce'));
     }
@@ -245,31 +245,42 @@ const DataFlow = (() => {
     const pitch = Math.min(15, (bandBottom - bandTop - 24) / Math.max(1, lanes));
     const laneY = (n) => bandTop + 14 + n * pitch;
 
-    // Offsets: in the gutter, higher lanes run on the left; under a step, higher lanes land on the left.
+    // One trunk per output: its edges share the same climb up the gutter and branch off at their lanes.
+    // In a gutter, the trunk that reaches the higher lane runs on the left; under a step, higher lanes land on the left.
+    const trunks = {};
+    for (const e of edges) (trunks[e.out] ||= { out: e.out, from: e.from, tool: e.tool, edges: [] }).edges.push(e);
     const byFrom = {};
-    const byTo = {};
-    for (const e of edges) { (byFrom[e.from] ||= []).push(e); (byTo[e.to] ||= []).push(e); }
-    for (const list of Object.values(byFrom)) {
-      list.sort((a, b) => a.lane - b.lane);
-      list.forEach((e, i) => { e.gx = stepBox[e.from].r + gutter / 2 + (i - (list.length - 1) / 2) * Math.min(10, (gutter - 8) / list.length); });
+    for (const t of Object.values(trunks)) {
+      t.top = Math.min(...t.edges.map((e) => e.lane));
+      (byFrom[t.from] ||= []).push(t);
     }
+    for (const list of Object.values(byFrom)) {
+      list.sort((a, b) => a.top - b.top);
+      list.forEach((t, i) => { t.gx = stepBox[t.from].r + gutter / 2 + (i - (list.length - 1) / 2) * Math.min(16, (gutter - 8) / Math.max(1, list.length - 1)); });
+    }
+    const byTo = {};
+    for (const e of edges) (byTo[e.to] ||= []).push(e);
     for (const list of Object.values(byTo)) {
       list.sort((a, b) => a.lane - b.lane);
-      list.forEach((e, i) => { e.tx = stepBox[e.to].cx + (i - (list.length - 1) / 2) * 30; });
+      list.forEach((e, i) => { e.tx = stepBox[e.to].cx + (i - (list.length - 1) / 2) * 34; });
     }
-    const outLeft = {};
-    for (const e of edges) {
-      const card = outBox[e.out];
-      const n = (outLeft[e.out] = (outLeft[e.out] || 0) + 1) - 1;
-      const sy = card.t + 20 + n * 12;
-      const ly = laneY(e.lane);
-      const ty = stepBox[e.to].b + 3;
+    for (const t of Object.values(trunks)) {
+      const card = outBox[t.out];
+      const sy = card.t + 22;
       const k = 7;
-      const d = `M${card.r},${sy} L${e.gx - k},${sy} Q${e.gx},${sy} ${e.gx},${sy - k} L${e.gx},${ly + k} Q${e.gx},${ly} ${e.gx + k},${ly}`
-        + ` L${e.tx - k},${ly} Q${e.tx},${ly} ${e.tx},${ly - k} L${e.tx},${ty}`;
-      const port = svgEl('circle', { cx: card.r, cy: sy, r: 4, class: `flow-port fa-${e.tool}`, 'data-wire': '' });
-      Object.assign(port.dataset, { from: e.from, to: e.to, out: e.out });
-      svg.append(svgEl('path', { d, class: 'flow-casing' }), wire(d, e.tool, { from: e.from, to: e.to, out: e.out }, 'is-feed'), port);
+      const paths = t.edges.map((e) => {
+        const ly = laneY(e.lane);
+        const ty = stepBox[e.to].b + 3;
+        const d = `M${card.r},${sy} L${t.gx - k},${sy} Q${t.gx},${sy} ${t.gx},${sy - k} L${t.gx},${ly + k} Q${t.gx},${ly} ${t.gx + k},${ly}`
+          + ` L${e.tx - k},${ly} Q${e.tx},${ly} ${e.tx},${ly - k} L${e.tx},${ty}`;
+        return { e, d };
+      });
+      // Casings first, then the strokes: a branch must not cut its own trunk.
+      for (const p of paths) svg.append(svgEl('path', { d: p.d, class: 'flow-casing' }));
+      for (const p of paths) svg.append(wire(p.d, t.tool, { from: p.e.from, to: p.e.to, out: t.out }, 'is-feed'));
+      const port = svgEl('circle', { cx: card.r, cy: sy, r: 4, class: `flow-port fa-${t.tool}`, 'data-wire': '' });
+      Object.assign(port.dataset, { from: t.from, to: t.edges.map((e) => e.to).join(' '), out: t.out });
+      svg.append(port);
     }
     svg.append(...produce);
     if (focus) { const f = focus; focus = null; setFocus(f.startsWith('out:') ? board.querySelector(`[data-out="${f.slice(4)}"]`) : board.querySelector(`.flow-step[data-step="${f.slice(5)}"]`)); }

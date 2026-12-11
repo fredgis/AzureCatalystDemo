@@ -222,7 +222,7 @@ a.bridge-tag:hover { background: var(--brand-tint); color: var(--brand); text-de
 .flow-step .num { color: var(--text-4); font-weight: 400; }
 .flow-how { font: 11.5px/1.4 var(--mono); color: var(--text-3); overflow-wrap: anywhere; }
 
-.flow-outs { grid-row: 3; margin-top: 128px; display: grid; gap: 12px; align-content: start; }
+.flow-outs { grid-row: 3; margin-top: 150px; display: grid; gap: 12px; align-content: start; }
 .flow-out { display: grid; gap: 6px; padding: 10px 12px; border-radius: var(--radius-card); background: var(--surface); border: 1px solid var(--stroke); border-left: 4px solid var(--tool); box-shadow: var(--shadow-4); transition: opacity .2s, box-shadow .2s; }
 .flow-out .flow-card-icon { background: var(--tool-tint); color: var(--tool); }
 .flow-feeds { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
@@ -236,7 +236,7 @@ a.bridge-tag:hover { background: var(--brand-tint); color: var(--brand); text-de
 .flow-wire.w-catalyst { stroke: var(--catalyst); }
 .flow-wire.w-modernize { stroke: var(--modernize); }
 .flow-wire.w-skills { stroke: var(--skills); }
-.flow-wire.is-feed { opacity: .85; }
+.flow-wire.is-feed { opacity: 1; }
 .flow-casing { fill: none; stroke: var(--surface-2); stroke-width: 7; stroke-linejoin: round; }
 .flow-wire.is-produce { stroke-width: 2.5; }
 .fa-neutral { fill: #a0a0a0; }
