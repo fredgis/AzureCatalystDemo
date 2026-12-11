@@ -63,6 +63,20 @@ Modernizing a SQL Server workload and its application rarely fits inside a singl
 
 Each step reads only what previous steps produced (`scripts/build-input.ps1`, tracked in `artifacts/chain.json`). The only manual input is `config/customer-answers.json`.
 
+### What each step reads and writes
+
+![Data flow tab of the cockpit: for each of the 6 steps, its inputs from outside the chain, the files it writes, and the later steps that read them](docs/media/data-flow.png)
+
+The **Data flow** tab of the cockpit draws the chain as a graph, with the live state of each step.
+
+| Part of the graph | What it shows |
+|---|---|
+| Top row, grey arrows | Data from outside the chain: the source server seen by the Catalyst appliance, the `contoso-orders` repository, the customer answers, the Azure target settings, the Prepare checks, and the row counts collected on `CONTOSO-SQL14`. |
+| Bottom row | What each step writes. Step 1 leaves its discovery and its Azure SQL assessment in the Catalyst project; steps 2 to 6 write files under `artifacts/`. |
+| Coloured arrows | An output going to the later steps that read it, in the colour of the tool that wrote it. The Catalyst assessment feeds step 3 (choice of target) and step 5 (evidence for Go). The code analysis feeds steps 3 and 4. The recommendation feeds step 4; the prerequisite plan and the deployed website feed step 5. |
+
+`scripts/build-input.ps1` refuses to prepare a step until the steps it reads from have run, so no step works from a missing or outdated input.
+
 ---
 
 ## Sample workload: Contoso Orders
