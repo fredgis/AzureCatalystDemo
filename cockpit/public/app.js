@@ -234,17 +234,26 @@ function showArchitecture(view) {
     tab.tabIndex = on ? 0 : -1;
   }
   const isTools = view === 'tools';
+  const isFlow = view === 'flow';
   const isButtons = view === 'buttons';
   const isReport = view === 'report';
-  const isPanel = isTools || isButtons || isReport;
+  const isPanel = isTools || isFlow || isButtons || isReport;
   const figure = $('arch-figure');
   const legend = $('arch-legend');
   const tools = $('arch-tools');
+  const flow = $('arch-flow');
   const buttons = $('arch-buttons');
   const report = $('arch-report');
   figure.hidden = isPanel;
   legend.hidden = isPanel;
   if (tools) tools.hidden = !isTools;
+  if (flow) {
+    flow.hidden = !isFlow;
+    if (isFlow) {
+      DataFlow.init(flow);
+      DataFlow.update(lastStatus ? lastStatus.steps : []);
+    }
+  }
   if (buttons) buttons.hidden = !isButtons;
   if (report) report.hidden = !isReport;
   if (isReport) loadMigrationReport();
@@ -655,6 +664,7 @@ function render(st) {
   const modernize = prs.find((p) => /modernize|azure/i.test(`${p.branch} ${p.title}`)) || prs[prs.length - 1];
   setLink('open-pr', modernize ? modernize.url : null);
   renderJourney(st.steps || []);
+  DataFlow.update(st.steps || []);
   Architecture.update(archSvgs.during, st);
   renderReadiness(st);
   renderDrawerHints(st, renderRun(st));
@@ -752,7 +762,7 @@ function restoreUi() {
   try { ui = JSON.parse(sessionStorage.getItem(UI_KEY) || 'null'); } catch (e) { /* ignored */ }
   sessionStorage.removeItem(UI_KEY);
   if (!ui) return;
-  if (Architecture.DIAGRAMS[ui.archView] || ['tools', 'buttons', 'report'].includes(ui.archView)) archView = ui.archView;
+  if (Architecture.DIAGRAMS[ui.archView] || ['tools', 'flow', 'buttons', 'report'].includes(ui.archView)) archView = ui.archView;
   selectedStep = ui.selectedStep ?? null;
   focusPinned = Boolean(ui.focusPinned);
   for (const id of ui.open || []) { const d = $(id); if (d) d.open = true; }

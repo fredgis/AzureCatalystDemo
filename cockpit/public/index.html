@@ -44,6 +44,7 @@
           <button class="tab" role="tab" type="button" id="tab-during" data-view="during" aria-selected="true" aria-controls="arch-figure">During the migration, live</button>
           <button class="tab" role="tab" type="button" id="tab-after" data-view="after" aria-selected="false" aria-controls="arch-figure">After</button>
           <button class="tab" role="tab" type="button" id="tab-tools" data-view="tools" aria-selected="false" aria-controls="arch-tools">Tools &amp; roles</button>
+          <button class="tab" role="tab" type="button" id="tab-flow" data-view="flow" aria-selected="false" aria-controls="arch-flow">Data flow</button>
           <button class="tab" role="tab" type="button" id="tab-buttons" data-view="buttons" aria-selected="false" aria-controls="arch-buttons">Buttons &amp; actions</button>
           <button class="tab" role="tab" type="button" id="tab-report" data-view="report" aria-selected="false" aria-controls="arch-report">Migration report</button>
         </div>
@@ -159,6 +160,13 @@
               <p>Used together, Catalyst folds Modernize CLI code findings into its IIS runtime view to refine App Service readiness and estimate remediation effort.</p>
             </div>
           </section>
+        </div>
+
+        <div class="arch-flow" id="arch-flow" role="tabpanel" aria-labelledby="tab-flow" hidden>
+          <p class="tools-lead">
+            <strong>What each step reads and writes.</strong>
+            Grey arrows bring data from outside the chain. Coloured arrows carry a step's output to the later steps that read it, in the colour of the tool that wrote it. Hover a step or a card to follow its arrows.
+          </p>
         </div>
 
         <div class="arch-buttons" id="arch-buttons" role="tabpanel" aria-labelledby="tab-buttons" hidden>
@@ -402,6 +410,7 @@
 
   <script src="vendor/marked.umd.js"></script>
   <script src="architecture.js"></script>
+  <script src="dataflow.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

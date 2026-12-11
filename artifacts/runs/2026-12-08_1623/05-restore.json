@@ -1,0 +1,25 @@
+{
+  "instance": "fgicat-sqlmi-pl7gxq",
+  "dmsService": "ContosoDMSDemo",
+  "restoredAt": "2026-12-08T14:49:25Z",
+  "method": "Azure DMS (offline), managed identity",
+  "recommendedMethod": "Azure DMS (offline)",
+  "databases": [
+    {
+      "name": "ContosoOrders",
+      "backupFile": "ContosoOrders_full_20261208144544.bak",
+      "status": "Online",
+      "onlineAt": "2026-12-08T14:49:20Z",
+      "restoreMethod": "Azure DMS (offline) via ContosoDMSDemo, managed identity",
+      "collation": "SQL_Latin1_General_CP1_CI_AS"
+    },
+    {
+      "name": "ContosoArchive",
+      "backupFile": "ContosoArchive_full_20261208144544.bak",
+      "status": "Online",
+      "onlineAt": "2026-12-08T14:49:25Z",
+      "restoreMethod": "Azure DMS (offline) via ContosoDMSDemo, managed identity",
+      "collation": "SQL_Latin1_General_CP1_CI_AS"
+    }
+  ]
+}

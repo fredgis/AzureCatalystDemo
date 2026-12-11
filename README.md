@@ -109,7 +109,7 @@ Azure SQL Managed Instance (General Purpose, Sweden Central) runs private-only a
 
 ## Local cockpit and sample deliverables
 
-The local Fluent 2 cockpit tracks the 6 steps, live Azure state, architecture diagrams, prerequisite tiles, migration run timeline, a **Live CLI** panel (Copilot CLI SQL skills and Modernize CLI, live or 30 s replay), a 6-step **Results** viewer, **Tools & roles**, **Buttons & actions**, and an inline **Migration report** tab hosting both deliverables below.
+The local Fluent 2 cockpit tracks the 6 steps, live Azure state, architecture diagrams, prerequisite tiles, migration run timeline, a **Live CLI** panel (Copilot CLI SQL skills and Modernize CLI, live or 30 s replay), a 6-step **Results** viewer, **Tools & roles**, **Data flow** (what each step reads and writes), **Buttons & actions**, and an inline **Migration report** tab hosting both deliverables below.
 
 ![The cockpit: all 6 steps green with live architecture and Live CLI](docs/media/cockpit.png)
 

@@ -1,0 +1,12 @@
+{
+  "frozenAt": "2026-12-08T08:31:45Z",
+  "maintenancePage": true,
+  "activityTask": "Disabled",
+  "userSessionsOnDbs": 0,
+  "go": {
+    "method": "Azure DMS (offline)",
+    "verdict": "unknown_requires_assessment",
+    "plan": "artifacts/03-prerequisite-plan-with-evidence.json",
+    "go": "human decision (presenter)"
+  }
+}
